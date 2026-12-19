@@ -1321,7 +1321,8 @@ internal sealed class CodexGitService
 
     private static bool MatchesReviewBlock(string path, int line, string text)
     {
-        if (line < 1 || text.Length == 0) return false;
+        if (text.Length == 0) return line == 0 && new FileInfo(path).Length == 0;
+        if (line < 1) return false;
         using var file = File.OpenText(path);
         using var expected = new StringReader(text);
         for (var preceding = 1; preceding < line; preceding++)

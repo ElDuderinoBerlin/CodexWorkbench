@@ -134,15 +134,12 @@ public sealed class CodexProcessServiceProtocolTests
         var settings = CreateSimulatedServer(directory.Path, "unanswered");
         var ready = WaitForTurnStartAsync(process);
         var pid = await ReadServerPidAsync(process, settings);
-        if (Environment.GetEnvironmentVariable("CODEX_VSIX_REQUIRE_TEST_WORKER") == "1")
+        Assert.Contains(File.ReadLines(diagnostics.LogFilePath), line =>
         {
-            Assert.Contains(File.ReadLines(diagnostics.LogFilePath), line =>
-            {
-                var entry = JObject.Parse(line);
-                return entry["event"]?.Value<string>() == "appserver.process.started"
-                    && entry["details"]?["supervised"]?.Value<bool>() == true;
-            });
-        }
+            var entry = JObject.Parse(line);
+            return entry["event"]?.Value<string>() == "appserver.process.started"
+                && entry["details"]?["supervised"]?.Value<bool>() == true;
+        });
         using var server = System.Diagnostics.Process.GetProcessById(pid);
         var turn = StartFixtureTurnAsync(process, settings, CancellationToken.None);
         if (await Task.WhenAny(ready, turn, Task.Delay(10000)) == turn) await turn;
@@ -205,11 +202,8 @@ public sealed class CodexProcessServiceProtocolTests
         Assert.True(ready.ProcessId > 0);
         Assert.Equal(settings.CodexExecutablePath, ready.ExecutablePath, ignoreCase: true);
         Assert.Empty(ready.StartupError);
-        if (Environment.GetEnvironmentVariable("CODEX_VSIX_REQUIRE_TEST_WORKER") == "1")
-        {
-            Assert.True(ready.Supervised);
-            Assert.NotEqual(childPid, ready.ProcessId);
-        }
+        Assert.True(ready.Supervised);
+        Assert.NotEqual(childPid, ready.ProcessId);
     }
 
     private static CodexExtensionSettings CreateSimulatedServer(string workspace, string scenario)

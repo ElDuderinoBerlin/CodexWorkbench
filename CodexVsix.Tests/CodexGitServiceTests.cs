@@ -355,11 +355,7 @@ public sealed class CodexGitServiceTests
         string status, string? shellEvent, bool edit, bool expectDiff)
     {
         using var directory = CreateRepositoryWithFeatureCommit();
-        if (CodexWorkerProcess.CreateStartInfo(directory.Path) is null)
-        {
-            Assert.NotEqual("1", Environment.GetEnvironmentVariable("CODEX_VSIX_REQUIRE_TEST_WORKER"));
-            return;
-        }
+        Assert.NotNull(CodexWorkerProcess.CreateStartInfo(directory.Path));
 
         var path = Path.Combine(directory.Path, "tracked.txt");
         File.WriteAllText(path, "existing local edit\nbefore\n");
@@ -398,14 +394,28 @@ public sealed class CodexGitServiceTests
     }
 
     [Fact]
+    public async Task WholeFileActionsPermitEmptyFileAtTheExpectedBoundary()
+    {
+        using var directory = CreateRepositoryWithFeatureCommit();
+        const string patch = "--- a/tracked.txt\n+++ b/tracked.txt\n@@ -0,0 +1 @@\n+new\n";
+        var file = Assert.Single(CodexDiffArtifactController.Parse(patch));
+        var path = Path.Combine(directory.Path, file.Path);
+        var service = new CodexGitService();
+        File.WriteAllText(path, "new\n");
+        Assert.Null(await service.ApplyFileReviewAsync(directory.Path, file, true, _ => Task.FromResult(false), CancellationToken.None));
+        Assert.Empty(File.ReadAllBytes(path));
+        Assert.Null(await service.ApplyFileReviewAsync(directory.Path, file, false, _ => Task.FromResult(false), CancellationToken.None));
+        Assert.Equal("new\n", File.ReadAllText(path));
+        File.WriteAllText(path, "unrelated\n");
+        Assert.NotNull(await service.ApplyFileReviewAsync(directory.Path, file, false, _ => Task.FromResult(false), CancellationToken.None));
+        Assert.Equal("unrelated\n", File.ReadAllText(path));
+    }
+
+    [Fact]
     public async Task ConsecutiveShellTurnsCaptureIndependentChanges()
     {
         using var directory = CreateRepositoryWithFeatureCommit();
-        if (CodexWorkerProcess.CreateStartInfo(directory.Path) is null)
-        {
-            Assert.NotEqual("1", Environment.GetEnvironmentVariable("CODEX_VSIX_REQUIRE_TEST_WORKER"));
-            return;
-        }
+        Assert.NotNull(CodexWorkerProcess.CreateStartInfo(directory.Path));
         var path = Path.Combine(directory.Path, "tracked.txt");
         var displayed = new System.Collections.Concurrent.ConcurrentQueue<(string Before, string After)>();
         using var diffs = new CodexShellTurnDiffs(new CodexGitService(), (_, _, patch) =>

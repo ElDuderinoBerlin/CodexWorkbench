@@ -1,10 +1,10 @@
 # Code-Review der Visual-Studio-Solution
 
-## Neu in diesem Review · 9 offene Befunde
+## Aktueller Stand · 9 Befunde umgesetzt
 
 19. Dezember 2026 · [Version 1.3.35](Directory.Build.props#L3) · Commit `a52d81c` · [Phasen 11–15](#review-1335) · [Prüfergebnisse](#prueflauf-1335)
 
-> **Zuerst beheben · 2 × P1**
+> **Behoben · 2 × P1**
 >
 > 🔴 **[R14 · Undo und Redo ändern die falsche Stelle](#r14)** — Im Test blieb die manuell bearbeitete Zeile 6 erhalten. Undo änderte stattdessen Zeile 15.
 >
@@ -20,9 +20,9 @@
 | ✅ [**R19**](#r19) | 14 | 🟠 P2 | Ein Dateilink mit `%23` kann das falsche Dokument öffnen. |
 | ✅ [**R20**](#r20) | 14 | 🟠 P2 | Beim Ablegen eines Projektbilds erhält der Chat nur den Pfad. |
 | ✅ [**R21**](#r21) | 14 | 🟠 P2 | Die WebView fordert KI-Vorschläge an, obwohl sie diese ausblendet. |
-| [**R22**](#r22) | 15 | 🟡 P3 | Fünf Worker-Tests können ohne Prüfung der Git-Vergleiche bestehen. |
+| ✅ [**R22**](#r22) | 15 | 🟡 P3 | Fünf Worker-Tests können ohne Prüfung der Git-Vergleiche bestehen. |
 
-Die Nummern führen zu Reproduktion, Fundstellen und offenen Abnahmekriterien. P1 betrifft den Kernablauf, P2 konkrete Fehlfunktionen und Risiken, P3 die Testabdeckung.
+Die Nummern führen zu Reproduktion, Fundstellen und dokumentierter Umsetzung. P1 betrifft den Kernablauf, P2 konkrete Fehlfunktionen und Risiken, P3 die Testabdeckung. Die manuelle IDE-Abnahme für R20 ist noch offen.
 
 ---
 
@@ -203,7 +203,7 @@ Der Review für 1.3.35 konzentriert sich auf die [Änderungen seit 1.3.16](CHANG
 - [x] Vor einer Dateiaktion jeden betroffenen Abschnitt an seiner erwarteten Position prüfen. Für Undo die neue Seite, für Redo die alte Seite des Patches verwenden. Bei einer Abweichung die gesamte Aktion ohne Schreibzugriff abbrechen.
 - [x] Den [bestehenden Test für doppelten Kontext](CodexVsix.Tests/CodexGitServiceTests.cs#L379) auf Dateiaktionen erweitern. Ein und mehrere Blöcke, beide Zeilenenden und beide Richtungen prüfen. Bei einem Konflikt muss die Datei bytegleich bleiben.
 
-**Umgesetzt und geprüft.** Dateiaktionen prüfen jeden Hunk an der erwarteten Position. Acht gezielte Tests bestanden, einschließlich LF und CRLF.
+**Umgesetzt und geprüft.** Dateiaktionen prüfen jeden Hunk an der erwarteten Position. Acht gezielte Tests bestanden, einschließlich LF und CRLF. Die abschließende Regression bestätigt zusätzlich Undo und Redo bei einer leeren Datei sowie die Ablehnung eines inzwischen veränderten Dateizustands.
 
 
 ## Phase 12 · Automatischer Versand und gespeicherte Warteschlangen
@@ -253,7 +253,7 @@ Die [gemeinsame Sperre](CodexVsix/Services/CodexOfficialWebViewBridge.cs#L38) un
 
 - [x] Sendefreigabe und Versandbestätigung pro Nachrichten-ID prozessübergreifend koordinieren. Im Test mit zwei Prozessen genau einen Start zulassen und einen Abbruch vor dem Versand mit anschließendem Wiederholungsversuch abdecken.
 
-**Umgesetzt und geprüft.** Exklusive Dateisperren koordinieren Prozesse. Bestätigte IDs werden atomar gespeichert. Drei .NET-Tests bestanden. Drei separate .NET-Framework-Prozesse erhielten nacheinander Freigabe, Sperrkonflikt und AlreadySent.
+**Umgesetzt und geprüft.** Exklusive Dateisperren koordinieren Prozesse. Bestätigte IDs werden atomar gespeichert. Drei .NET-Tests bestanden. Drei separate .NET-Framework-Prozesse erhielten nacheinander Freigabe, Sperrkonflikt und AlreadySent. Ein Prozessabbruch zwischen Annahme durch den App-Server und Empfang der Versandbestätigung bleibt ein nicht eindeutig auflösbarer Zustand.
 
 
 ## Phase 13 · Shell-Vergleich nach automatischen Folgeaufträgen
@@ -332,11 +332,14 @@ Der [Worker-Pfad](CodexVsix/Services/CodexWorkerProcess.cs#L12) ist relativ zur 
 | Solution mit `CODEX_VSIX_REQUIRE_TEST_WORKER=1` | 251 | 7 |
 | Zusätzlich `xUnit.ShadowCopy=false` | 258 | 0 |
 
-- [ ] Den aktuellen Worker im [Testprojekt](CodexVsix.Tests/CodexVsix.Tests.csproj) bereitstellen und den Speicherort im Testlauf absichern. Eine fehlende EXE muss im verpflichtenden Lauf sichtbar fehlschlagen. Auf einem frischen Checkout die fünf Git-Fälle und beide Protokolltests mit Prozessaufsicht nachweisen.
+- [x] Den aktuellen Worker im [Testprojekt](CodexVsix.Tests/CodexVsix.Tests.csproj) bereitstellen und den Speicherort im Testlauf absichern. Eine fehlende EXE muss im verpflichtenden Lauf sichtbar fehlschlagen. Auf einem frischen Checkout die fünf Git-Fälle und beide Protokolltests mit Prozessaufsicht nachweisen.
+
+**Umgesetzt und geprüft.** Das Testprojekt veröffentlicht den Worker beim Build und deaktiviert die Schattenkopie per xUnit-Konfiguration. Fehlender Worker oder fehlende Prozessaufsicht führen immer zu Testfehlern. In einer frischen Quellkopie mit gesperrtem Restore bestanden alle 265 damaligen Tests. Der abschließende Solution-Testlauf einschließlich zusätzlicher Leerdatei-Regression bestand mit 266 Tests.
+
 
 <a id="prueflauf-1335"></a>
 
-### Prüflauf für 1.3.35
+### Ausgangsprüfung für 1.3.35
 
 | Prüfung | Ergebnis |
 | --- | --- |
@@ -358,3 +361,19 @@ node scripts/Test-WebViewHistoryGuard.cjs
 ```
 
 Die gezielten Reproduktionen zu R14 bis R21 waren separate lokale Versuche. Die obigen Standardprüfungen decken diese Fälle noch nicht vollständig ab. Für diesen Review wurde keine VSIX neu gepackt oder installiert. Die sichtbaren Abläufe in Visual Studio und ein echter Modellaufruf blieben ungeprüft.
+
+### Abschlussprüfung nach Umsetzung von R14 bis R22
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Release-Build der Solution | ✅ 0 Fehler, 0 Warnungen |
+| Release-Tests der Solution mit automatisch bereitgestelltem Worker | ✅ 266 bestanden, 0 fehlgeschlagen, 0 übersprungen |
+| Frische Quellkopie mit gesperrtem Restore und ohne vorherigen Worker | ✅ 265 Tests vor der zusätzlichen Leerdatei-Regression bestanden |
+| WebView-Kompatibilität | ✅ 23 Tests bestanden |
+| Verlaufstest und JavaScript-Syntax | ✅ Erfolgreich |
+| Neu gebautes VSIX 1.3.35 | ✅ Paketstruktur, Version, Git-Worker, App-Server, Vorschlags- und Abbruchtests erfolgreich |
+| Manueller gemischter Drop im Visual Studio (R20) | ⏳ Offen |
+
+Die neue VSIX liegt unter `CodexVsix/CodexVsix.vsix`. SHA-256 `9E2C8CD80DB85993E5500CC31EB1798A614E45FB9D0FEADCDFD7719264D6E657`. Die Tests für den KI-Vorschlag verwenden einen simulierten Modellaufruf. Die VSIX wurde nicht installiert.
+
+Der Standardaufruf `dotnet test CodexVs2026Extension.sln -c Release` führt jetzt die Worker-Prüfungen ohne zusätzliche Umgebungsvariable oder Runner-Option aus.

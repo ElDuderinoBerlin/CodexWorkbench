@@ -20,5 +20,10 @@
 
   <ItemGroup>
     <ProjectReference Include="..\CodexVsix\CodexVsix.csproj" AdditionalProperties="BuildVsixPackage=false" />
+    <None Update="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+
+  <Target Name="PublishTestWorker" AfterTargets="Build" Condition="'$(DesignTimeBuild)' != 'true'">
+    <Exec Command="dotnet publish &quot;$(MSBuildProjectDirectory)\..\CodexGitWorker\CodexGitWorker.csproj&quot; -c $(Configuration) -o &quot;$(TargetDir)git-worker&quot; -p:RestoreLockedMode=true" />
+  </Target>
 </Project>
