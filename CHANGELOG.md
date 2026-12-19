@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.36 - 2026-12-19
+
+- Validate every displayed patch location before applying Undo or Redo, including changes to empty files.
+- Recheck queued messages before sending, preserve independent conversation queues, and coordinate send claims across Visual Studio processes.
+- Finish worktree capture before starting the next turn so consecutive shell turns retain their own comparisons.
+- Resolve escaped file links with line and column positions, and attach supported native image drops as images.
+- Request AI follow-up suggestions only while the composer can display them.
+- Publish the test worker automatically and require worker supervision in the regression suite.
+
 ## 1.3.35 - 2026-12-19
 
 - Automatically send queued follow-ups in order using a shared host send lock, including after completed turns without an assistant text response.
