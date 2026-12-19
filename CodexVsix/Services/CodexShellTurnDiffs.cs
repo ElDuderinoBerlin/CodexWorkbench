@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -22,6 +23,7 @@ internal sealed class CodexShellTurnDiffs : IDisposable
         _show = show;
     }
 
+    [SuppressMessage("Usage", "VSTHRD003:Avoid awaiting foreign Tasks", Justification = "Capture completion is signalled by the worker stream before UI presentation and uses asynchronous continuations.")]
     internal async Task<Turn?> BeginAsync(string threadId, string directory, CancellationToken cancellationToken)
     {
         using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -32,22 +34,43 @@ internal sealed class CodexShellTurnDiffs : IDisposable
         {
             var root = await _git.ResolveGitRootAsync(directory, budget.Token).ConfigureAwait(false);
             if (root is null) return null;
-            lock (_gate)
+            while (turn is null)
             {
-                if (_disposed) return null;
-                foreach (var stale in _active.Where(item => !item.Comparing && DateTime.UtcNow - item.Started > TimeSpan.FromHours(2)).ToArray())
-                    Stop(stale);
+                Task comparing;
+                lock (_gate)
+                {
+                    if (_disposed) return null;
+                    foreach (var stale in _active.Where(item => !item.Comparing && DateTime.UtcNow - item.Started > TimeSpan.FromHours(2)).ToArray())
+                        Stop(stale);
 
-                var overlaps = _active.Where(item => string.Equals(item.Root, root, StringComparison.OrdinalIgnoreCase)).ToList();
-                foreach (var overlap in overlaps) overlap.Skip = true;
-                if (_active.Count >= 12) return null;
-                turn = new Turn(threadId, root) { Skip = overlaps.Count > 0 };
-                _active.Add(turn);
+                    var overlaps = _active.Where(item => string.Equals(item.Root, root, StringComparison.OrdinalIgnoreCase)).ToList();
+                    var pending = overlaps.Where(item => item.Comparing).Select(item => item.CaptureCompleted.Task).ToArray();
+                    if (pending.Length == 0)
+                    {
+                        foreach (var overlap in overlaps) overlap.Skip = true;
+                        if (_active.Count >= 12) return null;
+                        turn = new Turn(threadId, root) { Skip = overlaps.Count > 0 };
+                        _active.Add(turn);
+                        break;
+                    }
+                    comparing = Task.WhenAll(pending);
+                }
+
+                // A server-completed turn still needs to capture its final worktree.
+                // Do not let the next turn modify that worktree until capture ends.
+                var cancelled = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                using (cancellationToken.Register(() => cancelled.TrySetResult(true)))
+                {
+                    await Task.WhenAny(comparing, cancelled.Task).ConfigureAwait(false);
+                    cancellationToken.ThrowIfCancellationRequested();
+                }
             }
 
             if (!turn.Skip)
             {
-                var snapshot = await CodexGitWorkerClient.StartAsync(root, budget.Token).ConfigureAwait(false);
+                using var captureBudget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                captureBudget.CancelAfter(TimeSpan.FromSeconds(4));
+                var snapshot = await CodexGitWorkerClient.StartAsync(root, captureBudget.Token).ConfigureAwait(false);
                 lock (_gate)
                 {
                     if (!_active.Contains(turn) || turn.Skip) snapshot?.Dispose();
@@ -106,17 +129,13 @@ internal sealed class CodexShellTurnDiffs : IDisposable
             snapshot = state.Snapshot;
         }
 
+        CodexDiffArtifactController.PatchIndex? patch = null;
         try
         {
             using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(8));
             var diff = await snapshot.CompareAsync(budget.Token).ConfigureAwait(false);
             if (diff is null) return;
-            var patch = CodexDiffArtifactController.Index(diff, budget.Token);
-            lock (_gate)
-            {
-                if (_disposed || state.Skip || patch.Paths.Count == 0) return;
-            }
-            await _show(threadId, state.Root, patch).ConfigureAwait(false);
+            patch = CodexDiffArtifactController.Index(diff, budget.Token);
         }
         catch (OperationCanceledException) { }
         catch (IOException) { }
@@ -124,9 +143,19 @@ internal sealed class CodexShellTurnDiffs : IDisposable
         catch (Newtonsoft.Json.JsonException) { }
         finally
         {
-            lock (_gate) state.Comparing = false;
-            Stop(state);
+            lock (_gate)
+            {
+                state.Comparing = false;
+                _active.Remove(state);
+                try { snapshot.Dispose(); }
+                finally { state.CaptureCompleted.TrySetResult(true); }
+            }
         }
+        lock (_gate)
+        {
+            if (_disposed || state.Skip || patch is null || patch.Paths.Count == 0) return;
+        }
+        await _show(threadId, state.Root, patch).ConfigureAwait(false);
     }
 
     internal void Stop(Turn? turn)
@@ -159,5 +188,6 @@ internal sealed class CodexShellTurnDiffs : IDisposable
         internal bool RanShellCommand { get; set; }
         internal bool Skip { get; set; }
         internal bool Comparing { get; set; }
+        internal TaskCompletionSource<bool> CaptureCompleted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 }

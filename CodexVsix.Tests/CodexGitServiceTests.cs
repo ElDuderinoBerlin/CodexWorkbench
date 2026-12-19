@@ -397,6 +397,45 @@ public sealed class CodexGitServiceTests
         Assert.Equal(expectDiff ? 1 : 0, displayed);
     }
 
+    [Fact]
+    public async Task ConsecutiveShellTurnsCaptureIndependentChanges()
+    {
+        using var directory = CreateRepositoryWithFeatureCommit();
+        if (CodexWorkerProcess.CreateStartInfo(directory.Path) is null)
+        {
+            Assert.NotEqual("1", Environment.GetEnvironmentVariable("CODEX_VSIX_REQUIRE_TEST_WORKER"));
+            return;
+        }
+        var path = Path.Combine(directory.Path, "tracked.txt");
+        var displayed = new System.Collections.Concurrent.ConcurrentQueue<(string Before, string After)>();
+        using var diffs = new CodexShellTurnDiffs(new CodexGitService(), (_, _, patch) =>
+        {
+            var file = Assert.IsType<CodexDiffArtifactController.FileDiff>(patch.ReadFile("tracked.txt"));
+            displayed.Enqueue((file.Before, file.After));
+            return Task.CompletedTask;
+        });
+        JObject Event(string id) => new JObject
+        {
+            ["threadId"] = "thread", ["turn"] = new JObject { ["id"] = id, ["status"] = "completed" },
+            ["item"] = new JObject { ["type"] = "commandExecution" }
+        };
+        File.WriteAllText(path, "a\n");
+        Assert.NotNull(await diffs.BeginAsync("thread", directory.Path, CancellationToken.None));
+        await diffs.ObserveAsync("turn/started", Event("first"));
+        await diffs.ObserveAsync("item/completed", Event("first"));
+        File.WriteAllText(path, "b\n");
+        var firstComparison = diffs.ObserveAsync("turn/completed", Event("first"));
+        Assert.NotNull(await diffs.BeginAsync("thread", directory.Path, CancellationToken.None));
+        await diffs.ObserveAsync("turn/started", Event("second"));
+        await diffs.ObserveAsync("item/completed", Event("second"));
+        File.WriteAllText(path, "c\n");
+        await diffs.ObserveAsync("turn/completed", Event("second"));
+        await firstComparison;
+        Assert.Equal(2, displayed.Count);
+        Assert.Contains(("a\n", "b\n"), displayed);
+        Assert.Contains(("b\n", "c\n"), displayed);
+    }
+
     [Theory]
     [InlineData("\n")]
     [InlineData("\r\n")]

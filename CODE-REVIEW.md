@@ -16,7 +16,7 @@
 | ✅ [**R15**](#r15) | 12 | 🔴 **P1** | **Die Warteschlange ignoriert nachträgliches Löschen, Pausieren und Umsortieren.** |
 | ✅ [**R16**](#r16) | 12 | 🟠 P2 | Beim Speichern kann die Warteschlange eines anderen Gesprächs verloren gehen. |
 | ✅ [**R17**](#r17) | 12 | 🟠 P2 | Zwei Prozesse können dieselbe Nachricht zum Versand freigeben. |
-| [**R18**](#r18) | 13 | 🟠 P2 | Bei zwei unmittelbar aufeinanderfolgenden Turns fehlen beide Shell-Vergleiche. |
+| ✅ [**R18**](#r18) | 13 | 🟠 P2 | Bei zwei unmittelbar aufeinanderfolgenden Turns fehlen beide Shell-Vergleiche. |
 | [**R19**](#r19) | 14 | 🟠 P2 | Ein Dateilink mit `%23` kann das falsche Dokument öffnen. |
 | [**R20**](#r20) | 14 | 🟠 P2 | Beim Ablegen eines Projektbilds erhält der Chat nur den Pfad. |
 | [**R21**](#r21) | 14 | 🟠 P2 | Die WebView fordert KI-Vorschläge an, obwohl sie diese ausblendet. |
@@ -271,7 +271,10 @@ Die Bridge startet beim Abschluss den [Git-Vergleich im Hintergrund](CodexVsix/S
 | Nach Abschluss von `ObserveAsync` | Ja | 2 |
 | Sofort nach Übergabe von `turn/completed` | Nein | 0 in beiden Wiederholungen |
 
-- [ ] Pro Worktree die Erfassung des Endzustands abschließen, bevor der Folgeauftrag Dateien ändern kann. Weiterhin echte parallele Bearbeitungen ausnehmen. Den [Einzelturn-Test](CodexVsix.Tests/CodexGitServiceTests.cs#L330) um zwei aufeinanderfolgende Turns mit verzögertem Vergleich erweitern. Jeder Patch darf nur die eigene Änderung enthalten.
+- [x] Pro Worktree die Erfassung des Endzustands abschließen, bevor der Folgeauftrag Dateien ändern kann. Weiterhin echte parallele Bearbeitungen ausnehmen. Den [Einzelturn-Test](CodexVsix.Tests/CodexGitServiceTests.cs#L330) um zwei aufeinanderfolgende Turns mit verzögertem Vergleich erweitern. Jeder Patch darf nur die eigene Änderung enthalten.
+
+**Umgesetzt und geprüft.** Folgeaufträge warten auf die Endzustandserfassung desselben Worktrees, ohne auf die Anzeige zu warten. Sechs Shell-Turn-Tests mit verpflichtendem Worker bestanden.
+
 
 ## Phase 14 · Dateilinks, Bildanhänge und KI-Vorschläge
 
