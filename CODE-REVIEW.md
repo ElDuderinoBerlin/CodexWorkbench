@@ -13,7 +13,7 @@
 | Neu | Phase | Priorität | Befund |
 | --- | ---: | --- | --- |
 | ✅ [**R14**](#r14) | 11 | 🔴 **P1** | **Undo und Redo verändern einen unbeteiligten Abschnitt.** |
-| [**R15**](#r15) | 12 | 🔴 **P1** | **Die Warteschlange ignoriert nachträgliches Löschen, Pausieren und Umsortieren.** |
+| ✅ [**R15**](#r15) | 12 | 🔴 **P1** | **Die Warteschlange ignoriert nachträgliches Löschen, Pausieren und Umsortieren.** |
 | [**R16**](#r16) | 12 | 🟠 P2 | Beim Speichern kann die Warteschlange eines anderen Gesprächs verloren gehen. |
 | [**R17**](#r17) | 12 | 🟠 P2 | Zwei Prozesse können dieselbe Nachricht zum Versand freigeben. |
 | [**R18**](#r18) | 13 | 🟠 P2 | Bei zwei unmittelbar aufeinanderfolgenden Turns fehlen beide Shell-Vergleiche. |
@@ -224,8 +224,11 @@ Der Review für 1.3.35 konzentriert sich auf die [Änderungen seit 1.3.16](CHANG
 
 **Ursache.** Der Sender speichert die erste Nachricht vor dem Warten. Nach der Freigabe liest er den Turn-Status erneut, übergibt an `xj` aber weiterhin das alte Nachrichtenobjekt. Erst nach dem Versand prüft die Entnahme, ob die ID noch an erster Stelle steht. Der [bisherige Test](scripts/tests/webview-compatibility.test.mjs#L15) prüft den Filter isoliert. [Versand in `Sj`](CodexVsix/UI/CodexWebview/webview/assets/app-main-CV7KqdWX.js#L2) · [Bearbeiten, Löschen und Sortieren](CodexVsix/UI/CodexWebview/webview/assets/composer-B3BCMq_W.js#L37)
 
-- [ ] Direkt vor dem Versand die aktuelle erste Nachricht einschließlich ID, Inhalt und Pausenstatus prüfen. Bei geänderter Auswahl die Sperre ohne Versand freigeben und die Warteschlange erneut auswerten.
-- [ ] Alle fünf Fälle mit verzögertem RPC automatisieren. Auch beim Bearbeiten darf die WebView den früheren Entwurf nicht mehr versenden.
+- [x] Direkt vor dem Versand die aktuelle erste Nachricht einschließlich ID, Inhalt und Pausenstatus prüfen. Bei geänderter Auswahl die Sperre ohne Versand freigeben und die Warteschlange erneut auswerten.
+- [x] Alle fünf Fälle mit verzögertem RPC automatisieren. Auch beim Bearbeiten darf die WebView den früheren Entwurf nicht mehr versenden.
+
+**Umgesetzt und geprüft.** Der Sender prüft nach der Freigabe den aktuellen Kopf samt Inhalt und wartet auf die Freigabe der Sperre vor der erneuten Auswertung. 21 WebView-Tests bestanden.
+
 
 <a id="r16"></a>
 

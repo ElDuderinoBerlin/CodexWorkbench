@@ -28,6 +28,50 @@ test('queued follow-ups automatically resume after a completed turn, even withou
   assert.match(app, /if\(workbenchAlreadySent\)\{d\(n,r\.id\);return\}/);
 });
 
+test('queued sender rechecks the head after asynchronous acquisition', async () => {
+  const app = source('app-main-CV7KqdWX.js');
+  const start = app.indexOf('function xj({conversationNeedsResume:');
+  const end = app.indexOf('function Cj()', start);
+  for (const change of ['none', 'delete', 'reorder', 'pause', 'edit', 'busy']) {
+    const effects = [], refs = [], sent = [], releases = [];
+    const first = { id: 'a', context: { text: 'a', workspaceRoots: ['D:/Fixture'] } };
+    const second = { id: 'b', context: { text: 'b' } };
+    const queue = { thread: [first, second] };
+    const turn = { status: 'completed', params: {} };
+    let grant;
+    let acquired = false;
+    const state = { get: key => ({ Le: true, gn: false, ht: turn, hn: { role: 'owner' }, Yn: 'local' })[key], watch() {} };
+    const context = vm.createContext({
+      ...Object.fromEntries(['Le', 'gn', 'ht', 'hn', 'Yn', 'J', 'rt', 'ln'].map(key => [key, key])),
+      K: () => state, wa: () => ({ getMaybeForConversationId: () => ({ getHostId: () => 'local' }) }),
+      Ta: () => ({ data: queue }), p: { QUEUED_FOLLOW_UPS: 'queue' },
+      $: { useEffectEvent: f => f, useRef: current => { const ref = { current }; refs.push(ref); return ref; }, useEffect: f => effects.push(f) },
+      on() {}, Pr: { dispatchMessage() {} }, u: x => x, br: () => 'lock', Pd: () => ({ trackMessageEvent() {} }), Xe: {}, St: 'local',
+      od: async () => null, Ld: () => true, Bd() {},
+      Rr: (method, { params }) => {
+        if (method.endsWith('release')) { releases.push(params); return Promise.resolve({ released: true }); }
+        if (acquired) return Promise.resolve({ acquired: false });
+        acquired = true;
+        return new Promise(resolve => { grant = resolve; });
+      },
+      bj: ({ context }) => ({ input: context.text }), jn: async (_, { params }) => { sent.push(params.input); return { turn: { id: 't' } }; },
+      X: { error: assert.fail, warning: assert.fail }, U: String,
+    });
+    vm.runInContext(app.slice(start, end) + ';Sj()', context);
+    effects[0]();
+    await new Promise(resolve => setImmediate(resolve));
+    if (change === 'delete') refs[0].current = { thread: [second] };
+    if (change === 'reorder') refs[0].current = { thread: [second, first] };
+    if (change === 'pause') refs[0].current = { thread: [{ ...first, pausedReason: 'paused' }, second] };
+    if (change === 'edit') refs[0].current = { thread: [{ ...first, context: { ...first.context, text: 'edited' } }, second] };
+    if (change === 'busy') turn.status = 'inProgress';
+    grant({ acquired: true });
+    await refs[1].current;
+    assert.deepEqual(sent, change === 'none' ? ['a'] : [], change);
+    assert.equal(releases[0].sent, change === 'none', change);
+  }
+});
+
 test('external file drops forward every native File to the WebView2 host without Shift', () => {
   const start = shimSource.indexOf('attachDroppedFiles: function (files) {');
   const end = shimSource.indexOf('getPathForFile:', start);
