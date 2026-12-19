@@ -19,7 +19,7 @@
 | ✅ [**R18**](#r18) | 13 | 🟠 P2 | Bei zwei unmittelbar aufeinanderfolgenden Turns fehlen beide Shell-Vergleiche. |
 | ✅ [**R19**](#r19) | 14 | 🟠 P2 | Ein Dateilink mit `%23` kann das falsche Dokument öffnen. |
 | ✅ [**R20**](#r20) | 14 | 🟠 P2 | Beim Ablegen eines Projektbilds erhält der Chat nur den Pfad. |
-| [**R21**](#r21) | 14 | 🟠 P2 | Die WebView fordert KI-Vorschläge an, obwohl sie diese ausblendet. |
+| ✅ [**R21**](#r21) | 14 | 🟠 P2 | Die WebView fordert KI-Vorschläge an, obwohl sie diese ausblendet. |
 | [**R22**](#r22) | 15 | 🟡 P3 | Fünf Worker-Tests können ohne Prüfung der Git-Vergleiche bestehen. |
 
 Die Nummern führen zu Reproduktion, Fundstellen und offenen Abnahmekriterien. P1 betrifft den Kernablauf, P2 konkrete Fehlfunktionen und Risiken, P3 die Testabdeckung.
@@ -313,7 +313,10 @@ Die [native Drop-Erkennung](CodexVsix/UI/CodexFileDrop.cs#L29) übernimmt Projek
 
 **Reproduktion.** Den Effekt mit abgeschlossenem Turn, leerem Cache und simuliertem RPC ausführen. Für einen vorhandenen Entwurf, einen Anhang und eine wartende Nachricht ergab sich jeweils `workbenchShowSuggestion=false` bei einer RPC-Anfrage. Mit deaktivierter KI-Option gab es keine Anfrage. Gemessen wurden RPC-Aufrufe, der tatsächliche Modellverbrauch blieb ungeprüft.
 
-- [ ] Die Anfrage erst starten, wenn der Vorschlag angezeigt werden kann. Beim Wechsel in einen ausgeblendeten Zustand laufende Anfragen abbrechen. Den [Effekttest](scripts/tests/webview-compatibility.test.mjs#L483) um die drei Fälle und das anschließende Leeren des Entwurfs erweitern.
+- [x] Die Anfrage erst starten, wenn der Vorschlag angezeigt werden kann. Beim Wechsel in einen ausgeblendeten Zustand laufende Anfragen abbrechen. Den [Effekttest](scripts/tests/webview-compatibility.test.mjs#L483) um die drei Fälle und das anschließende Leeren des Entwurfs erweitern.
+
+**Umgesetzt und geprüft.** Sichtbarkeit steuert den Anfrageschlüssel. Bei ausgeblendeten Vorschlägen wird der Effekt abgebrochen, der Cache bleibt nutzbar. 23 WebView-Tests bestanden.
+
 
 ## Phase 15 · Testabdeckung und Freigabe
 

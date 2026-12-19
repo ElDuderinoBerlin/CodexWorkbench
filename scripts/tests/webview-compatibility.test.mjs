@@ -546,13 +546,50 @@ test('generated suggestions are cached per conversation turn and remain optional
   assert.equal(getCachedAiSuggestion('thread:test-model:turn2'), undefined);
   storeAiSuggestion('thread:test-model:turn2', null);
   assert.equal(getCachedAiSuggestion('thread:test-model:turn2'), null);
-  assert.match(composer, /workbenchAiKey=workbenchAiEnabled&&workbenchLocalSuggestion/);
+  assert.match(composer, /workbenchAiKey=workbenchAiEnabled&&workbenchCanShowSuggestion&&workbenchLocalSuggestion/);
   assert.match(composer, /workbenchAiResult\?\.key===workbenchAiKey/);
   assert.match(composer, /requestWorkbenchSuggestion\("generate-follow-up-suggestion",\{params:/);
   assert.match(composer, /signal:t\.signal/);
   assert.match(composer, /\(\)=>t\.abort\(\)/);
 });
 
+
+test('AI suggestions are requested only while the composer can show them', async () => {
+  const { buildFollowUpSuggestion } = await import(new URL('codex-workbench-follow-up-suggestions.js', assets));
+  const start = composer.indexOf('workbenchLocalSuggestion=(0,Z.useMemo)');
+  const end = composer.indexOf(',[workbenchAiKey]);', start) + ',[workbenchAiKey]);'.length;
+  for (const hidden of [{ qn: [{}] }, { workbenchComposerEmpty: false }, { Ms: true }]) {
+    let requests = 0, cleanup, signal;
+    const defaults = {
+      qn: [], workbenchComposerEmpty: true, Ms: false,
+    };
+    const context = vm.createContext({
+      Z: { useMemo: fn => fn(), useState: () => [null, () => {}], useEffect: fn => { cleanup = fn(); } },
+      K: 'thread', h: false, N: false, vn: false, Se: 'model', J: { cwd: 'D:/Fixture' },
+      tn: { locale: 'de-DE' }, xt: [{ status: 'completed', turnId: 'turn', items: [{ type: 'agentMessage', text: 'Tests abgeschlossen.' }] }],
+      workbenchModelProvider: 'openai', workbenchSuggestionsEnabled: true, workbenchAiEnabled: true,
+      buildFollowUpSuggestion, na: false, ni: false, Vt: false, Gc: {}, M_: () => false, D: null, Ds: false, Ns: 0, Fs: 0,
+      getCachedAiSuggestion: () => undefined, storeAiSuggestion() {}, AbortController,
+      requestWorkbenchSuggestion: (_, options) => { requests++; signal = options.signal; return new Promise(() => {}); },
+      ...defaults, ...hidden,
+    });
+    const run = () => vm.runInContext('{let ' + composer.slice(start, end) + ';globalThis.show=workbenchShowSuggestion}', context);
+    run();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(context.show, false);
+    assert.equal(requests, 0);
+    Object.assign(context, defaults);
+    run();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(context.show, true);
+    assert.equal(requests, 1);
+    Object.assign(context, hidden);
+    cleanup();
+    run();
+    assert.equal(signal.aborted, true);
+    assert.equal(context.show, false);
+  }
+});
 
 test('the actual AI composer effect uses the uniquely imported RPC and tolerates a synchronous failure', async () => {
   const start = composer.indexOf('(0,Z.useEffect)(()=>{if(workbenchAiKey==null)return;');
