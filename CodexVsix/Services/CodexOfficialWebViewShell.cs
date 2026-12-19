@@ -151,7 +151,9 @@ internal static class CodexOfficialWebViewShell
         var shim = AdaptShimForWebView2(File.ReadAllText(shimPath));
         var historyGuard = File.ReadAllText(historyGuardPath);
         var diagnostics = File.ReadAllText(diagnosticsPath);
-        var injection = "<style id=\"codex-vs-theme-palette\">" + theme.ToCss() + "</style>\n"
+        var injection = "<style id=\"codex-vs-viewport\">html,body,#root{max-width:100%;min-width:0;overflow-x:clip!important;}"
+            + "#root [role=main]{max-width:100%;min-width:0;overflow-x:hidden;}</style>\n"
+            + "<style id=\"codex-vs-theme-palette\">" + theme.ToCss() + "</style>\n"
             + ThemeAdapter + "\n"
             + WebView2TransportAdapter + "\n"
             + "<script>" + shim + "</script>\n"

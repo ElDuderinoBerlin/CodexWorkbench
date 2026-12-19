@@ -50,6 +50,8 @@ public sealed class CodexOfficialWebViewShellTests
         Assert.Contains("<html lang=\"pt-BR\"", html);
         Assert.Contains("webviewId=test-webview", html);
         Assert.Contains("--vscode-sideBar-background:#202020", html);
+        Assert.Contains("html,body,#root{max-width:100%;min-width:0;overflow-x:clip!important;}", html);
+        Assert.Contains("#root [role=main]{max-width:100%;min-width:0;overflow-x:hidden;}", html);
         Assert.Contains("history-load-older", html);
         Assert.Contains("history-auto-compact-set", html);
         Assert.Contains("content-visibility: auto", html);

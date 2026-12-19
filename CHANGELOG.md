@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.35 - 2026-12-19
+
+- Automatically send queued follow-ups in order using a shared host send lock, including after completed turns without an assistant text response.
+- Prevent horizontal scrolling at the outer chat viewport.
+
 ## 1.3.34 - 2026-12-19
 
 - Support dropping multiple files from Windows Explorer and Visual Studio Solution Explorer into the chat, with removable file attachments and localized drop feedback. Eliminate the Shift modifier and resolve native file paths through the WebView2 host.

@@ -24,6 +24,9 @@ This VSIX connects the locally installed Codex CLI to Visual Studio 2022 and 202
 
 - **Improved theme handling (since 1.3.33).** Adapts the chat palette to built-in Light and Dark themes and third-party Visual Studio themes. Codex Workbench uses the active IDE color resources for chat surfaces, text, buttons, inputs, menus, tooltips, and selection, with automatic updates when the theme changes and contrast correction for low-contrast text.
 
+- **Automatic follow-up queue.** In Queue mode (the default), pending messages are submitted sequentially after the current turn finishes, even when it finishes without an assistant text response. Steer remains available for immediate input during a running turn.
+- **Responsive chat viewport.** Prevent horizontal overflow of the chat window while preserving scrolling within individual content areas.
+
 - **Contextual follow-up suggestions.** Automatically display a proposed next step as semi-transparent grey text after a completed response. Accept with **Tab** and edit it before sending. The selected Codex model can generate a context-aware suggestion.
 
 - **Clickable file references.** Open file links from chat directly in the Visual Studio editor, including conversation-relative paths and line/column positions.
