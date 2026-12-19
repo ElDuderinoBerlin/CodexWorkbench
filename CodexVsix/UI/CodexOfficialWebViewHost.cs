@@ -565,6 +565,7 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
             PostMessage(new JObject
             {
                 ["type"] = "add-context-file",
+                ["image"] = CodexFileDrop.IsSupportedImage(file["fsPath"]!.Value<string>()!),
                 ["file"] = file
             });
         }

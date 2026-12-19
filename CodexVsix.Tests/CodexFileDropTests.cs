@@ -17,7 +17,9 @@ public sealed class CodexFileDropTests
         var project = new DataObject("CF_VSREFPROJECTITEMS", new MemoryStream());
 
         Assert.True(CodexFileDrop.CanHandleNativeDrop(files));
-        Assert.False(CodexFileDrop.CanHandleNativeDrop(mixed));
+        Assert.True(CodexFileDrop.CanHandleNativeDrop(mixed));
+        Assert.True(CodexFileDrop.IsSupportedImage(@"C:\src\image.PNG"));
+        Assert.False(CodexFileDrop.IsSupportedImage(@"C:\src\one.cs"));
         Assert.True(CodexFileDrop.CanHandleNativeDrop(project));
     }
 

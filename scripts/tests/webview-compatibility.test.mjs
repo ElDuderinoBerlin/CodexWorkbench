@@ -72,6 +72,36 @@ test('queued sender rechecks the head after asynchronous acquisition', async () 
   }
 });
 
+test('native mixed drops use the image composer pipeline and preserve text references', async () => {
+  const start = composer.indexOf('jt(`add-context-file`');
+  const end = composer.indexOf('let ps=Vc', start);
+  const images = [], files = [];
+  let handler;
+  const context = vm.createContext({
+    jt: (_, callback) => { handler = callback; }, Do() {}, Ma() {}, fn: true,
+    fo: { current: 1 }, fl: input => files.push(...input),
+    nl: image => images.push(image),
+    requestWorkbenchImage: async (method, { params }) => {
+      assert.equal(method, 'read-dropped-image');
+      assert.equal(params.path, 'D:/Fixture/a.png');
+      return { url: 'data:image/png;base64,AA==' };
+    },
+  });
+  vm.runInContext(composer.slice(start, end), context);
+  handler({ file: { fsPath: 'D:/Fixture/a.png', label: 'a.png' }, image: true });
+  handler({ file: { fsPath: 'D:/Fixture/a.cs', label: 'a.cs' }, image: false });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(images.length, 1);
+  assert.equal(images[0].localPath, 'D:/Fixture/a.png');
+  assert.equal(images[0].src, 'data:image/png;base64,AA==');
+  assert.equal(files.length, 1);
+  assert.equal(files[0].fsPath, 'D:/Fixture/a.cs');
+  handler({ file: { fsPath: 'D:/Fixture/a.png', label: 'a.png' }, image: true });
+  context.fo.current++;
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(images.length, 1, 'A stale image read must not attach to the next draft');
+});
+
 test('external file drops forward every native File to the WebView2 host without Shift', () => {
   const start = shimSource.indexOf('attachDroppedFiles: function (files) {');
   const end = shimSource.indexOf('getPathForFile:', start);
@@ -528,7 +558,7 @@ test('the actual AI composer effect uses the uniquely imported RPC and tolerates
   const start = composer.indexOf('(0,Z.useEffect)(()=>{if(workbenchAiKey==null)return;');
   const end = composer.indexOf(',[workbenchAiKey]);', start) + ',[workbenchAiKey]);'.length;
   assert.ok(start >= 0 && end > start);
-  assert.match(composer, /import\{n as requestWorkbenchSuggestion\}from".\/vscode-api-CjIlXYxl\.js"/);
+  assert.match(composer, /import\{n as requestWorkbenchSuggestion,n as requestWorkbenchImage\}from".\/vscode-api-CjIlXYxl\.js"/);
   const responses = [];
   const cached = new Map();
   const context = vm.createContext({

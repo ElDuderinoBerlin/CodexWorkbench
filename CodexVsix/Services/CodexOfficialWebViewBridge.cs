@@ -714,6 +714,9 @@ internal sealed class CodexOfficialWebViewBridge : IDisposable
 
             case "read-file-binary":
                 return ReadBinaryFile(values);
+            case "read-dropped-image":
+                var imagePath = ResolveFilePath(values);
+                return await Task.Run(() => CodexImageInputInliner.CreateInlineImage(imagePath), cancellationToken).ConfigureAwait(false);
 
             case "read-file-metadata":
                 return ReadFileMetadata(values);

@@ -26,14 +26,17 @@ internal static class CodexFileDrop
     internal static bool IsSolutionExplorerDrop(IDataObject data) =>
         SolutionItemFormats.Any(format => data.GetDataPresent(format, false));
 
+    internal static bool IsSupportedImage(string path) => Path.GetExtension(path).ToLowerInvariant() is
+        ".png" or ".jpg" or ".jpeg" or ".gif" or ".webp" or ".bmp";
+
     internal static bool CanHandleNativeDrop(IDataObject data)
     {
         if (IsSolutionExplorerDrop(data)) return true;
-        // Let the browser retain its existing image previews, including mixed image/file drops.
+        // Unsupported image formats retain the browser's existing drop behavior.
         return data.GetDataPresent(DataFormats.FileDrop, false)
             && data.GetData(DataFormats.FileDrop, false) is string[] files
             && files.Length > 0
-            && files.All(path => !ImageExtensions.Contains(Path.GetExtension(path)));
+            && files.All(path => IsSupportedImage(path) || !ImageExtensions.Contains(Path.GetExtension(path)));
     }
 
     internal static IEnumerable<string> GetNativePaths(IDataObject data)

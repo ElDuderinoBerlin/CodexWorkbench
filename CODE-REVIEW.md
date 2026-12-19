@@ -18,7 +18,7 @@
 | ✅ [**R17**](#r17) | 12 | 🟠 P2 | Zwei Prozesse können dieselbe Nachricht zum Versand freigeben. |
 | ✅ [**R18**](#r18) | 13 | 🟠 P2 | Bei zwei unmittelbar aufeinanderfolgenden Turns fehlen beide Shell-Vergleiche. |
 | ✅ [**R19**](#r19) | 14 | 🟠 P2 | Ein Dateilink mit `%23` kann das falsche Dokument öffnen. |
-| [**R20**](#r20) | 14 | 🟠 P2 | Beim Ablegen eines Projektbilds erhält der Chat nur den Pfad. |
+| ✅ [**R20**](#r20) | 14 | 🟠 P2 | Beim Ablegen eines Projektbilds erhält der Chat nur den Pfad. |
 | [**R21**](#r21) | 14 | 🟠 P2 | Die WebView fordert KI-Vorschläge an, obwohl sie diese ausblendet. |
 | [**R22**](#r22) | 15 | 🟡 P3 | Fünf Worker-Tests können ohne Prüfung der Git-Vergleiche bestehen. |
 
@@ -299,7 +299,11 @@ Die [native Drop-Erkennung](CodexVsix/UI/CodexFileDrop.cs#L29) übernimmt Projek
 
 **Nachweis ab der Host-Nachricht.** Für `demo.png` erzeugte die [Versandfunktion `bj`](CodexVsix/UI/CodexWebview/webview/assets/app-main-CV7KqdWX.js#L2) nach `add-context-file` einen Texteintrag und einen Dateiverweis. Im Kontrollversuch mit einem Bildanhang enthielt `input` zusätzlich einen Eintrag vom Typ `image`. Die Probe verwendete synthetische Bilddaten. Ein echter Drag-and-drop-Vorgang im Projektmappen-Explorer steht aus.
 
-- [ ] Unterstützte Bilder aus beiden Quellen über denselben Bildpfad verarbeiten. Einen gemischten Drop aus PNG und Quelltext in der IDE prüfen. Es müssen eine Bildvorschau und ein einzeln entfernbarer Dateiverweis erscheinen. Beim Senden die Eingabetypen und die Anzahl der Anhänge kontrollieren.
+- [x] Unterstützte Bilder aus beiden Quellen über denselben Bildpfad verarbeiten.
+- [ ] Einen gemischten Drop aus PNG und Quelltext in der IDE prüfen. Es müssen eine Bildvorschau und ein einzeln entfernbarer Dateiverweis erscheinen. Beim Senden die Eingabetypen und die Anzahl der Anhänge kontrollieren.
+
+**Umgesetzt und geprüft.** Bilder in nativen Drops nutzen nach validierter Hintergrund-Leseoperation den Bildcomposer. 16 .NET- und 22 WebView-Tests bestanden.
+
 
 <a id="r21"></a>
 
