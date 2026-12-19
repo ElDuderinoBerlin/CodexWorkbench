@@ -2655,6 +2655,9 @@ public sealed class CodexToolWindowViewModel : INotifyPropertyChanged, IDisposab
         line = null;
         column = null;
         reference = NormalizeReferencedPathText(reference);
+        // Separate the position while the path is still escaped, so a literal
+        // encoded hash or percent sign cannot become part of the position syntax.
+        reference = StripReferencedFilePosition(reference, out line, out column);
         if (reference.StartsWith("file:", StringComparison.OrdinalIgnoreCase))
         {
             if (!Uri.TryCreate(reference, UriKind.Absolute, out var fileUri) || !fileUri.IsFile)
@@ -2662,14 +2665,14 @@ public sealed class CodexToolWindowViewModel : INotifyPropertyChanged, IDisposab
                 return false;
             }
 
-            reference = fileUri.LocalPath + fileUri.Fragment;
+            reference = fileUri.LocalPath;
         }
         else
         {
             reference = DecodeReferencedFileText(reference);
         }
 
-        pathText = NormalizeReferencedPathText(StripReferencedFilePosition(reference, out line, out column));
+        pathText = NormalizeReferencedPathText(reference);
         if (Uri.TryCreate(pathText, UriKind.Absolute, out var uri) && !uri.IsFile && uri.Scheme.Length != 1)
         {
             return false;
@@ -2806,7 +2809,7 @@ public sealed class CodexToolWindowViewModel : INotifyPropertyChanged, IDisposab
         line = null;
         column = null;
 
-        var hashIndex = reference.IndexOf('#');
+        var hashIndex = reference.LastIndexOf('#');
         if (hashIndex < 0)
         {
             return reference;
@@ -2814,7 +2817,7 @@ public sealed class CodexToolWindowViewModel : INotifyPropertyChanged, IDisposab
 
         var fragment = reference.Substring(hashIndex + 1);
         var path = reference.Substring(0, hashIndex);
-        var match = Regex.Match(fragment, @"^L?(?<line>\d+)(?:(?:C|:)(?<column>\d+))?", RegexOptions.IgnoreCase);
+        var match = Regex.Match(fragment, @"^L?(?<line>\d+)(?:(?:C|:)(?<column>\d+))?(?:-L?\d+(?:(?:C|:)\d+)?)?$", RegexOptions.IgnoreCase);
         if (match.Success)
         {
             line = int.TryParse(match.Groups["line"].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsedLine)
@@ -2825,7 +2828,7 @@ public sealed class CodexToolWindowViewModel : INotifyPropertyChanged, IDisposab
                 : null;
         }
 
-        return path;
+        return match.Success ? path : reference;
     }
 
     private static string DecodeReferencedFileText(string reference)

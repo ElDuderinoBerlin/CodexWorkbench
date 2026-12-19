@@ -45,6 +45,18 @@ public sealed class CodexOfficialWebViewBridgeTests
         Assert.True(CodexToolWindowViewModel.TryResolveReferencedFile(literalFile, roots, out var literal));
         Assert.Equal(literalFile, literal.Path);
         Assert.Null(literal.Line);
+
+        var hashFile = Path.Combine(conversation.Path, "Data#1.cs");
+        File.WriteAllText(hashFile, "correct");
+        File.WriteAllText(Path.Combine(conversation.Path, "Data"), "wrong");
+        foreach (var reference in new[] { "Data%231.cs#L12C4", "Data#1.cs:12:4",
+            "Data#1.cs#L12C4", new Uri(hashFile).AbsoluteUri + "#L12C4" })
+        {
+            Assert.True(CodexToolWindowViewModel.TryResolveReferencedFile(reference, roots, out var result), reference);
+            Assert.Equal(hashFile, result.Path);
+            Assert.Equal(12, result.Line);
+            Assert.Equal(4, result.Column);
+        }
     }
 
     [Fact]

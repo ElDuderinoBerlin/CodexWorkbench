@@ -17,7 +17,7 @@
 | ✅ [**R16**](#r16) | 12 | 🟠 P2 | Beim Speichern kann die Warteschlange eines anderen Gesprächs verloren gehen. |
 | ✅ [**R17**](#r17) | 12 | 🟠 P2 | Zwei Prozesse können dieselbe Nachricht zum Versand freigeben. |
 | ✅ [**R18**](#r18) | 13 | 🟠 P2 | Bei zwei unmittelbar aufeinanderfolgenden Turns fehlen beide Shell-Vergleiche. |
-| [**R19**](#r19) | 14 | 🟠 P2 | Ein Dateilink mit `%23` kann das falsche Dokument öffnen. |
+| ✅ [**R19**](#r19) | 14 | 🟠 P2 | Ein Dateilink mit `%23` kann das falsche Dokument öffnen. |
 | [**R20**](#r20) | 14 | 🟠 P2 | Beim Ablegen eines Projektbilds erhält der Chat nur den Pfad. |
 | [**R21**](#r21) | 14 | 🟠 P2 | Die WebView fordert KI-Vorschläge an, obwohl sie diese ausblendet. |
 | [**R22**](#r22) | 15 | 🟡 P3 | Fünf Worker-Tests können ohne Prüfung der Git-Vergleiche bestehen. |
@@ -286,7 +286,10 @@ Die Bridge startet beim Abschluss den [Git-Vergleich im Hintergrund](CodexVsix/S
 
 Die [Pfadauflösung](CodexVsix/ViewModels/CodexToolWindowViewModel.cs#L2665) dekodiert `%23`, bevor sie das Positionsfragment abtrennt. Anschließend trennt der [Parser](CodexVsix/ViewModels/CodexToolWindowViewModel.cs#L2809) am ersten `#` und akzeptiert die führende Ziffer aus `1.cs#L12C4`. Die [Bridge](CodexVsix/Services/CodexOfficialWebViewBridge.cs#L1606) kann dadurch ein anderes vorhandenes Dokument öffnen.
 
-- [ ] Das gültige Positionssuffix vom kodierten Pfad trennen und erst danach den Pfad dekodieren. Bei `file:`-URIs Fragment und lokalen Pfad getrennt verarbeiten. Den [Linktest](CodexVsix.Tests/CodexOfficialWebViewBridgeTests.cs#L14) mit beiden Dateien, einem relativen Link und einer absoluten URI ergänzen.
+- [x] Das gültige Positionssuffix vom kodierten Pfad trennen und erst danach den Pfad dekodieren. Bei `file:`-URIs Fragment und lokalen Pfad getrennt verarbeiten. Den [Linktest](CodexVsix.Tests/CodexOfficialWebViewBridgeTests.cs#L14) mit beiden Dateien, einem relativen Link und einer absoluten URI ergänzen.
+
+**Umgesetzt und geprüft.** Positionssuffixe werden vor dem Dekodieren abgetrennt und nur bei vollständiger Übereinstimmung erkannt. Der Linktest mit Rautezeichen, relativem Pfad und file-URI bestand.
+
 
 <a id="r20"></a>
 
