@@ -7,9 +7,28 @@ namespace CodexVsix.Tests;
 public sealed class CodexQueuedFollowUpSendLocksTests
 {
     [Fact]
+    public void IndependentInstancesShareSendClaimsAndPersistAcknowledgements()
+    {
+        using var temp = new TemporaryDirectory();
+        using var first = new CodexQueuedFollowUpSendLocks(temp.Path);
+        using var second = new CodexQueuedFollowUpSendLocks(temp.Path);
+        var a = Guid.NewGuid();
+        var b = Guid.NewGuid();
+        Assert.Equal((true, false), first.Acquire(a, "thread", "message", "a"));
+        Assert.Equal((false, false), second.Acquire(b, "thread", "message", "b"));
+        Assert.True(first.Release(a, "thread", "message", "a", false));
+        Assert.Equal((true, false), second.Acquire(b, "thread", "message", "b"));
+        Assert.True(second.Release(b, "thread", "message", "b", true));
+        using var restarted = new CodexQueuedFollowUpSendLocks(temp.Path);
+        Assert.Equal((false, true), restarted.Acquire(a, "thread", "message", "new"));
+        Assert.Equal((true, false), restarted.Acquire(a, "thread", "next", "new"));
+    }
+
+    [Fact]
     public void QueuedMessagesAreSentInOrderAndCannotBeSentAgainByAnotherView()
     {
-        var locks = new CodexQueuedFollowUpSendLocks();
+        using var temp = new TemporaryDirectory();
+        using var locks = new CodexQueuedFollowUpSendLocks(temp.Path);
         var firstView = Guid.NewGuid();
         var secondView = Guid.NewGuid();
 
@@ -24,7 +43,8 @@ public sealed class CodexQueuedFollowUpSendLocksTests
     [Fact]
     public void FailedSendAndClosedViewAllowRetryWithoutMarkingMessageSent()
     {
-        var locks = new CodexQueuedFollowUpSendLocks();
+        using var temp = new TemporaryDirectory();
+        using var locks = new CodexQueuedFollowUpSendLocks(temp.Path);
         var firstView = Guid.NewGuid();
         var secondView = Guid.NewGuid();
 

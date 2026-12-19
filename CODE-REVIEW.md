@@ -15,7 +15,7 @@
 | ✅ [**R14**](#r14) | 11 | 🔴 **P1** | **Undo und Redo verändern einen unbeteiligten Abschnitt.** |
 | ✅ [**R15**](#r15) | 12 | 🔴 **P1** | **Die Warteschlange ignoriert nachträgliches Löschen, Pausieren und Umsortieren.** |
 | ✅ [**R16**](#r16) | 12 | 🟠 P2 | Beim Speichern kann die Warteschlange eines anderen Gesprächs verloren gehen. |
-| [**R17**](#r17) | 12 | 🟠 P2 | Zwei Prozesse können dieselbe Nachricht zum Versand freigeben. |
+| ✅ [**R17**](#r17) | 12 | 🟠 P2 | Zwei Prozesse können dieselbe Nachricht zum Versand freigeben. |
 | [**R18**](#r18) | 13 | 🟠 P2 | Bei zwei unmittelbar aufeinanderfolgenden Turns fehlen beide Shell-Vergleiche. |
 | [**R19**](#r19) | 14 | 🟠 P2 | Ein Dateilink mit `%23` kann das falsche Dokument öffnen. |
 | [**R20**](#r20) | 14 | 🟠 P2 | Beim Ablegen eines Projektbilds erhält der Chat nur den Pfad. |
@@ -251,7 +251,10 @@ Die [gemeinsame Sperre](CodexVsix/Services/CodexOfficialWebViewBridge.cs#L38) un
 
 **Reproduktion auf Ebene der Sperre.** Zwei gleichzeitig laufende .NET-Framework-Prozesse forderten mit verschiedenen Besitzern und Sperr-IDs dasselbe Paar aus Gesprächs- und Nachrichten-ID an. Beide erhielten `Acquired=true` und gaben die Sperre mit `sent=true` frei. Der erneute Versuch im jeweiligen Prozess ergab korrekt `AlreadySent=true`. Wenn beide Instanzen dieselbe Nachricht zum Versand auswählen, ist doppelter Versand möglich. Ein realer Doppelversand aus zwei IDEs bleibt zu prüfen.
 
-- [ ] Sendefreigabe und Versandbestätigung pro Nachrichten-ID prozessübergreifend koordinieren. Im Test mit zwei Prozessen genau einen Start zulassen und einen Abbruch vor dem Versand mit anschließendem Wiederholungsversuch abdecken.
+- [x] Sendefreigabe und Versandbestätigung pro Nachrichten-ID prozessübergreifend koordinieren. Im Test mit zwei Prozessen genau einen Start zulassen und einen Abbruch vor dem Versand mit anschließendem Wiederholungsversuch abdecken.
+
+**Umgesetzt und geprüft.** Exklusive Dateisperren koordinieren Prozesse. Bestätigte IDs werden atomar gespeichert. Drei .NET-Tests bestanden. Drei separate .NET-Framework-Prozesse erhielten nacheinander Freigabe, Sperrkonflikt und AlreadySent.
+
 
 ## Phase 13 · Shell-Vergleich nach automatischen Folgeaufträgen
 
