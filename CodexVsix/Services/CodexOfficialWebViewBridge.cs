@@ -35,6 +35,8 @@ internal sealed class CodexOfficialWebViewBridge : IDisposable
     private readonly SolutionContextService _solutionContextService = new();
     private readonly ExtensionSettingsStore _settingsStore = new();
     private static readonly CodexWebViewStateStore SharedStateStore = new();
+    private static readonly CodexQueuedFollowUpSendLocks SharedQueuedFollowUpLocks = new();
+    private readonly Guid _queuedFollowUpLockOwner = Guid.NewGuid();
     private readonly CodexWebViewStateStore _stateStore = SharedStateStore;
     private readonly CodexGitService _gitService = new();
     private readonly CodexGitHubService _gitHubService = new();
@@ -498,6 +500,7 @@ internal sealed class CodexOfficialWebViewBridge : IDisposable
         }
 
         _appServerRequestRelay.CancelPending();
+        SharedQueuedFollowUpLocks.ReleaseOwner(_queuedFollowUpLockOwner);
     }
 
     private async Task HandleFetchAsync(JObject message, CancellationToken cancellationToken)
@@ -992,8 +995,23 @@ internal sealed class CodexOfficialWebViewBridge : IDisposable
                 return new JObject { ["success"] = false, ["unavailable"] = true };
 
             case "queued-follow-up-send-lock-acquire":
+            {
+                var result = SharedQueuedFollowUpLocks.Acquire(_queuedFollowUpLockOwner,
+                    values["conversationId"]?.Value<string>() ?? string.Empty,
+                    values["messageId"]?.Value<string>() ?? string.Empty,
+                    values["lockId"]?.Value<string>() ?? string.Empty);
+                return new JObject { ["acquired"] = result.Acquired, ["alreadySent"] = result.AlreadySent };
+            }
+
             case "queued-follow-up-send-lock-release":
-                return new JObject { ["acquired"] = false, ["released"] = false };
+                return new JObject
+                {
+                    ["released"] = SharedQueuedFollowUpLocks.Release(_queuedFollowUpLockOwner,
+                        values["conversationId"]?.Value<string>() ?? string.Empty,
+                        values["messageId"]?.Value<string>() ?? string.Empty,
+                        values["lockId"]?.Value<string>() ?? string.Empty,
+                        values["sent"]?.Value<bool>() == true)
+                };
 
             case "confirm-trace-recording-start":
             case "cancel-trace-recording-start":

@@ -12,6 +12,22 @@ const assets = new URL('../../CodexVsix/UI/CodexWebview/webview/assets/', import
 const source = name => fs.readFileSync(new URL(name, assets), 'utf8');
 const composer = source('composer-B3BCMq_W.js');
 
+test('queued follow-ups automatically resume after a completed turn, even without an agent message', () => {
+  const app = source('app-main-CV7KqdWX.js');
+  const start = app.indexOf('function xj({conversationNeedsResume:');
+  const end = app.indexOf('function Sj()', start);
+  assert.ok(start >= 0 && end > start);
+  const queue = vm.createContext({});
+  vm.runInContext(app.slice(start, end), queue);
+  const state = { hasConversation: true, conversationNeedsResume: false, message: {}, streamRole: { role: 'owner' } };
+  assert.equal(queue.xj({ ...state, latestTurn: { status: 'completed', items: [] } }), false);
+  assert.equal(queue.xj({ ...state, latestTurn: { status: 'inProgress', items: [] } }), true);
+  assert.equal(queue.xj({ ...state, message: { pausedReason: 'Interrupted' }, latestTurn: { status: 'completed' } }), true);
+  assert.equal(queue.xj({ ...state, streamRole: { role: 'follower' } }), true);
+  assert.match(app, /alreadySent:workbenchAlreadySent/);
+  assert.match(app, /if\(workbenchAlreadySent\)\{d\(n,r\.id\);return\}/);
+});
+
 test('external file drops forward every native File to the WebView2 host without Shift', () => {
   const start = shimSource.indexOf('attachDroppedFiles: function (files) {');
   const end = shimSource.indexOf('getPathForFile:', start);
