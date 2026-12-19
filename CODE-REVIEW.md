@@ -1,5 +1,33 @@
 # Code-Review der Visual-Studio-Solution
 
+## Neu in diesem Review · 9 offene Befunde
+
+19. Dezember 2026 · [Version 1.3.35](Directory.Build.props#L3) · Commit `a52d81c` · [Phasen 11–15](#review-1335) · [Prüfergebnisse](#prueflauf-1335)
+
+> **Zuerst beheben · 2 × P1**
+>
+> 🔴 **[R14 · Undo und Redo ändern die falsche Stelle](#r14)** — Im Test blieb die manuell bearbeitete Zeile 6 erhalten. Undo änderte stattdessen Zeile 15.
+>
+> 🔴 **[R15 · Gelöschte Nachricht wird gesendet](#r15)** — Während die WebView auf die Sendefreigabe wartete, wurde die Nachricht gelöscht. Die WebView gab sie anschließend trotzdem an den Versand weiter.
+
+| Neu | Phase | Priorität | Befund |
+| --- | ---: | --- | --- |
+| ✅ [**R14**](#r14) | 11 | 🔴 **P1** | **Undo und Redo verändern einen unbeteiligten Abschnitt.** |
+| [**R15**](#r15) | 12 | 🔴 **P1** | **Die Warteschlange ignoriert nachträgliches Löschen, Pausieren und Umsortieren.** |
+| [**R16**](#r16) | 12 | 🟠 P2 | Beim Speichern kann die Warteschlange eines anderen Gesprächs verloren gehen. |
+| [**R17**](#r17) | 12 | 🟠 P2 | Zwei Prozesse können dieselbe Nachricht zum Versand freigeben. |
+| [**R18**](#r18) | 13 | 🟠 P2 | Bei zwei unmittelbar aufeinanderfolgenden Turns fehlen beide Shell-Vergleiche. |
+| [**R19**](#r19) | 14 | 🟠 P2 | Ein Dateilink mit `%23` kann das falsche Dokument öffnen. |
+| [**R20**](#r20) | 14 | 🟠 P2 | Beim Ablegen eines Projektbilds erhält der Chat nur den Pfad. |
+| [**R21**](#r21) | 14 | 🟠 P2 | Die WebView fordert KI-Vorschläge an, obwohl sie diese ausblendet. |
+| [**R22**](#r22) | 15 | 🟡 P3 | Fünf Worker-Tests können ohne Prüfung der Git-Vergleiche bestehen. |
+
+Die Nummern führen zu Reproduktion, Fundstellen und offenen Abnahmekriterien. P1 betrifft den Kernablauf, P2 konkrete Fehlfunktionen und Risiken, P3 die Testabdeckung.
+
+---
+
+## Bisheriger Reviewverlauf bis 1.3.16
+
 Stand 15. Dezember 2026 · Version 1.3.8
 
 Geprüft wurden beide Projekte aus [CodexVs2026Extension.sln](CodexVs2026Extension.sln). Für `CodexVsix` lag der Schwerpunkt auf dem Lebenszyklus des App-Servers, den WPF- und WebView2-Integrationen, der Git-/GitHub-Anbindung sowie Einstellungen und Dateisuche. Für `CodexVsix.Tests` habe ich die bestehende Abdeckung gegen die Befunde geprüft. Die drei projektspezifischen WebView-Skripte gehören zum Review. Das unverändert eingebundene OpenAI-WebView-Bundle wurde auf Paketebene geprüft. [Projekt](CodexVsix/CodexVsix.csproj) · [Testprojekt](CodexVsix.Tests/CodexVsix.Tests.csproj) · [Herkunft des Bundles](THIRD-PARTY-NOTICES.md)
@@ -155,3 +183,156 @@ Die `@`-Suche filtert einen Index von bis zu 100.000 Dateien und sortiert alle T
 ## Phase 10 · Worker-Diagnose
 
 - [x] ✅ **View → Codex Runtime Diagnostics** zeigt App-Server-Status, Prozess-ID, VSIX-/Worker-Version, CLI-Pfad und Startfehler. Der Protokolltest prüft den Worker als eigenen Prozess, einen fehlgeschlagenen Start mit geschwärztem Schlüssel und den anschließenden erfolgreichen Start. VSIX 1.3.16 gebaut und geprüft. 234 .NET-Tests, acht WebView-Tests, der Verlaufstest und beide Worker-Pakettests waren erfolgreich.
+
+---
+
+<a id="review-1335"></a>
+
+## Phase 11 · Undo und Redo
+
+Der Review für 1.3.35 konzentriert sich auf die [Änderungen seit 1.3.16](CHANGELOG.md#1335---2026-12-19) und ihr Zusammenspiel mit den bestehenden Git- und Chatfunktionen. Die .NET-Proben verwendeten die Release-DLL und temporäre Dateien. Die WebView-Proben führten Funktionen aus dem ausgelieferten JavaScript mit simulierten Zustandsänderungen und Host-Antworten aus. Bei den minifizierten Dateien helfen die genannten Funktionsnamen beim Auffinden der Stellen.
+
+<a id="r14"></a>
+
+### 🔴 R14 · P1 · Undo und Redo können einen anderen Abschnitt der Datei ändern
+
+**Reproduktion.** In einer Datei stehen zweimal die Zeilen `a, b, c, new, d, e, f`, jeweils eine pro Zeile. Der Patch ab Zeile 3 betrifft nur das erste Vorkommen und ersetzt dort `old` durch `new`. Nach dem Öffnen des Vergleichs wird Zeile 6 manuell auf `manual` geändert und gespeichert. Undo für die gesamte Datei meldete Erfolg. Zeile 6 blieb auf `manual`, das unbeteiligte `new` in Zeile 15 wurde zu `old`. Redo im spiegelbildlichen Versuch änderte ebenfalls Zeile 15. Alle vier Versuche mit LF und CRLF zeigten denselben Fehler.
+
+**Ursache.** Nur die Blockauswahl setzt `ExpectedLine`. Bei „All changes“ und bei nur einem Block fehlt diese Angabe. Damit entfällt die Positionsprüfung. Git akzeptiert einen passenden Kontext an einer anderen Stelle sowohl bei `apply --check` als auch beim Anwenden. [Auswahl](CodexVsix/UI/CodexInlineDiffWindow.cs#L143) · [Dateipatch](CodexVsix/Services/CodexDiffArtifactController.cs#L167) · [Blockpatch](CodexVsix/Services/CodexDiffArtifactController.cs#L237) · [Prüfung](CodexVsix/Services/CodexGitService.cs#L1312) · [Git-Aufruf](CodexVsix/Services/CodexGitService.cs#L1265)
+
+- [x] Vor einer Dateiaktion jeden betroffenen Abschnitt an seiner erwarteten Position prüfen. Für Undo die neue Seite, für Redo die alte Seite des Patches verwenden. Bei einer Abweichung die gesamte Aktion ohne Schreibzugriff abbrechen.
+- [x] Den [bestehenden Test für doppelten Kontext](CodexVsix.Tests/CodexGitServiceTests.cs#L379) auf Dateiaktionen erweitern. Ein und mehrere Blöcke, beide Zeilenenden und beide Richtungen prüfen. Bei einem Konflikt muss die Datei bytegleich bleiben.
+
+**Umgesetzt und geprüft.** Dateiaktionen prüfen jeden Hunk an der erwarteten Position. Acht gezielte Tests bestanden, einschließlich LF und CRLF.
+
+
+## Phase 12 · Automatischer Versand und gespeicherte Warteschlangen
+
+<a id="r15"></a>
+
+### 🔴 R15 · P1 · Eine während der Freigabe gelöschte Nachricht wird trotzdem gesendet
+
+**Reproduktion.** In `Sj` mit der Warteschlange `[A, B]` die Antwort auf `queued-follow-up-send-lock-acquire` verzögern. Die Warteschlange aktualisieren, anschließend die Sperre gewähren und den Aufruf von `start-turn-for-host` aufzeichnen.
+
+| Änderung vor der Freigabe | Beobachtung im ersten Versandversuch |
+| --- | --- |
+| Keine | A gesendet, B wartet |
+| A gelöscht | A trotzdem gesendet |
+| B vor A verschoben | A zuerst gesendet, Warteschlange bleibt zunächst bei `[B, A]` |
+| A pausiert | A trotzdem gesendet |
+| Gespräch wieder aktiv | Kein Versand, Sperre mit `sent=false` freigegeben |
+
+**Ursache.** Der Sender speichert die erste Nachricht vor dem Warten. Nach der Freigabe liest er den Turn-Status erneut, übergibt an `xj` aber weiterhin das alte Nachrichtenobjekt. Erst nach dem Versand prüft die Entnahme, ob die ID noch an erster Stelle steht. Der [bisherige Test](scripts/tests/webview-compatibility.test.mjs#L15) prüft den Filter isoliert. [Versand in `Sj`](CodexVsix/UI/CodexWebview/webview/assets/app-main-CV7KqdWX.js#L2) · [Bearbeiten, Löschen und Sortieren](CodexVsix/UI/CodexWebview/webview/assets/composer-B3BCMq_W.js#L37)
+
+- [ ] Direkt vor dem Versand die aktuelle erste Nachricht einschließlich ID, Inhalt und Pausenstatus prüfen. Bei geänderter Auswahl die Sperre ohne Versand freigeben und die Warteschlange erneut auswerten.
+- [ ] Alle fünf Fälle mit verzögertem RPC automatisieren. Auch beim Bearbeiten darf die WebView den früheren Entwurf nicht mehr versenden.
+
+<a id="r16"></a>
+
+### 🟠 R16 · P2 · Zwei Fenster können wartende Nachrichten anderer Gespräche überschreiben
+
+Die WebView schreibt die Warteschlangen aller Gespräche als Gesamtwert unter `queued-follow-ups`. Der Mutex schützt den Dateizugriff. Innerhalb desselben Schlüssels ersetzt jedoch jeder Schreibvorgang die vollständige Gesprächsliste. [Warteschlange in `T_`](CodexVsix/UI/CodexWebview/webview/assets/composer-B3BCMq_W.js#L35) · [Speichern des Gesamtwerts](CodexVsix/Services/CodexOfficialWebViewBridge.cs#L646) · [Ersetzung im Store](CodexVsix/Services/CodexWebViewStateStore.cs#L80)
+
+**Reproduktion.** Zwei Store-Instanzen mit derselben leeren Testdatei speicherten parallel je eine Warteschlange, eine für Gespräch A und eine für B. Beide Tasks meldeten `RanToCompletion`. In der Datei blieb nur A. Nach einem Neustart fehlt damit die Nachricht aus B. Der [bisherige Test](CodexVsix.Tests/CodexWebViewStateStoreTests.cs#L12) verwendet zwei verschiedene Schlüssel.
+
+- [ ] Änderungen pro Gespräch unter derselben Sperre auf den aktuellen Dateistand anwenden. Gleichzeitiges Hinzufügen in A und B sowie das Leeren von A bei einer neuen Nachricht in B nach erneutem Laden prüfen.
+
+<a id="r17"></a>
+
+### 🟠 R17 · P2 · Zwei Visual-Studio-Prozesse können dieselbe Sendefreigabe erhalten
+
+Die [gemeinsame Sperre](CodexVsix/Services/CodexOfficialWebViewBridge.cs#L38) und die [Liste gesendeter IDs](CodexVsix/Services/CodexQueuedFollowUpSendLocks.cs#L9) leben im jeweiligen Prozess. Beide Prozesse haben Zugriff auf [dieselbe Zustandsdatei](CodexVsix/Services/CodexWebViewStateStore.cs#L21).
+
+**Reproduktion auf Ebene der Sperre.** Zwei gleichzeitig laufende .NET-Framework-Prozesse forderten mit verschiedenen Besitzern und Sperr-IDs dasselbe Paar aus Gesprächs- und Nachrichten-ID an. Beide erhielten `Acquired=true` und gaben die Sperre mit `sent=true` frei. Der erneute Versuch im jeweiligen Prozess ergab korrekt `AlreadySent=true`. Wenn beide Instanzen dieselbe Nachricht zum Versand auswählen, ist doppelter Versand möglich. Ein realer Doppelversand aus zwei IDEs bleibt zu prüfen.
+
+- [ ] Sendefreigabe und Versandbestätigung pro Nachrichten-ID prozessübergreifend koordinieren. Im Test mit zwei Prozessen genau einen Start zulassen und einen Abbruch vor dem Versand mit anschließendem Wiederholungsversuch abdecken.
+
+## Phase 13 · Shell-Vergleich nach automatischen Folgeaufträgen
+
+<a id="r18"></a>
+
+### 🟠 R18 · P2 · Direkt aufeinanderfolgende Turns können beide Vergleiche verlieren
+
+Die Bridge startet beim Abschluss den [Git-Vergleich im Hintergrund](CodexVsix/Services/CodexOfficialWebViewBridge.cs#L1949) und meldet das Ende sofort an die WebView. Diese kann bereits die nächste Nachricht senden. Beim [Start des nächsten Turns](CodexVsix/Services/CodexOfficialWebViewBridge.cs#L1207) zählt der Dienst auch den bereits abgeschlossenen Turn als aktiv, solange der Worker noch vergleicht. Er setzt für beide Turns `Skip`. Damit entfällt der zweite Snapshot und das Ergebnis des ersten wird verworfen. [Erkennung der Überschneidung](CodexVsix/Services/CodexShellTurnDiffs.cs#L41) · [Vergleich und Ergebnisprüfung](CodexVsix/Services/CodexShellTurnDiffs.cs#L105)
+
+**Reproduktion.** In einem temporären Git-Repository mit dem Worker 1.3.35 zwei Shell-Turns für dasselbe Gespräch simulieren. Der erste ändert `a.txt` von `a` auf `b`, der zweite von `b` auf `c`. Der zweite Turn beginnt jeweils erst nach dem Ereignis `turn/completed` des ersten.
+
+| Start des zweiten Turns | Zweiter Snapshot | Aufrufe der Vergleichsanzeige |
+| --- | --- | --- |
+| Nach Abschluss von `ObserveAsync` | Ja | 2 |
+| Sofort nach Übergabe von `turn/completed` | Nein | 0 in beiden Wiederholungen |
+
+- [ ] Pro Worktree die Erfassung des Endzustands abschließen, bevor der Folgeauftrag Dateien ändern kann. Weiterhin echte parallele Bearbeitungen ausnehmen. Den [Einzelturn-Test](CodexVsix.Tests/CodexGitServiceTests.cs#L330) um zwei aufeinanderfolgende Turns mit verzögertem Vergleich erweitern. Jeder Patch darf nur die eigene Änderung enthalten.
+
+## Phase 14 · Dateilinks, Bildanhänge und KI-Vorschläge
+
+<a id="r19"></a>
+
+### 🟠 R19 · P2 · Ein kodiertes Rautezeichen kann einen Dateilink umleiten
+
+**Reproduktion.** Im Gesprächsordner die Dateien `Data` und `Data#1.cs` anlegen. Die Release-DLL löste `Data#1.cs` korrekt auf. Bei `Data%231.cs#L12C4` lieferte sie dagegen `Data`, Zeile 1, ohne Spaltenangabe. Erwartet war `Data#1.cs`, Zeile 12, Spalte 4.
+
+Die [Pfadauflösung](CodexVsix/ViewModels/CodexToolWindowViewModel.cs#L2665) dekodiert `%23`, bevor sie das Positionsfragment abtrennt. Anschließend trennt der [Parser](CodexVsix/ViewModels/CodexToolWindowViewModel.cs#L2809) am ersten `#` und akzeptiert die führende Ziffer aus `1.cs#L12C4`. Die [Bridge](CodexVsix/Services/CodexOfficialWebViewBridge.cs#L1606) kann dadurch ein anderes vorhandenes Dokument öffnen.
+
+- [ ] Das gültige Positionssuffix vom kodierten Pfad trennen und erst danach den Pfad dekodieren. Bei `file:`-URIs Fragment und lokalen Pfad getrennt verarbeiten. Den [Linktest](CodexVsix.Tests/CodexOfficialWebViewBridgeTests.cs#L14) mit beiden Dateien, einem relativen Link und einer absoluten URI ergänzen.
+
+<a id="r20"></a>
+
+### 🟠 R20 · P2 · Ein Bild aus dem Projektmappen-Explorer landet als Dateipfad im Chat
+
+Die [native Drop-Erkennung](CodexVsix/UI/CodexFileDrop.cs#L29) übernimmt Projektmappen-Elemente unabhängig vom Dateityp. Bei normalen Explorer-Drops lässt sie Bilder von der WebView verarbeiten. Der [native Host](CodexVsix/UI/CodexOfficialWebViewHost.cs#L558) sendet für jede Datei `add-context-file`. Der [Composer](CodexVsix/UI/CodexWebview/webview/assets/composer-B3BCMq_W.js#L36) übernimmt sie in `addedFiles`. Die [Bildeingabe](CodexVsix/UI/CodexWebview/webview/assets/composer-B3BCMq_W.js#L35) und der [Host beim Versand](CodexVsix/Services/CodexImageInputInliner.cs#L44) benötigen einen strukturierten Bildeintrag.
+
+**Nachweis ab der Host-Nachricht.** Für `demo.png` erzeugte die [Versandfunktion `bj`](CodexVsix/UI/CodexWebview/webview/assets/app-main-CV7KqdWX.js#L2) nach `add-context-file` einen Texteintrag und einen Dateiverweis. Im Kontrollversuch mit einem Bildanhang enthielt `input` zusätzlich einen Eintrag vom Typ `image`. Die Probe verwendete synthetische Bilddaten. Ein echter Drag-and-drop-Vorgang im Projektmappen-Explorer steht aus.
+
+- [ ] Unterstützte Bilder aus beiden Quellen über denselben Bildpfad verarbeiten. Einen gemischten Drop aus PNG und Quelltext in der IDE prüfen. Es müssen eine Bildvorschau und ein einzeln entfernbarer Dateiverweis erscheinen. Beim Senden die Eingabetypen und die Anzahl der Anhänge kontrollieren.
+
+<a id="r21"></a>
+
+### 🟠 R21 · P2 · Auch ein unsichtbarer Vorschlag löst eine KI-Anfrage aus
+
+**Leistungsbefund.** Im [Composer](CodexVsix/UI/CodexWebview/webview/assets/composer-B3BCMq_W.js#L37) berücksichtigt `workbenchShowSuggestion` den Entwurf, Anhänge und die Warteschlange. Der Effekt für `generate-follow-up-suggestion` hängt allein von `workbenchAiKey` ab. So kann beim Öffnen eines Gesprächs mit vorhandenem Entwurf oder vor dem automatischen Folgeauftrag ein zusätzlicher [CLI-Prozess](CodexVsix/Services/CodexProcessService.cs#L173) starten.
+
+**Reproduktion.** Den Effekt mit abgeschlossenem Turn, leerem Cache und simuliertem RPC ausführen. Für einen vorhandenen Entwurf, einen Anhang und eine wartende Nachricht ergab sich jeweils `workbenchShowSuggestion=false` bei einer RPC-Anfrage. Mit deaktivierter KI-Option gab es keine Anfrage. Gemessen wurden RPC-Aufrufe, der tatsächliche Modellverbrauch blieb ungeprüft.
+
+- [ ] Die Anfrage erst starten, wenn der Vorschlag angezeigt werden kann. Beim Wechsel in einen ausgeblendeten Zustand laufende Anfragen abbrechen. Den [Effekttest](scripts/tests/webview-compatibility.test.mjs#L483) um die drei Fälle und das anschließende Leeren des Entwurfs erweitern.
+
+## Phase 15 · Testabdeckung und Freigabe
+
+<a id="r22"></a>
+
+### 🟡 R22 · P3 · Der Standardlauf kann fünf Worker-Fälle ohne Verhaltensprüfung als bestanden zählen
+
+Der [Worker-Pfad](CodexVsix/Services/CodexWorkerProcess.cs#L12) ist relativ zur geladenen Assembly. Bei aktivierter xUnit-Schattenkopie fehlte dort die EXE, obwohl sie im Release-Testordner lag. Dann verlassen die [fünf Shell-Diff-Fälle](CodexVsix.Tests/CodexGitServiceTests.cs#L334) den Test vor dem ersten Snapshot. Zwei Protokolltests prüfen die tatsächliche Prozessaufsicht nur bei gesetzter Umgebungsvariable. [Beenden](CodexVsix.Tests/CodexProcessServiceProtocolTests.cs#L137) · [Laufzeitstatus](CodexVsix.Tests/CodexProcessServiceProtocolTests.cs#L208)
+
+| Release-Testlauf | Bestanden | Fehlgeschlagen |
+| --- | ---: | ---: |
+| Standardlauf des Testprojekts | 258 | 0 |
+| Solution mit `CODEX_VSIX_REQUIRE_TEST_WORKER=1` | 251 | 7 |
+| Zusätzlich `xUnit.ShadowCopy=false` | 258 | 0 |
+
+- [ ] Den aktuellen Worker im [Testprojekt](CodexVsix.Tests/CodexVsix.Tests.csproj) bereitstellen und den Speicherort im Testlauf absichern. Eine fehlende EXE muss im verpflichtenden Lauf sichtbar fehlschlagen. Auf einem frischen Checkout die fünf Git-Fälle und beide Protokolltests mit Prozessaufsicht nachweisen.
+
+<a id="prueflauf-1335"></a>
+
+### Prüflauf für 1.3.35
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Release-Build der drei Solution-Projekte | Erfolgreich, 0 Fehler und 0 Warnungen |
+| .NET mit verpflichtendem Worker, ohne Schattenkopie | 258 bestanden, 0 fehlgeschlagen, 0 übersprungen |
+| WebView-Kompatibilität und Verlauf | 20 Node-Tests bestanden, separater Verlaufstest erfolgreich |
+| Vorhandene unsignierte VSIX 1.3.35 | Paketprüfung, Git-Worker, App-Server, Vorschläge und deren Abbruch bestanden |
+| Dateivergleich mit dem Paket | Alle 1.308 WebView-Dateien im Arbeitsverzeichnis und die Worker-EXE im Testordner stimmen per SHA-256 mit den Paketeinträgen überein |
+
+Für die Wiederholung mit lokal wiederhergestellten Abhängigkeiten wurde das .NET-SDK 11.0.101 verwendet. Die zum Paket gehörende EXE lag bereits unter `CodexVsix.Tests/bin/Release/net472/git-worker/CodexGitWorker.exe`. Der Release-Build allein stellt sie dort nicht bereit.
+
+```powershell
+dotnet build .\CodexVs2026Extension.sln -c Release --no-restore
+$env:CODEX_VSIX_REQUIRE_TEST_WORKER = '1'
+dotnet test .\CodexVs2026Extension.sln -c Release --no-restore -- xUnit.ShadowCopy=false
+node --test scripts/tests/webview-compatibility.test.mjs
+node scripts/Test-WebViewHistoryGuard.cjs
+.\scripts\Test-VsixPackage.ps1 -VsixPath .\artifacts\CodexVsix.vsix -ExpectedVersion 1.3.35 -TestGitWorker -TestAppServerWorker
+```
+
+Die gezielten Reproduktionen zu R14 bis R21 waren separate lokale Versuche. Die obigen Standardprüfungen decken diese Fälle noch nicht vollständig ab. Für diesen Review wurde keine VSIX neu gepackt oder installiert. Die sichtbaren Abläufe in Visual Studio und ein echter Modellaufruf blieben ungeprüft.

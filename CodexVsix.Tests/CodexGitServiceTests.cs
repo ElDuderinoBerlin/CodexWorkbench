@@ -322,6 +322,30 @@ public sealed class CodexGitServiceTests
     }
 
     [Theory]
+    [InlineData("\n", false)]
+    [InlineData("\r\n", false)]
+    [InlineData("\n", true)]
+    [InlineData("\r\n", true)]
+    public async Task WholeFileActionsRejectRelocatedHunks(string newline, bool multiple)
+    {
+        using var directory = CreateRepositoryWithFeatureCommit();
+        var patch = "--- a/tracked.txt\n+++ b/tracked.txt\n@@ -1,3 +1,3 @@\n a\n-old\n+new\n b\n";
+        if (multiple) patch += "@@ -8,3 +8,3 @@\n c\n-before\n+after\n d\n";
+        var file = Assert.Single(CodexDiffArtifactController.Parse(patch));
+        var path = Path.Combine(directory.Path, file.Path);
+        var service = new CodexGitService();
+        foreach (var reverse in new[] { true, false })
+        {
+            var content = string.Join(newline, new[] { "a", multiple ? (reverse ? "new" : "old") : "manual", "b", "a",
+                reverse ? "new" : "old", "b", "separator", "c", "manual", "d", "c", reverse ? "after" : "before", "d", "" });
+            File.WriteAllText(path, content);
+            var original = File.ReadAllBytes(path);
+            Assert.NotNull(await service.ApplyFileReviewAsync(directory.Path, file, reverse, _ => Task.FromResult(false), CancellationToken.None));
+            Assert.Equal(original, File.ReadAllBytes(path));
+        }
+    }
+
+    [Theory]
     [InlineData("interrupted", "item/started", true, true)]
     [InlineData("interrupted", "item/completed", true, true)]
     [InlineData("interrupted", "item/started", false, false)]

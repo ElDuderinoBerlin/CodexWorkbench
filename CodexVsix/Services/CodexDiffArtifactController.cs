@@ -193,6 +193,21 @@ internal sealed class CodexDiffArtifactController : IDisposable
         internal int? ExpectedLine { get; }
         internal bool CanUndo => Patch is not null;
 
+        internal IEnumerable<(int Line, string Text)> ExpectedSections(bool reverse, CancellationToken cancellationToken)
+        {
+            if (Patch is null) yield break;
+            var matches = Regex.Matches(Patch, @"^@@ -([0-9]+)(?:,[0-9]+)? \+([0-9]+)(?:,[0-9]+)? @@", RegexOptions.Multiline);
+            for (var index = 0; index < matches.Count; index++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var match = matches[index];
+                var end = index + 1 < matches.Count ? matches[index + 1].Index : Patch.Length;
+                var section = ReadSection(Path, true, Patch.Substring(match.Index, end - match.Index), cancellationToken);
+                var line = int.TryParse(match.Groups[reverse ? 2 : 1].Value, out var value) ? value : 0;
+                yield return (line, reverse ? section.After : section.Before);
+            }
+        }
+
         internal IReadOnlyList<DiffBlock> ReadBlocks(CancellationToken cancellationToken)
         {
             if (Patch is null) return Array.Empty<DiffBlock>();

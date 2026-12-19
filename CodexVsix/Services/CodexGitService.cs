@@ -1310,8 +1310,9 @@ internal sealed class CodexGitService
         }
 
         if (await hasUnsavedChanges(path).ConfigureAwait(false)) return "Save the file before applying a patch action.";
-        if (file.ExpectedLine is int line && !MatchesReviewBlock(path, line, reverse ? file.After : file.Before))
-            return "This block no longer matches the file at the displayed location.";
+        var sections = file.ExpectedSections(reverse, cancellationToken).ToArray();
+        if (sections.Length == 0 || sections.Any(section => !MatchesReviewBlock(path, section.Line, section.Text)))
+            return "The displayed changes no longer match the file at their expected locations.";
         var result = await ApplyPatchAsync(new JObject { ["patch"] = file.Patch }, root, cancellationToken,
             reviewPath: file.Path, reviewFileUsesCrlf: FirstLineUsesCrlf(path), reverse: reverse).ConfigureAwait(false);
         if (result["success"]?.Value<bool>() == true) return null;
@@ -1320,7 +1321,7 @@ internal sealed class CodexGitService
 
     private static bool MatchesReviewBlock(string path, int line, string text)
     {
-        if (line < 1) return false;
+        if (line < 1 || text.Length == 0) return false;
         using var file = File.OpenText(path);
         using var expected = new StringReader(text);
         for (var preceding = 1; preceding < line; preceding++)
