@@ -11,6 +11,27 @@ namespace CodexVsix.Tests;
 public sealed class CodexWebViewStateStoreTests
 {
     [Fact]
+    public async Task ConcurrentQueueUpdatesPreserveOtherConversations()
+    {
+        using var temp = new TemporaryDirectory();
+        var path = Path.Combine(temp.Path, "state.json");
+        var first = new CodexWebViewStateStore(path);
+        var second = new CodexWebViewStateStore(path);
+        await Task.WhenAll(
+            first.SetQueuedFollowUpsAsync(JObject.Parse("{\"A\":[{\"id\":\"a\"}]}"), new[] { "A" }),
+            second.SetQueuedFollowUpsAsync(JObject.Parse("{\"B\":[{\"id\":\"b\"}]}"), new[] { "B" }));
+        var loaded = new CodexWebViewStateStore(path);
+        var queues = Assert.IsType<JObject>(await loaded.GetAsync(CodexWebViewStateStore.QueuedFollowUpsKey));
+        Assert.Equal(2, queues.Count);
+        await Task.WhenAll(
+            first.SetQueuedFollowUpsAsync(new JObject(), new[] { "A" }),
+            second.SetQueuedFollowUpsAsync(JObject.Parse("{\"B\":[{\"id\":\"new\"}]}"), new[] { "B" }));
+        queues = Assert.IsType<JObject>(await loaded.GetAsync(CodexWebViewStateStore.QueuedFollowUpsKey));
+        Assert.Null(queues["A"]);
+        Assert.Equal("new", queues["B"]?[0]?["id"]?.Value<string>());
+    }
+
+    [Fact]
     public async Task ConcurrentStoresPreserveChangesToDifferentKeys()
     {
         using var temp = new TemporaryDirectory();

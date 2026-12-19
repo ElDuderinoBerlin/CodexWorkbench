@@ -14,7 +14,7 @@
 | --- | ---: | --- | --- |
 | ✅ [**R14**](#r14) | 11 | 🔴 **P1** | **Undo und Redo verändern einen unbeteiligten Abschnitt.** |
 | ✅ [**R15**](#r15) | 12 | 🔴 **P1** | **Die Warteschlange ignoriert nachträgliches Löschen, Pausieren und Umsortieren.** |
-| [**R16**](#r16) | 12 | 🟠 P2 | Beim Speichern kann die Warteschlange eines anderen Gesprächs verloren gehen. |
+| ✅ [**R16**](#r16) | 12 | 🟠 P2 | Beim Speichern kann die Warteschlange eines anderen Gesprächs verloren gehen. |
 | [**R17**](#r17) | 12 | 🟠 P2 | Zwei Prozesse können dieselbe Nachricht zum Versand freigeben. |
 | [**R18**](#r18) | 13 | 🟠 P2 | Bei zwei unmittelbar aufeinanderfolgenden Turns fehlen beide Shell-Vergleiche. |
 | [**R19**](#r19) | 14 | 🟠 P2 | Ein Dateilink mit `%23` kann das falsche Dokument öffnen. |
@@ -238,7 +238,10 @@ Die WebView schreibt die Warteschlangen aller Gespräche als Gesamtwert unter `q
 
 **Reproduktion.** Zwei Store-Instanzen mit derselben leeren Testdatei speicherten parallel je eine Warteschlange, eine für Gespräch A und eine für B. Beide Tasks meldeten `RanToCompletion`. In der Datei blieb nur A. Nach einem Neustart fehlt damit die Nachricht aus B. Der [bisherige Test](CodexVsix.Tests/CodexWebViewStateStoreTests.cs#L12) verwendet zwei verschiedene Schlüssel.
 
-- [ ] Änderungen pro Gespräch unter derselben Sperre auf den aktuellen Dateistand anwenden. Gleichzeitiges Hinzufügen in A und B sowie das Leeren von A bei einer neuen Nachricht in B nach erneutem Laden prüfen.
+- [x] Änderungen pro Gespräch unter derselben Sperre auf den aktuellen Dateistand anwenden. Gleichzeitiges Hinzufügen in A und B sowie das Leeren von A bei einer neuen Nachricht in B nach erneutem Laden prüfen.
+
+**Umgesetzt und geprüft.** Die WebView übermittelt betroffene Gesprächs-IDs. Der Store aktualisiert nur diese Einträge unter dem Mutex. 33 .NET- und 21 WebView-Tests bestanden.
+
 
 <a id="r17"></a>
 

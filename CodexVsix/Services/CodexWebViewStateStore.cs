@@ -12,6 +12,7 @@ namespace CodexVsix.Services;
 [SuppressMessage("Usage", "VSTHRD003:Avoid awaiting foreign Tasks", Justification = "The write queue starts exclusively on the thread pool and does not depend on the Visual Studio UI context.")]
 internal sealed class CodexWebViewStateStore
 {
+    internal const string QueuedFollowUpsKey = "queued-follow-ups";
     private readonly string _stateFile;
     private readonly string _mutexName;
     private readonly object _queueLock = new();
@@ -71,10 +72,47 @@ internal sealed class CodexWebViewStateStore
         }
     }
 
+    internal Task SetQueuedFollowUpsAsync(JObject queues, IEnumerable<string> changedConversations)
+    {
+        var updates = new Dictionary<string, JToken?>(StringComparer.Ordinal);
+        foreach (var id in changedConversations)
+        {
+            if (!string.IsNullOrWhiteSpace(id))
+                updates[id] = queues[id] is JArray messages && messages.Count > 0 ? messages.DeepClone() : null;
+        }
+        if (updates.Count == 0) return Task.CompletedTask;
+        lock (_queueLock)
+        {
+            var previous = _writeTail;
+            _pending = null;
+            _writeTail = Task.Run(async () =>
+            {
+                await WaitForEarlierWriteAsync(previous).ConfigureAwait(false);
+                WithLock(() =>
+                {
+                    var state = ReadState();
+                    var current = state[QueuedFollowUpsKey] as JObject ?? new JObject();
+                    foreach (var update in updates)
+                    {
+                        if (update.Value is null) current.Remove(update.Key);
+                        else current[update.Key] = update.Value;
+                    }
+                    state[QueuedFollowUpsKey] = current;
+                    SaveState(state);
+                    return true;
+                });
+            });
+            return _writeTail;
+        }
+    }
+
     private async Task PersistQueuedAsync(Dictionary<string, JToken?> batch, Task previous)
     {
         await Task.Delay(30).ConfigureAwait(false);
-        lock (_queueLock) _pending = null;
+        lock (_queueLock)
+        {
+            if (ReferenceEquals(_pending, batch)) _pending = null;
+        }
         await WaitForEarlierWriteAsync(previous).ConfigureAwait(false);
 
         WithLock(() =>

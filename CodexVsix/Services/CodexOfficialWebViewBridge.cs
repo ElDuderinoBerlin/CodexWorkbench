@@ -644,7 +644,14 @@ internal sealed class CodexOfficialWebViewBridge : IDisposable
             }
 
             case "set-global-state":
-                await _stateStore.SetAsync(ExtractKey(values) ?? string.Empty, values["value"]).ConfigureAwait(false);
+                var keyToSet = ExtractKey(values) ?? string.Empty;
+                if (keyToSet == CodexWebViewStateStore.QueuedFollowUpsKey)
+                {
+                    if (values["value"] is not JObject queues || values["changedConversations"] is not JArray ids)
+                        throw new InvalidDataException("A queue update requires the affected conversation IDs.");
+                    await _stateStore.SetQueuedFollowUpsAsync(queues, ids.Values<string>().Where(id => id is not null).Select(id => id!)).ConfigureAwait(false);
+                }
+                else await _stateStore.SetAsync(keyToSet, values["value"]).ConfigureAwait(false);
                 return new JObject { ["ok"] = true };
 
             case "list-pinned-threads":
