@@ -60,7 +60,7 @@ flowchart LR
 
 The VSSDK host manages the WebView, editor context, native diff view, and approval dialogs. The VSIX ships a self-contained worker for Windows x64 with its own .NET 11 runtime. The local Codex CLI controls runtime version, sign-in, and provider configuration. [Microsoft Learn on Visual Studio extensibility models](https://learn.microsoft.com/en-us/visualstudio/extensibility/visualstudio-extensibility/how-it-works/models/extensibility-models?view=visualstudio)
 
-The chat uses the WebView2 composition control to receive native WPF drag-and-drop events, including the project item references provided by the Visual Studio Solution Explorer.
+The chat uses a windowed WebView2 and the Visual Studio environment font. WPF handles file drops, including project item references from Solution Explorer. The composition control remains available for recovery if the windowed host fails to start.
 
 ## Installation and usage
 

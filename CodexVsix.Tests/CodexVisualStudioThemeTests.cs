@@ -8,6 +8,32 @@ namespace CodexVsix.Tests;
 public sealed class CodexVisualStudioThemeTests
 {
     [Fact]
+    public void ChatUsesTheEnvironmentFontWithoutApplyingMonitorScaleOrChangingCode()
+    {
+        var theme = CodexVisualStudioTheme.CreateFromPalette(new Dictionary<string, Color>(), "Segoe UI Variable", 13.25);
+
+        Assert.Contains("--vscode-font-family:\"Segoe UI Variable\",sans-serif!important", theme.ToCss());
+        Assert.Contains("--vscode-font-size:13.25px!important", theme.ToCss());
+        Assert.Equal("400", theme.Colors["--vscode-font-weight"]);
+        Assert.Equal("var(--vscode-chat-font-size)", theme.Colors["--codex-chat-font-size"]);
+        Assert.Equal("var(--vscode-font-size)", theme.Colors["--vscode-chat-font-size"]);
+        Assert.Equal("13.25px", theme.ToMessage()["theme"]!["colors"]!["--vscode-font-size"]!.ToString());
+        Assert.DoesNotContain("--vscode-editor-font-family", theme.Colors.Keys);
+        Assert.DoesNotContain("--vscode-editor-font-size", theme.Colors.Keys);
+    }
+
+    [Theory]
+    [InlineData(null, double.NaN)]
+    [InlineData(" ", 0)]
+    [InlineData("</style>", double.PositiveInfinity)]
+    public void InvalidFontResourcesFallBackToSafeUiDefaults(string? family, double size)
+    {
+        var theme = CodexVisualStudioTheme.CreateFromPalette(new Dictionary<string, Color>(), family, size);
+        Assert.Equal("\"Segoe UI\",sans-serif", theme.Colors["--vscode-font-family"]);
+        Assert.Equal("12px", theme.Colors["--vscode-font-size"]);
+    }
+
+    [Fact]
     public void CustomThemeColorsReachTheActualCodexSurfaceAndControlTokens()
     {
         var theme = CodexVisualStudioTheme.CreateFromPalette(new Dictionary<string, Color>

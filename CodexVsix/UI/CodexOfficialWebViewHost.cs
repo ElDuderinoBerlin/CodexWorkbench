@@ -61,8 +61,7 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
     private CodexOfficialWebViewControl _webViewControl;
     private readonly Border _statusLayer;
     private readonly TextBlock _statusText;
-    private readonly Border _fileDropLayer;
-    private readonly TextBlock _fileDropText;
+    private bool _showingDropHint;
     private readonly List<JObject> _queuedMessages = new();
     private readonly HashSet<ulong> _externalNavigationIds = new();
     private readonly CancellationTokenSource _lifetimeCts = new();
@@ -97,12 +96,8 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
         _currentRoute = NormalizeRoute(initialRoute);
         _isSettingsSurface = isSettingsSurface;
         _refreshToolWindowStartupState = registerAsPrimaryHost;
-        // The composition control participates in WPF drag/drop routing, including the
-        // Visual Studio-specific project reference formats that Chromium cannot consume.
         _recoveryPlan = new CodexOfficialWebViewRecoveryPlan(
-            hostingMode ?? (isSettingsSurface
-                ? CodexOfficialWebViewControlFactory.ResolveDefaultHostingMode()
-                : CodexOfficialWebViewHostingMode.Composition));
+            hostingMode ?? CodexOfficialWebViewControlFactory.ResolveDefaultHostingMode());
         _webViewControl = CodexOfficialWebViewControlFactory.Create(CurrentAttempt.HostingMode);
         ClipToBounds = true;
         // The composition control displays a captured bitmap. Round its layout
@@ -129,25 +124,6 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
         };
         SetZIndex(_statusLayer, 10);
         Children.Add(_statusLayer);
-        _fileDropText = new TextBlock
-        {
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-            Padding = new Thickness(12, 8, 12, 8)
-        };
-        _fileDropText.SetResourceReference(TextBlock.ForegroundProperty, EnvironmentColors.ToolWindowTextBrushKey);
-        _fileDropText.SetResourceReference(TextBlock.BackgroundProperty, EnvironmentColors.ToolWindowBackgroundBrushKey);
-        _fileDropLayer = new Border
-        {
-            Child = _fileDropText,
-            BorderThickness = new Thickness(2),
-            Background = Brushes.Transparent,
-            IsHitTestVisible = false,
-            Visibility = Visibility.Collapsed
-        };
-        _fileDropLayer.SetResourceReference(Border.BorderBrushProperty, EnvironmentColors.PanelHyperlinkBrushKey);
-        SetZIndex(_fileDropLayer, 20);
-        Children.Add(_fileDropLayer);
         if (!isSettingsSurface)
         {
             AllowDrop = true;
@@ -420,6 +396,14 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
 
     private void ConfigureCoreWebView(IWebView2 webView)
     {
+        // Let WPF receive file and VS project drops over the native browser HWND.
+        // Chromium's own drop target cannot interpret VS project references.
+        if (!_isSettingsSurface && webView is WebView2 windowed)
+        {
+            windowed.AllowExternalDrop = false;
+            windowed.AllowDrop = true;
+        }
+
         var core = webView.CoreWebView2;
 #if DEBUG
         core.Settings.AreDevToolsEnabled = true;
@@ -540,7 +524,15 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
 
         e.Effects = e.AllowedEffects & DragDropEffects.Copy;
         e.Handled = true;
-        _fileDropText.Text = _viewModel.Localization.Culture.TwoLetterISOLanguageName switch
+        SetDropHint(e.Effects == DragDropEffects.Copy);
+    }
+
+    private void SetDropHint(bool visible)
+    {
+        if (_showingDropHint == visible || !_ready || _disposed) return;
+        _showingDropHint = visible;
+        // WPF adorners would be behind a windowed WebView.
+        var text = _viewModel.Localization.Culture.TwoLetterISOLanguageName switch
         {
             "de" => "Dateien hier ablegen",
             "fr" => "Déposer les fichiers ici",
@@ -548,18 +540,22 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
             "pt" => "Soltar arquivos aqui",
             _ => "Drop files to attach"
         };
-        _fileDropLayer.Visibility = Visibility.Visible;
+        PostMessage(new JObject
+        {
+            ["type"] = "vs-file-drop-hint",
+            ["text"] = visible ? text : string.Empty
+        });
     }
 
     private void OnFileDragLeave(object sender, DragEventArgs e)
     {
-        _fileDropLayer.Visibility = Visibility.Collapsed;
+        SetDropHint(false);
     }
 
     private void OnFileDrop(object sender, DragEventArgs e)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
-        _fileDropLayer.Visibility = Visibility.Collapsed;
+        SetDropHint(false);
         if (!_ready || _disposed || !CodexFileDrop.CanHandleNativeDrop(e.Data)) return;
 
         e.Handled = true;
@@ -1014,6 +1010,7 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
         _initializationGeneration++;
         _initialized = false;
         _ready = false;
+        _showingDropHint = false;
         _readyReported = false;
         _bridge.DisableInteractiveServerRequests();
         _statusText.Text = "Loading Codex…";

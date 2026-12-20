@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Windows.Media;
 using Microsoft.VisualStudio.PlatformUI;
 using Microsoft.VisualStudio.Shell;
@@ -34,6 +35,9 @@ internal sealed class CodexVisualStudioTheme
 
     public static CodexVisualStudioTheme Capture()
     {
+        var application = System.Windows.Application.Current;
+        var family = application?.TryFindResource(VsFonts.EnvironmentFontFamilyKey) as FontFamily;
+        var size = application?.TryFindResource(VsFonts.EnvironmentFontSizeKey) as double?;
         var background = GetThemedColor(EnvironmentColors.ToolWindowBackgroundColorKey, Color.FromRgb(32, 32, 32));
         var foreground = GetThemedColor(EnvironmentColors.ToolWindowTextColorKey, System.Windows.Media.Colors.White);
         var accent = GetThemedColor(EnvironmentColors.PanelHyperlinkColorKey, Color.FromRgb(0, 122, 204));
@@ -81,10 +85,13 @@ internal sealed class CodexVisualStudioTheme
             ["--vscode-checkbox-background"] = GetThemedColor(CommonControlsColors.CheckBoxBackgroundColorKey, input),
             ["--vscode-checkbox-border"] = GetThemedColor(CommonControlsColors.CheckBoxBorderColorKey, border),
             ["--vscode-checkbox-foreground"] = GetThemedColor(CommonControlsColors.CheckBoxTextColorKey, foreground)
-        });
+        }, family?.Source, size);
     }
 
-    internal static CodexVisualStudioTheme CreateFromPalette(IReadOnlyDictionary<string, Color> captured)
+    internal static CodexVisualStudioTheme CreateFromPalette(
+        IReadOnlyDictionary<string, Color> captured,
+        string? environmentFontFamily = null,
+        double? environmentFontSize = null)
     {
         Color Read(string name, Color fallback)
         {
@@ -221,6 +228,19 @@ internal sealed class CodexVisualStudioTheme
         Set("--vscode-list-activeSelectionIconForeground", selectionText);
 
         AddCodexAliases(colors);
+        // WPF device-independent units and CSS pixels both use 96 units per inch.
+        // WebView2 applies monitor scaling itself. Leave monospace code styles alone.
+        var family = environmentFontFamily?.Trim();
+        if (string.IsNullOrEmpty(family) || !Regex.IsMatch(family, @"\A[\p{L}\p{M}\p{N} ._'-]+\z"))
+            family = "Segoe UI";
+        var size = environmentFontSize is > 0 and < double.PositiveInfinity ? environmentFontSize.Value : 12d;
+        colors["--vscode-font-family"] = "\"" + family + "\",sans-serif";
+        colors["--font-sans"] = "var(--vscode-font-family)";
+        colors["--vscode-font-weight"] = "400";
+        colors["--vscode-font-size"] = size.ToString("0.###", CultureInfo.InvariantCulture) + "px";
+        colors["--text-base"] = "var(--vscode-font-size)";
+        colors["--vscode-chat-font-size"] = "var(--vscode-font-size)";
+        colors["--codex-chat-font-size"] = "var(--vscode-chat-font-size)";
         var variant = isDark ? "dark" : "light";
         var id = string.Format(CultureInfo.InvariantCulture,
             "visual-studio-{0}-{1:X2}{2:X2}{3:X2}-{4:X2}{5:X2}{6:X2}",
@@ -255,7 +275,8 @@ internal sealed class CodexVisualStudioTheme
         }
 
         builder.Append("}")
-            .Append("html,body,#root{background:var(--vscode-sideBar-background)!important;color:var(--vscode-foreground);}");
+            .Append("html,body,#root{background:var(--vscode-sideBar-background)!important;color:var(--vscode-foreground);}")
+            .Append("body{font-size:var(--vscode-font-size,13px);}");
         return builder.ToString();
     }
 

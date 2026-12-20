@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.40 - 2026-12-20
+
+- Render chat directly in a windowed WebView2 and use the Visual Studio environment font and size. Keep native file drops in WPF and show drop feedback inside the browser.
+
 ## 1.3.39 - 2026-12-20
 
 - Hide horizontal overflow on the conversation scroll container while retaining vertical scrolling and independent code-block scrollbars.

@@ -657,6 +657,24 @@ test('the actual AI composer effect uses the uniquely imported RPC and tolerates
 });
 
 
+test('native drop hints appear above the browser and clear without reaching the chat', () => {
+  const shell = fs.readFileSync(new URL('../../CodexVsix/Services/CodexOfficialWebViewShell.cs', import.meta.url), 'utf8');
+  const start = shell.indexOf('<script>', shell.indexOf('private const string WebView2TransportAdapter'));
+  const adapter = shell.slice(start + '<script>'.length, shell.indexOf('</script>', start));
+  const attributes = new Map();
+  const body = {
+    setAttribute: (key, value) => attributes.set(key, value),
+    removeAttribute: key => attributes.delete(key),
+  };
+  let receive;
+  const webview = { addEventListener: (name, handler) => { receive = handler; } };
+  vm.runInNewContext(adapter, { document: { body }, window: { chrome: { webview } } });
+  receive({ data: { type: 'vs-file-drop-hint', text: 'Dateien hier ablegen' } });
+  assert.equal(attributes.get('data-vs-file-drop'), 'Dateien hier ablegen');
+  receive({ data: { type: 'vs-file-drop-hint', text: '' } });
+  assert.equal(attributes.size, 0);
+});
+
 test('the actual theme adapter updates descendant palette rules and initial theme on a live change', () => {
   const shell = fs.readFileSync(new URL('../../CodexVsix/Services/CodexOfficialWebViewShell.cs', import.meta.url), 'utf8');
   const start = shell.indexOf('<script>', shell.indexOf('private const string ThemeAdapter'));

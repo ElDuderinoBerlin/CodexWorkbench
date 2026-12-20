@@ -25,6 +25,11 @@ internal static class CodexOfficialWebViewShell
     return;
   }
   window.chrome.webview.addEventListener('message', function (event) {
+    if (event.data && event.data.type === 'vs-file-drop-hint') {
+      if (event.data.text) document.body.setAttribute('data-vs-file-drop', event.data.text);
+      else document.body.removeAttribute('data-vs-file-drop');
+      return;
+    }
     window.dispatchEvent(new MessageEvent('message', {
       data: event.data,
       origin: window.location.origin,
@@ -153,7 +158,10 @@ internal static class CodexOfficialWebViewShell
         var diagnostics = File.ReadAllText(diagnosticsPath);
         var injection = "<style id=\"codex-vs-viewport\">html,body,#root{max-width:100%;min-width:0;overflow-x:clip!important;}"
             + "#root [role=main]{max-width:100%;min-width:0;overflow-x:hidden;}"
-            + "#root .thread-scroll-container{max-width:100%;min-width:0;overflow-x:hidden!important;}</style>\n"
+            + "#root .thread-scroll-container{max-width:100%;min-width:0;overflow-x:hidden!important;}"
+            + "body[data-vs-file-drop]::after{content:attr(data-vs-file-drop);pointer-events:none;position:fixed;"
+            + "inset:0;display:grid;place-items:center;z-index:2147483647;border:2px solid var(--vscode-focusBorder);"
+            + "color:var(--vscode-foreground);background:color-mix(in srgb,var(--vscode-sideBar-background) 85%,transparent);}</style>\n"
             + "<style id=\"codex-vs-theme-palette\">" + theme.ToCss() + "</style>\n"
             + ThemeAdapter + "\n"
             + WebView2TransportAdapter + "\n"
