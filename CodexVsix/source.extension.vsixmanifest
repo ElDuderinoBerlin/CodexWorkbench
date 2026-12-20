@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011" xmlns:d="http://schemas.microsoft.com/developer/vsx-schema-design/2011" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <Metadata>
-    <Identity Id="ElDuderinoBerlin.CodexForVisualStudio" Version="1.3.41" Language="en-US" Publisher="Martin Martinsson" />
+    <Identity Id="ElDuderinoBerlin.CodexForVisualStudio" Version="1.3.42" Language="en-US" Publisher="Martin Martinsson" />
     <DisplayName>Codex Workbench for Visual Studio</DisplayName>
     <Description xml:space="preserve">Use the local Codex CLI in Visual Studio with docked chat, a native inline diff with Keep, Undo and Redo, and a self-contained .NET 11 worker.</Description>
     <MoreInfo>https://github.com/ElDuderinoBerlin/CodexWorkbench</MoreInfo>

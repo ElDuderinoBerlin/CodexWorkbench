@@ -13,6 +13,7 @@ namespace CodexVsix.Services;
 internal sealed class CodexWebViewStateStore
 {
     internal const string QueuedFollowUpsKey = "queued-follow-ups";
+    internal const string ChatZoomFactorKey = "visual-studio-chat-zoom-factor";
     private readonly string _stateFile;
     private readonly string _mutexName;
     private readonly object _queueLock = new();
@@ -50,6 +51,19 @@ internal sealed class CodexWebViewStateStore
 
     public async Task<JToken?> GetAsync(string key) =>
         string.IsNullOrWhiteSpace(key) ? null : (await GetSnapshotAsync().ConfigureAwait(false))[key];
+
+    internal async Task<double?> GetChatZoomFactorAsync()
+    {
+        var token = await GetAsync(ChatZoomFactorKey).ConfigureAwait(false);
+        if (token?.Type is not (JTokenType.Integer or JTokenType.Float)) return null;
+        var zoom = token.Value<double>();
+        return IsValidZoom(zoom) ? zoom : null;
+    }
+
+    internal Task SetChatZoomFactorAsync(double zoom) =>
+        IsValidZoom(zoom) ? SetAsync(ChatZoomFactorKey, new JValue(zoom)) : Task.CompletedTask;
+
+    private static bool IsValidZoom(double zoom) => zoom > 0 && !double.IsInfinity(zoom);
 
     public Task SetAsync(string key, JToken? value)
     {

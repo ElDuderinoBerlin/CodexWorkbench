@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.42 - 2026-12-20
+
+- Register native drop targets on the WebView2 browser's child windows and refresh their registrations when Chromium recreates them.
+- Save the chat zoom factor across Visual Studio sessions and newly opened chat windows.
+
 ## 1.3.41 - 2026-12-20
 
 - Register the windowed chat browser directly as an OLE drop target for Windows Explorer files and Visual Studio project references, retaining sharp text rendering.

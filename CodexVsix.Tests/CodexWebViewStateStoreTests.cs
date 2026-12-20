@@ -11,6 +11,23 @@ namespace CodexVsix.Tests;
 public sealed class CodexWebViewStateStoreTests
 {
     [Fact]
+    public async Task ChatZoomSurvivesReopeningAndInvalidValuesDoNotReplaceIt()
+    {
+        using var temp = new TemporaryDirectory();
+        var path = Path.Combine(temp.Path, "state.json");
+        var store = new CodexWebViewStateStore(path);
+        Assert.Null(await store.GetChatZoomFactorAsync());
+        await store.SetChatZoomFactorAsync(1.25);
+        await store.SetChatZoomFactorAsync(double.NaN);
+        await store.SetChatZoomFactorAsync(0);
+        await store.SetChatZoomFactorAsync(double.PositiveInfinity);
+        var reopened = new CodexWebViewStateStore(path);
+        Assert.Equal(1.25, await reopened.GetChatZoomFactorAsync());
+        await reopened.SetChatZoomFactorAsync(1.0);
+        Assert.Equal(1.0, await store.GetChatZoomFactorAsync());
+    }
+
+    [Fact]
     public async Task ConcurrentQueueUpdatesPreserveOtherConversations()
     {
         using var temp = new TemporaryDirectory();

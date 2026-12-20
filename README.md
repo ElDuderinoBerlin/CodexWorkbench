@@ -22,7 +22,7 @@ This VSIX connects the locally installed Codex CLI to Visual Studio 2022 and 202
 
 ## Changes
 
-- **Sharper chat text (since 1.3.40).** The native windowed WebView2 renders text directly with subpixel antialiasing at high DPI. The chat adopts the Visual Studio environment font family and size with normal font weight, matching the IDE typography more closely. Native file drag and drop remains supported.
+- **Sharper chat text (since 1.3.40).** The native windowed WebView2 renders text directly with subpixel antialiasing at high DPI. The chat adopts the Visual Studio environment font family and size with normal font weight, matching the IDE typography more closely. Native file drag and drop remains supported. Since 1.3.42, the selected chat zoom is restored when Visual Studio or a new chat window opens.
 
 - **Improved theme handling (since 1.3.33).** Adapts the chat palette to built-in Light and Dark themes and third-party Visual Studio themes. Codex Workbench uses the active IDE color resources for chat surfaces, text, buttons, inputs, menus, tooltips, and selection, with automatic updates when the theme changes and contrast correction for low-contrast text.
 
@@ -62,7 +62,7 @@ flowchart LR
 
 The VSSDK host manages the WebView, editor context, native diff view, and approval dialogs. The VSIX ships a self-contained worker for Windows x64 with its own .NET 11 runtime. The local Codex CLI controls runtime version, sign-in, and provider configuration. [Microsoft Learn on Visual Studio extensibility models](https://learn.microsoft.com/en-us/visualstudio/extensibility/visualstudio-extensibility/how-it-works/models/extensibility-models?view=visualstudio)
 
-The chat uses a windowed WebView2 and the Visual Studio environment font. The windowed browser registers its native window as an OLE drop target for Windows Explorer files and Solution Explorer project item references. The composition control remains available for recovery if the windowed host fails to start.
+The chat uses a windowed WebView2 and the Visual Studio environment font. The windowed browser registers its native window and Chromium child windows as OLE drop targets for Windows Explorer files and Solution Explorer project item references, including when Chromium recreates its windows. The composition control remains available for recovery if the windowed host fails to start.
 
 ## Installation and usage
 

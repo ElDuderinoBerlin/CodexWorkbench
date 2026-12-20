@@ -16,6 +16,7 @@ using CodexVsix.Services;
 using CodexVsix.ViewModels;
 using Microsoft.VisualStudio.PlatformUI;
 using Microsoft.VisualStudio.Shell;
+using Microsoft.VisualStudio.Threading;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 using Newtonsoft.Json;
@@ -56,6 +57,7 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
     private static readonly object EnvironmentSyncRoot = new();
     private static readonly Dictionary<string, Task<CoreWebView2Environment>> SharedEnvironmentTasks =
         new(StringComparer.OrdinalIgnoreCase);
+    private static readonly CodexWebViewStateStore ZoomStateStore = new();
 
     private readonly CodexToolWindowViewModel _viewModel;
     private CodexOfficialWebViewControl _webViewControl;
@@ -63,6 +65,7 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
     private readonly TextBlock _statusText;
     private bool _showingDropHint;
     private CodexBrowserDropTargets? _nativeDropTarget;
+    private JoinableTask? _zoomWrite;
     private readonly List<JObject> _queuedMessages = new();
     private readonly HashSet<ulong> _externalNavigationIds = new();
     private readonly CancellationTokenSource _lifetimeCts = new();
@@ -327,6 +330,12 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
             Directory.CreateDirectory(userDataDirectory);
             var environment = await GetSharedEnvironmentAsync(userDataDirectory);
             await webView.EnsureCoreWebView2Async(environment);
+            double? savedZoom = null;
+            if (!_isSettingsSurface)
+            {
+                try { savedZoom = await ZoomStateStore.GetChatZoomFactorAsync(); }
+                catch (Exception ex) { ActivityLog.TryLogError("CodexVsix", "[chat zoom load] " + ex); }
+            }
             if (_disposed
                 || generation != _initializationGeneration
                 || !ReferenceEquals(webViewControl, _webViewControl))
@@ -334,6 +343,8 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
                 return;
             }
 
+            if (savedZoom.HasValue)
+                webView.ZoomFactor = savedZoom.Value;
             ConfigureCoreWebView(webView);
 
             var resourceRoot = ResolveResourceRoot();
@@ -420,6 +431,18 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
         core.NavigationStarting += OnNavigationStarting;
         core.NewWindowRequested += OnNewWindowRequested;
         core.ProcessFailed += OnProcessFailed;
+        if (!_isSettingsSurface)
+            webView.ZoomFactorChanged += OnChatZoomFactorChanged;
+    }
+
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "VSSDK007:Await/join tasks created from ThreadHelper.JoinableTaskFactory.RunAsync",
+        Justification = "The pending write is retained, observed via FileAndForget, and joined when the host is disposed.")]
+    private void OnChatZoomFactorChanged(object? sender, object e)
+    {
+        if (!_ready || _disposed || _recovering) return;
+        var zoom = WebView.ZoomFactor;
+        _zoomWrite = ThreadHelper.JoinableTaskFactory.RunAsync(() => ZoomStateStore.SetChatZoomFactorAsync(zoom));
+        _zoomWrite.FileAndForget("CodexVsix/SaveChatZoom");
     }
 
     private static async Task<CoreWebView2Environment> GetSharedEnvironmentAsync(
@@ -779,6 +802,7 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
         _nativeDropTarget?.Dispose();
         _nativeDropTarget = null;
         var webView = webViewControl.WebView;
+        webView.ZoomFactorChanged -= OnChatZoomFactorChanged;
         try
         {
             var core = webView.CoreWebView2;
@@ -1231,6 +1255,11 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
         }
 
         _disposed = true;
+        if (_zoomWrite is { IsCompleted: false })
+        {
+            try { _zoomWrite.Join(); }
+            catch (Exception ex) { ActivityLog.TryLogError("CodexVsix", "[chat zoom save] " + ex); }
+        }
         Loaded -= OnLoaded;
         Unloaded -= OnUnloaded;
         SizeChanged -= OnSizeChanged;
