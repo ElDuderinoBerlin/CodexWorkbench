@@ -14,6 +14,51 @@ namespace CodexVsix.Tests;
 public sealed class CodexNativeDropTargetTests
 {
     [Fact]
+    public async Task BrowserTargetsRegisterNewDescendantsAndCleanUpOnDisposal()
+    {
+        var result = new TaskCompletionSource<bool>();
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                using var window = new HwndSource(new HwndSourceParameters("CodexDropChildrenTest"));
+                Marshal.ThrowExceptionForHR(OleInitialize(IntPtr.Zero));
+                var browser = CreateWindowEx(0, "Static", "", 0x40000000, 0, 0, 1, 1,
+                    window.Handle, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+                var child = CreateWindowEx(0, "Static", "", 0x40000000, 0, 0, 1, 1,
+                    browser, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+                try
+                {
+                    Assert.NotEqual(IntPtr.Zero, browser);
+                    Assert.NotEqual(IntPtr.Zero, child);
+                    using var targets = new CodexBrowserDropTargets(browser, _ => true, _ => true, _ => { });
+                    Assert.NotEqual(IntPtr.Zero, GetProp(browser, "OleDropTargetInterface"));
+                    Assert.NotEqual(IntPtr.Zero, GetProp(child, "OleDropTargetInterface"));
+                    DestroyWindow(child);
+                    child = CreateWindowEx(0, "Static", "", 0x40000000, 0, 0, 1, 1,
+                        browser, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+                    Assert.NotEqual(IntPtr.Zero, child);
+                    targets.Refresh();
+                    Assert.NotEqual(IntPtr.Zero, GetProp(child, "OleDropTargetInterface"));
+                    targets.Dispose();
+                    Assert.Equal(IntPtr.Zero, GetProp(browser, "OleDropTargetInterface"));
+                    Assert.Equal(IntPtr.Zero, GetProp(child, "OleDropTargetInterface"));
+                }
+                finally
+                {
+                    DestroyWindow(browser);
+                    OleUninitialize();
+                }
+                result.SetResult(true);
+            }
+            catch (Exception ex) { result.SetException(ex); }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        await result.Task;
+    }
+
+    [Fact]
     public async Task RegisteredWindowAcceptsExplorerAndSolutionExplorerDataAndRevokesOnDispose()
     {
         var result = new TaskCompletionSource<bool>();

@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Threading;
 using ComDataObject = System.Runtime.InteropServices.ComTypes.IDataObject;
 
 namespace CodexVsix.UI;
@@ -29,6 +31,7 @@ internal sealed class CodexNativeDropTarget : ICodexOleDropTarget, IDisposable
     private readonly Func<IDataObject, bool> _drop;
     private readonly Action<bool> _showHint;
     private IntPtr _window;
+    private readonly IntPtr _registration;
     private bool _acceptsData;
 
     public CodexNativeDropTarget(IntPtr window, Func<IDataObject, bool> canDrop,
@@ -40,7 +43,11 @@ internal sealed class CodexNativeDropTarget : ICodexOleDropTarget, IDisposable
         _showHint = showHint;
         Marshal.ThrowExceptionForHR(RegisterDragDrop(window, this));
         _window = window;
+        _registration = GetProp(window, "OleDropTargetInterface");
     }
+
+    internal bool IsRegistered => _window != IntPtr.Zero
+        && GetProp(_window, "OleDropTargetInterface") == _registration;
 
     int ICodexOleDropTarget.DragEnter(ComDataObject data, uint keys, long point, ref uint effect)
     {
@@ -86,9 +93,10 @@ internal sealed class CodexNativeDropTarget : ICodexOleDropTarget, IDisposable
     {
         if (_window == IntPtr.Zero) return;
         var window = _window;
+        var isRegistered = IsRegistered;
         _window = IntPtr.Zero;
         _acceptsData = false;
-        RevokeDragDrop(window);
+        if (isRegistered) RevokeDragDrop(window);
     }
 
     [DllImport("ole32.dll")]
@@ -96,4 +104,89 @@ internal sealed class CodexNativeDropTarget : ICodexOleDropTarget, IDisposable
 
     [DllImport("ole32.dll")]
     private static extern int RevokeDragDrop(IntPtr hwnd);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern IntPtr GetProp(IntPtr hwnd, string name);
+}
+
+// WebView2 creates input windows in its browser process. OLE hit testing
+// does not reliably walk from those windows to the WPF-owned parent HWND.
+// Register every browser descendant and track replacements during navigation.
+internal sealed class CodexBrowserDropTargets : IDisposable
+{
+    private readonly IntPtr _browser;
+    private readonly Func<IDataObject, bool> _canDrop;
+    private readonly Func<IDataObject, bool> _drop;
+    private readonly Action<bool> _showHint;
+    private readonly Dictionary<IntPtr, CodexNativeDropTarget> _targets = new();
+    private readonly DispatcherTimer _timer;
+    private bool _disposed;
+
+    public CodexBrowserDropTargets(IntPtr browser, Func<IDataObject, bool> canDrop,
+        Func<IDataObject, bool> drop, Action<bool> showHint)
+    {
+        _browser = browser;
+        _canDrop = canDrop;
+        _drop = drop;
+        _showHint = showHint;
+        _timer = new DispatcherTimer(DispatcherPriority.Background)
+        {
+            Interval = TimeSpan.FromMilliseconds(350)
+        };
+        _timer.Tick += OnRefreshTick;
+        Refresh();
+        _timer.Start();
+    }
+
+    private void OnRefreshTick(object? sender, EventArgs e) => Refresh();
+
+    internal void Refresh()
+    {
+        if (_disposed) return;
+        var windows = new HashSet<IntPtr>();
+        if (IsWindow(_browser))
+        {
+            windows.Add(_browser);
+            EnumChildWindows(_browser, (hwnd, _) => { windows.Add(hwnd); return true; }, IntPtr.Zero);
+        }
+
+        foreach (var hwnd in new List<IntPtr>(_targets.Keys))
+        {
+            if (windows.Contains(hwnd) && _targets[hwnd].IsRegistered) continue;
+            _targets[hwnd].Dispose();
+            _targets.Remove(hwnd);
+        }
+
+        foreach (var hwnd in windows)
+        {
+            if (_targets.ContainsKey(hwnd)) continue;
+            try
+            {
+                _targets.Add(hwnd, new CodexNativeDropTarget(hwnd, _canDrop, _drop, _showHint));
+            }
+            catch (COMException)
+            {
+                // Chromium can still own the drop target while creating a child
+                // HWND. Retry after its external-drop setting takes effect.
+            }
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        _timer.Stop();
+        _timer.Tick -= OnRefreshTick;
+        foreach (var target in _targets.Values) target.Dispose();
+        _targets.Clear();
+    }
+
+    private delegate bool EnumChildWindowCallback(IntPtr hwnd, IntPtr parameter);
+
+    [DllImport("user32.dll")]
+    private static extern bool EnumChildWindows(IntPtr parent, EnumChildWindowCallback callback, IntPtr parameter);
+
+    [DllImport("user32.dll")]
+    private static extern bool IsWindow(IntPtr hwnd);
 }

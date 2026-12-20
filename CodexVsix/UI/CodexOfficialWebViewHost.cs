@@ -62,7 +62,7 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
     private readonly Border _statusLayer;
     private readonly TextBlock _statusText;
     private bool _showingDropHint;
-    private CodexNativeDropTarget? _nativeDropTarget;
+    private CodexBrowserDropTargets? _nativeDropTarget;
     private readonly List<JObject> _queuedMessages = new();
     private readonly HashSet<ulong> _externalNavigationIds = new();
     private readonly CancellationTokenSource _lifetimeCts = new();
@@ -402,7 +402,7 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
         if (!_isSettingsSurface && webView is WebView2 windowed)
         {
             windowed.AllowExternalDrop = false;
-            _nativeDropTarget = new CodexNativeDropTarget(
+            _nativeDropTarget = new CodexBrowserDropTargets(
                 windowed.Handle, CanAcceptNativeDrop, HandleNativeDrop, SetDropHint);
         }
 
@@ -672,6 +672,7 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
             return;
         }
 
+        _nativeDropTarget?.Refresh();
         CodexDiagnosticLogger.Shared.Write(
             "webview.navigation.completed",
             CreateHostDiagnosticDetails());
