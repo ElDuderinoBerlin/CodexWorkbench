@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.43 - 2026-12-20
+
+- Add a localized Clear button to the composer footer to discard the current draft text and all attachments in one action.
+
 ## 1.3.42 - 2026-12-20
 
 - Register native drop targets on the WebView2 browser's child windows and refresh their registrations when Chromium recreates them.

@@ -12,6 +12,53 @@ const assets = new URL('../../CodexVsix/UI/CodexWebview/webview/assets/', import
 const source = name => fs.readFileSync(new URL(name, assets), 'utf8');
 const composer = source('composer-B3BCMq_W.js');
 
+test('clear draft footer button resets editor text and every attachment using the composer discard path', () => {
+  const helperStart = composer.indexOf('function CodexWorkbenchClearDraftButton(');
+  const helperEnd = composer.indexOf('function Om(', helperStart);
+  const resetStart = composer.indexOf('vc=({discardFileAttachments');
+  const resetEnd = composer.indexOf(',yc=', resetStart);
+  const footer = composer.match(/addContextButton:\(0,Q\.jsxs\)\(Q\.Fragment,\{children:\[tu,\(0,Q\.jsx\)\(CodexWorkbenchClearDraftButton,\{disabled:vn,onClear:(\(\)=>\{vc\(\{discardFileAttachments:!0\}\),Do\(\)\})/);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart && resetStart >= 0 && resetEnd > resetStart && footer);
+  const calls = [];
+  const state = { text: 'draft', persisted: 'draft', images: ['image'], appshots: ['appshot'],
+    files: ['file'], added: ['reference'], pending: ['upload'], captures: ['capture'],
+    comments: ['comment'], selected: ['selection'], prior: 'conversation' };
+  const set = key => value => { state[key] = typeof value === 'function' ? value(state[key]) : value; };
+  const context = vm.createContext({
+    Bt: () => ({ formatMessage: entry => entry.defaultMessage }),
+    Q: { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) },
+    Zn: 'Tooltip', Wr: 'Button', ko: 'Trash', Ap: { FooterLabel: 'FooterLabel' },
+    X: { setText: set('text') }, H: {}, ur: (_, text) => set('persisted')(text),
+    Ra: set('images'), Ba: set('appshots'), Ua: () => set('captures')([]),
+    P: (host, files) => calls.push(['discard', host, files]),
+    Wi: 'local', wi: state.files, Pa: set('files'), co: set('pending'), Ma: set('added'),
+    kc: () => false, ye: null, xe: null, K: null, hi: state.comments, ya: set('comments'),
+    xa: set('selected'), _a: (key, value) => { state[key] = value; }, To: set('prior'),
+    fo: { current: 4 }, Do: () => calls.push(['focus']),
+  });
+  vm.runInContext(composer.slice(helperStart, helperEnd), context);
+  vm.runInContext('let ' + composer.slice(resetStart, resetEnd) + ';globalThis.clear=' + footer[1], context);
+  const button = context.CodexWorkbenchClearDraftButton({ onClear: context.clear, disabled: false }).props.children;
+  assert.equal(button.props.type, 'button');
+  assert.equal(button.props['aria-label'], 'Clear the draft text and all attachments');
+  assert.equal(button.props.children[1].props.children, 'Clear');
+  button.props.onClick();
+  for (const key of ['images', 'appshots', 'files', 'added', 'pending', 'captures', 'comments', 'selected',
+    'mcpAppModelContextAttachments', 'pullRequestChecks']) assert.equal(state[key].length, 0, key);
+  for (const key of ['prior', 'pullRequestMergeConflict', 'pendingThreadGoalObjective']) assert.equal(state[key], null, key);
+  assert.equal(state.text, '');
+  assert.equal(state.persisted, '');
+  assert.equal(context.fo.current, 5, 'In-flight attachments from the previous draft are invalidated');
+  assert.deepEqual(calls, [['discard', 'local', ['file']], ['focus']]);
+  assert.equal(context.CodexWorkbenchClearDraftButton({ onClear: context.clear, disabled: true }).props.children.props.disabled, true);
+  for (const name of ['de-DE-C7xCgmxQ.js', 'es-ES-D_6gq5Vt.js', 'es-419-6oeT9nsI.js',
+    'fr-FR-CTYhz3Fe.js', 'fr-CA-54lBaEEZ.js', 'pt-PT-DUx_cesk.js', 'pt-BR-D0pO0W-T.js']) {
+    const locale = source(name);
+    assert.ok(locale.includes('"codexWorkbench.clearDraft.label":`'), name);
+    assert.ok(locale.includes('"codexWorkbench.clearDraft.tooltip":`'), name);
+  }
+});
+
 test('editor respects the browser double-click count instead of selecting the entire paragraph', () => {
   const editor = source('anchored-autocomplete-overlay-CI1eFwQP.js');
   const start = editor.indexOf('xo.mousedown=');

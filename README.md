@@ -22,6 +22,8 @@ This VSIX connects the locally installed Codex CLI to Visual Studio 2022 and 202
 
 ## Changes
 
+- **Clear draft (since 1.3.43).** Use the Clear button beside the attachment button to remove the entire current chat draft, including images and file references.
+
 - **Sharper chat text (since 1.3.40).** The native windowed WebView2 renders text directly with subpixel antialiasing at high DPI. The chat adopts the Visual Studio environment font family and size with normal font weight, matching the IDE typography more closely. Native file drag and drop remains supported. Since 1.3.42, the selected chat zoom is restored when Visual Studio or a new chat window opens.
 
 - **Improved theme handling (since 1.3.33).** Adapts the chat palette to built-in Light and Dark themes and third-party Visual Studio themes. Codex Workbench uses the active IDE color resources for chat surfaces, text, buttons, inputs, menus, tooltips, and selection, with automatic updates when the theme changes and contrast correction for low-contrast text.
