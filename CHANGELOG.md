@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.39 - 2026-12-20
+
+- Hide horizontal overflow on the conversation scroll container while retaining vertical scrolling and independent code-block scrollbars.
+
 ## 1.3.38 - 2026-12-20
 
 - Align the docked composition WebView with physical screen pixels to reduce text blur at fractional DPI and pane positions.
