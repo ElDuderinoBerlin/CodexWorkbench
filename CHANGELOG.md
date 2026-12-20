@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.37 - 2026-12-20
+
+- Respect the browser click count in the chat editor so double-clicks select words and triple-clicks select paragraphs.
+
 ## 1.3.36 - 2026-12-19
 
 - Validate every displayed patch location before applying Undo or Redo, including changes to empty files.

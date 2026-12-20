@@ -12,6 +12,29 @@ const assets = new URL('../../CodexVsix/UI/CodexWebview/webview/assets/', import
 const source = name => fs.readFileSync(new URL(name, assets), 'utf8');
 const composer = source('composer-B3BCMq_W.js');
 
+test('editor respects the browser double-click count instead of selecting the entire paragraph', () => {
+  const editor = source('anchored-autocomplete-overlay-CI1eFwQP.js');
+  const start = editor.indexOf('xo.mousedown=');
+  const end = editor.indexOf('var Wo=class', start);
+  assert.ok(start >= 0 && end > start);
+  const actions = [];
+  const context = vm.createContext({
+    xo: {}, Ho: () => false, No: () => true, Uo: 'ctrlKey', Mo: event => event,
+    Wo: class { constructor() { actions.push('single'); } done() {} },
+    zo: () => { actions.push('word'); return false; },
+    Bo: () => { actions.push('paragraph'); return true; }, Eo() {},
+    Date: { now: () => 100 },
+  });
+  vm.runInContext(editor.slice(start, end), context);
+  const view = { input: { lastClick: { time: 0, type: '', button: 0 } }, posAtCoords: () => ({ pos: 1, inside: 0 }) };
+  const prevented = [];
+  const click = detail => context.xo.mousedown(view, { detail, button: 0, clientX: 10, clientY: 10, preventDefault() { prevented.push(detail); } });
+  // An earlier click near the same word must not turn a new double-click into a triple-click.
+  for (const detail of [1, 1, 2, 1, 2, 3]) click(detail);
+  assert.deepEqual(actions, ['single', 'single', 'word', 'single', 'word', 'paragraph']);
+  assert.deepEqual(prevented, [3], 'Native double-click word selection must remain enabled');
+});
+
 test('queued follow-ups automatically resume after a completed turn, even without an agent message', () => {
   const app = source('app-main-CV7KqdWX.js');
   const start = app.indexOf('function xj({conversationNeedsResume:');

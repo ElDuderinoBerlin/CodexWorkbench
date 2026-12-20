@@ -30,6 +30,10 @@ a keyboard modifier.
 The bundled composer and add-context menu also contain localized explanatory
 tooltips, covered by the WebView compatibility tests.
 
+The bundled text editor uses the browser's mouse click count when available.
+This keeps a double-click on the native word-selection path and reserves
+paragraph selection for a triple-click.
+
 The composer uses the host-owned `codex-workbench-follow-up-suggestions.js`
 module to derive editable follow-up drafts from completed local turns and
 request an optional AI-generated alternative from the host. The
