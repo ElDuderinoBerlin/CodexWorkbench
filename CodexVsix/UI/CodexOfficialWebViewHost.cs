@@ -62,6 +62,7 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
     private readonly Border _statusLayer;
     private readonly TextBlock _statusText;
     private bool _showingDropHint;
+    private CodexNativeDropTarget? _nativeDropTarget;
     private readonly List<JObject> _queuedMessages = new();
     private readonly HashSet<ulong> _externalNavigationIds = new();
     private readonly CancellationTokenSource _lifetimeCts = new();
@@ -396,12 +397,13 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
 
     private void ConfigureCoreWebView(IWebView2 webView)
     {
-        // Let WPF receive file and VS project drops over the native browser HWND.
-        // Chromium's own drop target cannot interpret VS project references.
+        // Register with OLE on the browser host HWND. A WPF routed event on
+        // the surrounding grid is insufficient for the windowed browser.
         if (!_isSettingsSurface && webView is WebView2 windowed)
         {
             windowed.AllowExternalDrop = false;
-            windowed.AllowDrop = true;
+            _nativeDropTarget = new CodexNativeDropTarget(
+                windowed.Handle, CanAcceptNativeDrop, HandleNativeDrop, SetDropHint);
         }
 
         var core = webView.CoreWebView2;
@@ -520,7 +522,7 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
 
     private void OnFileDragOver(object sender, DragEventArgs e)
     {
-        if (!_ready || _disposed || !CodexFileDrop.CanHandleNativeDrop(e.Data)) return;
+        if (!CanAcceptNativeDrop(e.Data)) return;
 
         e.Effects = e.AllowedEffects & DragDropEffects.Copy;
         e.Handled = true;
@@ -556,19 +558,34 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
     {
         ThreadHelper.ThrowIfNotOnUIThread();
         SetDropHint(false);
-        if (!_ready || _disposed || !CodexFileDrop.CanHandleNativeDrop(e.Data)) return;
+        if (!CanAcceptNativeDrop(e.Data)) return;
 
         e.Handled = true;
         e.Effects = DragDropEffects.None;
         if ((e.AllowedEffects & DragDropEffects.Copy) == 0) return;
-        try
+        if (HandleNativeDrop(e.Data))
+            e.Effects = DragDropEffects.Copy;
+    }
+
+    private bool CanAcceptNativeDrop(IDataObject data)
+    {
+        try { return _ready && !_disposed && CodexFileDrop.CanHandleNativeDrop(data); }
+        catch (Exception ex)
         {
-            if (AttachDroppedPaths(CodexFileDrop.GetNativePaths(e.Data)))
-                e.Effects = DragDropEffects.Copy;
+            ActivityLog.TryLogError("CodexVsix", "[native drag enter] " + ex);
+            return false;
         }
+    }
+
+    private bool HandleNativeDrop(IDataObject data)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        if (!CanAcceptNativeDrop(data)) return false;
+        try { return AttachDroppedPaths(CodexFileDrop.GetNativePaths(data)); }
         catch (Exception ex)
         {
             ActivityLog.TryLogError("CodexVsix", "[native file drop] " + ex);
+            return false;
         }
     }
 
@@ -758,6 +775,8 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
 
     private void UnsubscribeAndDispose(CodexOfficialWebViewControl webViewControl)
     {
+        _nativeDropTarget?.Dispose();
+        _nativeDropTarget = null;
         var webView = webViewControl.WebView;
         try
         {
@@ -1016,6 +1035,8 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
         _statusText.Text = "Loading Codex…";
         _statusLayer.Visibility = Visibility.Visible;
 
+        _nativeDropTarget?.Dispose();
+        _nativeDropTarget = null;
         Children.Remove(previousControl.Element);
         UnsubscribeAndDispose(previousControl);
         _webViewControl = replacementControl;
