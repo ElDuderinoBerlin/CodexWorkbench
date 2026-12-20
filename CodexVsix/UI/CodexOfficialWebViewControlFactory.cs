@@ -1,5 +1,6 @@
 using System;
 using System.Windows;
+using System.Windows.Media;
 using Microsoft.Web.WebView2.Wpf;
 
 namespace CodexVsix.UI;
@@ -47,7 +48,12 @@ internal static class CodexOfficialWebViewControlFactory
         switch (hostingMode)
         {
             case CodexOfficialWebViewHostingMode.Composition:
-                var composition = new WebView2CompositionControl();
+                var composition = new WebView2CompositionControl
+                {
+                    UseLayoutRounding = true,
+                    SnapsToDevicePixels = true,
+                    RenderTransform = new TranslateTransform()
+                };
                 return new CodexOfficialWebViewControl(
                     composition,
                     composition,

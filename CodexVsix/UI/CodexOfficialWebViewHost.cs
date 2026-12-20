@@ -105,6 +105,10 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
                 : CodexOfficialWebViewHostingMode.Composition));
         _webViewControl = CodexOfficialWebViewControlFactory.Create(CurrentAttempt.HostingMode);
         ClipToBounds = true;
+        // The composition control displays a captured bitmap. Round its layout
+        // in device pixels before WPF renders it within the IDE's docked pane.
+        UseLayoutRounding = true;
+        SnapsToDevicePixels = true;
         SetResourceReference(BackgroundProperty, EnvironmentColors.ToolWindowBackgroundBrushKey);
 
         Children.Add(_webViewControl.Element);
@@ -163,6 +167,7 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
         SizeChanged += OnSizeChanged;
+        LayoutUpdated += OnLayoutUpdated;
         PresentationSource.AddSourceChangedHandler(this, OnPresentationSourceChanged);
         CodexDiagnosticLogger.Shared.EnabledChanged += OnDiagnosticLoggingChanged;
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
@@ -210,6 +215,22 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
         CodexDiagnosticLogger.Shared.Write(
             "webview.host.unloaded",
             CreateHostDiagnosticDetails());
+    }
+
+    private void OnLayoutUpdated(object? sender, EventArgs e)
+    {
+        if (_disposed || !IsLoaded || !IsVisible ||
+            _webViewControl.HostingMode != CodexOfficialWebViewHostingMode.Composition ||
+            _webViewControl.Element.RenderTransform is not TranslateTransform translation ||
+            PresentationSource.FromVisual(this) is not { RootVisual: Visual root, CompositionTarget: { } target })
+            return;
+
+        // Docking can place the pane at a fractional device pixel even when
+        // the size of the WebView itself has been rounded.
+        var origin = ReferenceEquals(root, this) ? new Point() : TransformToAncestor(root).Transform(new Point());
+        var offset = CodexWebViewPixelAlignment.CalculateOffset(origin, target.TransformToDevice);
+        if (Math.Abs(translation.X - offset.X) > 0.0001) translation.X = offset.X;
+        if (Math.Abs(translation.Y - offset.Y) > 0.0001) translation.Y = offset.Y;
     }
 
     private void OnSizeChanged(object sender, SizeChangedEventArgs e)
@@ -1194,6 +1215,7 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
         Loaded -= OnLoaded;
         Unloaded -= OnUnloaded;
         SizeChanged -= OnSizeChanged;
+        LayoutUpdated -= OnLayoutUpdated;
         PresentationSource.RemoveSourceChangedHandler(this, OnPresentationSourceChanged);
         CodexDiagnosticLogger.Shared.EnabledChanged -= OnDiagnosticLoggingChanged;
         _viewModel.PropertyChanged -= OnViewModelPropertyChanged;

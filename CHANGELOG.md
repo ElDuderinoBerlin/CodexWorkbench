@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.38 - 2026-12-20
+
+- Align the docked composition WebView with physical screen pixels to reduce text blur at fractional DPI and pane positions.
+
 ## 1.3.37 - 2026-12-20
 
 - Respect the browser click count in the chat editor so double-clicks select words and triple-clicks select paragraphs.
