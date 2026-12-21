@@ -2254,14 +2254,7 @@ internal sealed class CodexOfficialWebViewBridge : IDisposable
     }
 
     private static string ResolveFilePath(string path)
-    {
-        if (Uri.TryCreate(path, UriKind.Absolute, out var uri) && uri.IsFile)
-        {
-            return uri.LocalPath;
-        }
-
-        return Path.GetFullPath(path);
-    }
+        => CodexLocalFilePath.Resolve(path);
 
     internal static JObject ToPickedFile(string path)
     {

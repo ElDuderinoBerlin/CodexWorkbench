@@ -39,6 +39,28 @@ public sealed class CodexImageInputTests : IDisposable
         Assert.Equal(reply["data"], reply["contentsBase64"]);
     }
 
+    [Fact]
+    public void AssistantImageBinaryContractReadsRendererDrivePathsAndFileUris()
+    {
+        var path = Image("Antwort #1 – ação 中文 %20.png");
+        var expected = File.ReadAllBytes(path);
+        var uri = "file:///" + path.Substring(0, 3).Replace('\\', '/')
+            + string.Join("/", path.Substring(3).Split('\\').Select(Uri.EscapeDataString));
+        foreach (var reference in new[]
+        {
+            path,
+            "/" + path.Replace('\\', '/'),
+            "\\" + path,
+            uri
+        })
+        {
+            Assert.Equal(path, CodexLocalFilePath.Resolve(reference));
+            var response = CodexOfficialWebViewBridge.ReadBinaryFile(new JObject { ["path"] = reference });
+            Assert.Equal(expected, Convert.FromBase64String(response["contentsBase64"]!.Value<string>()!));
+            Assert.Equal(response["data"], response["contentsBase64"]);
+        }
+    }
+
     [Theory]
     [InlineData("turn/start")]
     [InlineData("turn/steer")]

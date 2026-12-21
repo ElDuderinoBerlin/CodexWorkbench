@@ -75,7 +75,7 @@ internal static class CodexImageInputInliner
             }
             else
             {
-                var path = ResolvePath(reference, workingDirectory);
+                var path = CodexLocalFilePath.Resolve(reference.Trim(), workingDirectory);
                 if (type == "localImage" && preparedImages is not null) prepared = preparedImages.GetOrPrepare(path);
                 else bytes = ReadBoundedFile(path, MaxImageBytes);
             }
@@ -294,12 +294,4 @@ internal static class CodexImageInputInliner
         if (!foundImage) throw new InvalidDataException("The WebP attachment contains no readable image.");
     }
     private static int ReadUInt24(byte[] b, int i) => b[i] | b[i + 1] << 8 | b[i + 2] << 16;
-    private static string ResolvePath(string reference, string directory)
-    {
-        var path = reference.Trim();
-        if (Uri.TryCreate(path, UriKind.Absolute, out var uri) && uri.IsFile) path = uri.LocalPath;
-        if (path.Length >= 3 && (path[0] == '/' || path[0] == '\\') && char.IsLetter(path[1]) && path[2] == ':') path = path.Substring(1);
-        path = path.Replace('/', Path.DirectorySeparatorChar);
-        return Path.GetFullPath(Path.IsPathRooted(path) ? path : Path.Combine(directory, path));
-    }
 }

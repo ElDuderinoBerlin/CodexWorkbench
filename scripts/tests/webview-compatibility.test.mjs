@@ -12,6 +12,48 @@ const assets = new URL('../../CodexVsix/UI/CodexWebview/webview/assets/', import
 const source = name => fs.readFileSync(new URL(name, assets), 'utf8');
 const composer = source('composer-B3BCMq_W.js');
 
+test('assistant image paths resolve Windows drives, file URIs and filesystem media URLs to readable local paths', async () => {
+  const signals = source('app-server-manager-signals-B8yJv95l.js');
+  const pathParser = signals.slice(signals.indexOf('function uT('), signals.indexOf('function dT('));
+  const mediaParser = signals.slice(signals.indexOf('function _T('), signals.indexOf('function vT('));
+  const imageView = signals.slice(signals.indexOf('function Iw('), signals.indexOf('function Lw('));
+  const plugin = source('use-plugins-BPneE92c.js');
+  const imageReader = plugin.slice(plugin.indexOf('async function j(e,t,n){let r=M(e)'), plugin.indexOf('var ge=m()'));
+  const requests = [];
+  const normalize = value => value.replace(/\\/g, '/');
+  const absolute = value => /^\/?[A-Za-z]:[\\/]|^\//.test(value);
+  const context = vm.createContext({
+    URL, A: absolute, T: normalize, O: value => value.replace(/^\/(?=[A-Za-z]:)/, ''),
+    Oe: value => /^[A-Za-z]:/.test(value) ? '/' + value : value,
+    r: normalize, i: absolute,
+    k: { default: { extname: value => value.slice(value.lastIndexOf('.')) } },
+    h: async (method, { params }) => { requests.push([method, params.path]); return { contentsBase64: 'AQID' }; },
+    re: () => [], ie: { INFINITE: Infinity }, g: { warning() {} },
+  });
+  vm.runInContext(pathParser + mediaParser + imageView, context);
+  context.resolveWorkbenchMediaPath = context._T;
+  assert.equal(context.Iw('C:\\Temp\\Bild #1.png'), '/C:/Temp/Bild #1.png');
+  assert.equal(context._T('/C:/Temp/Bild%20%231.png'), '/C:/Temp/Bild #1.png');
+  assert.equal(context.Iw('file:///C:/Temp/Bild%20%231.png'), '/C:/Temp/Bild #1.png');
+  assert.equal(context._T(context.Iw('C:/Temp/100%20.png')), '/C:/Temp/100%20.png');
+  assert.equal(context._T('app://fs/@fs/C:/Temp/Bild%20%231.png'), '/C:/Temp/Bild #1.png');
+  assert.equal(context._T('https://example.com/image.png'), null);
+  // The actual generated-image reader fetches local bytes via the existing host RPC.
+  context.A['.png'] = 'image/png';
+  vm.runInContext(imageReader, context);
+  const cache = { fetchQuery: ({ queryFn }) => queryFn({ signal: undefined }) };
+  for (const reference of ['/C:/Temp/Bild #1.png', 'file:///C:/Temp/Bild%20%231.png', 'app://fs/@fs/C:/Temp/Bild%20%231.png']) {
+    assert.equal(await context.j(reference, 'local', cache), 'data:image/png;base64,AQID');
+  }
+  assert.deepEqual(requests, [
+    ['read-file-binary', '/C:/Temp/Bild #1.png'],
+    ['read-file-binary', 'C:/Temp/Bild #1.png'],
+    ['read-file-binary', '/C:/Temp/Bild #1.png'],
+  ]);
+  assert.equal(context.M('data:image/png;base64,AQID'), null);
+  assert.equal(context.M('https://example.com/image.png'), null);
+});
+
 test('dropped project and solution names insert plain text without clearing existing draft content', () => {
   const start = composer.indexOf('jt(`add-context-names`');
   const end = composer.indexOf('jt(`add-context-file`', start);
