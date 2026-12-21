@@ -33,14 +33,17 @@ internal static class CodexFileDrop
     internal static bool IsSolutionExplorerDrop(IDataObject data) =>
         ProjectFormats.Concat(SolutionItemFormats).Any(format => data.GetDataPresent(format, false));
 
-    internal static bool IsProjectRootDrop(IDataObject data) =>
-        ProjectFormats.Any(format => data.GetDataPresent(format, false));
+    internal static bool IsReferenceDrop(IDataObject data) =>
+        IsSolutionExplorerDrop(data)
+        || (data.GetDataPresent(DataFormats.FileDrop, false)
+            && data.GetData(DataFormats.FileDrop, false) is string[] paths
+            && paths.Length > 0 && paths.All(Directory.Exists));
 
-    internal static DragDropEffects GetPreviewEffect(DragDropEffects allowed, bool projectRoot)
+    internal static DragDropEffects GetPreviewEffect(DragDropEffects allowed, bool referenceDrop)
     {
         if ((allowed & DragDropEffects.Copy) != 0) return DragDropEffects.Copy;
-        if (!projectRoot) return DragDropEffects.None;
-        // Solution Explorer can offer only Link and Move for project roots.
+        if (!referenceDrop) return DragDropEffects.None;
+        // Solution Explorer can offer only Link and Move for reference drops.
         // Negotiate an available hover effect so OLE calls Drop. The final
         // effect must be None in that case, since the chat only inserts text.
         if ((allowed & DragDropEffects.Link) != 0) return DragDropEffects.Link;
@@ -57,7 +60,7 @@ internal static class CodexFileDrop
         return data.GetDataPresent(DataFormats.FileDrop, false)
             && data.GetData(DataFormats.FileDrop, false) is string[] files
             && files.Length > 0
-            && files.All(path => IsSupportedImage(path) || !ImageExtensions.Contains(Path.GetExtension(path)));
+            && files.All(path => Directory.Exists(path) || IsSupportedImage(path) || !ImageExtensions.Contains(Path.GetExtension(path)));
     }
 
     internal static (IReadOnlyList<string> Files, IReadOnlyList<string> Names) GetNativeContent(IDataObject data)
@@ -78,20 +81,20 @@ internal static class CodexFileDrop
                 && nativeFiles.Any(path => string.Equals(path, solutionFile, StringComparison.OrdinalIgnoreCase)))
             {
                 var selectedNames = new List<string>();
-                TryAddSelectedRoot(activeSolution, selectedNames);
+                TryAddSelectedName(activeSolution, selectedNames, rootOnly: true);
                 var solutionName = Path.GetFileNameWithoutExtension(solutionFile);
                 if (selectedNames.Contains(solutionName, StringComparer.OrdinalIgnoreCase))
                 {
                     names.Add(solutionName);
-                    return (ExistingFiles(nativeFiles.Where(path => !string.Equals(path, solutionFile,
-                        StringComparison.OrdinalIgnoreCase))), names);
+                    return ClassifyPaths(nativeFiles.Where(path => !string.Equals(path, solutionFile,
+                        StringComparison.OrdinalIgnoreCase)), names);
                 }
             }
-            return (ExistingFiles(nativeFiles), names);
+            return ClassifyPaths(nativeFiles, names);
         }
 
         var solution = Package.GetGlobalService(typeof(SVsSolution)) as IVsSolution;
-        if (solution is null) return (ExistingFiles(nativeFiles), Array.Empty<string>());
+        if (solution is null) return ClassifyPaths(nativeFiles);
 
         foreach (var format in ProjectFormats.Concat(SolutionItemFormats))
         {
@@ -126,7 +129,7 @@ internal static class CodexFileDrop
         // Some project systems expose selection but omit usable project references.
         if (files.Count == 0 && names.Count == 0)
         {
-            TryAddSelectedRoot(solution, names);
+            TryAddSelectedName(solution, names);
             var dte = Package.GetGlobalService(typeof(DTE)) as DTE;
             if (names.Count == 0 && dte?.SelectedItems is not null)
             {
@@ -134,15 +137,19 @@ internal static class CodexFileDrop
                 {
                     if (selected.ProjectItem is null && selected.Project is { } project)
                         names.Add(project.Name);
-                    else if (selected.ProjectItem is { } item && item.FileCount > 0)
-                        files.Add(item.FileNames[1]);
+                    else if (selected.ProjectItem is { } item)
+                    {
+                        if (Guid.TryParse(item.Kind, out var kind) && IsFolderType(kind))
+                            names.Add(item.Name);
+                        else if (item.FileCount > 0)
+                            AddPath(item.FileNames[1], files, names);
+                    }
                 }
             }
         }
         if (names.Count == 0 && nativeFiles.Length > 0)
-            return (ExistingFiles(nativeFiles), Array.Empty<string>());
-        return (ExistingFiles(files), names.Where(name => !string.IsNullOrWhiteSpace(name))
-            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray());
+            return ClassifyPaths(nativeFiles);
+        return ClassifyPaths(files, names);
     }
 
     private static void AddHierarchyItem(IVsHierarchy hierarchy, uint itemId,
@@ -159,11 +166,12 @@ internal static class CodexFileDrop
                 names.Add(name);
             return;
         }
+        if (hierarchy is not null && TryAddFolderName(hierarchy, itemId, names)) return;
         if (hierarchy is IVsProject project && ErrorHandler.Succeeded(project.GetMkDocument(itemId, out var path)))
-            files.Add(path);
+            AddPath(path, files, names);
     }
 
-    private static void TryAddSelectedRoot(IVsSolution solution, ICollection<string> names)
+    private static void TryAddSelectedName(IVsSolution solution, ICollection<string> names, bool rootOnly = false)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
         if (Package.GetGlobalService(typeof(SVsUIShell)) is not IVsUIShell shell) return;
@@ -176,19 +184,59 @@ internal static class CodexFileDrop
             var result = explorer.GetCurrentSelection(out var pointer, out var itemId, out _);
             try
             {
-                if (ErrorHandler.Failed(result) || itemId != VSConstants.VSITEMID_ROOT) return;
+                if (ErrorHandler.Failed(result)
+                    || itemId == VSConstants.VSITEMID_NIL || itemId == VSConstants.VSITEMID_SELECTION) return;
                 var hierarchy = pointer == IntPtr.Zero ? null : Marshal.GetObjectForIUnknown(pointer) as IVsHierarchy;
-                if (hierarchy is null || hierarchy is IVsSolution)
-                    AddSolutionName(solution, names);
-                else if (ErrorHandler.Succeeded(hierarchy.GetProperty(itemId, (int)__VSHPROPID.VSHPROPID_Name, out var value))
-                         && value is string name)
-                    names.Add(name);
+                if (itemId == VSConstants.VSITEMID_ROOT)
+                {
+                    if (hierarchy is null || hierarchy is IVsSolution)
+                        AddSolutionName(solution, names);
+                    else if (ErrorHandler.Succeeded(hierarchy.GetProperty(itemId, (int)__VSHPROPID.VSHPROPID_Name, out var value))
+                             && value is string name)
+                        names.Add(name);
+                }
+                else if (!rootOnly && hierarchy is not null)
+                    TryAddFolderName(hierarchy, itemId, names);
             }
             finally
             {
                 if (pointer != IntPtr.Zero) Marshal.Release(pointer);
             }
         }
+    }
+
+    private static bool TryAddFolderName(IVsHierarchy hierarchy, uint itemId, ICollection<string> names)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        if (!ErrorHandler.Succeeded(hierarchy.GetGuidProperty(itemId, (int)__VSHPROPID.VSHPROPID_TypeGuid, out var kind))
+            || !IsFolderType(kind)
+            || !ErrorHandler.Succeeded(hierarchy.GetProperty(itemId, (int)__VSHPROPID.VSHPROPID_Name, out var value))
+            || value is not string name || string.IsNullOrWhiteSpace(name))
+            return false;
+        names.Add(name);
+        return true;
+    }
+
+    private static bool IsFolderType(Guid kind) =>
+        kind == VSConstants.GUID_ItemType_PhysicalFolder || kind == VSConstants.GUID_ItemType_VirtualFolder;
+
+    internal static (IReadOnlyList<string> Files, IReadOnlyList<string> Names) ClassifyPaths(
+        IEnumerable<string> paths, IEnumerable<string>? existingNames = null)
+    {
+        var files = new List<string>();
+        var names = existingNames?.ToList() ?? new List<string>();
+        foreach (var path in paths) AddPath(path, files, names);
+        return (ExistingFiles(files), names.Where(name => !string.IsNullOrWhiteSpace(name))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray());
+    }
+
+    private static void AddPath(string path, ICollection<string> files, ICollection<string> names)
+    {
+        if (string.IsNullOrWhiteSpace(path) || !Path.IsPathRooted(path)) return;
+        if (Directory.Exists(path))
+            names.Add(new DirectoryInfo(path).Name);
+        else
+            files.Add(path);
     }
 
     private static void AddSolutionName(IVsSolution solution, ICollection<string> names)

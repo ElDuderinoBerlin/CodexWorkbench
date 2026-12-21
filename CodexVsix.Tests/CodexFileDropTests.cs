@@ -10,6 +10,25 @@ namespace CodexVsix.Tests;
 public sealed class CodexFileDropTests
 {
     [Fact]
+    public void DirectoryDropsReturnNamesWithoutEnumeratingTheirContents()
+    {
+        using var temp = new TemporaryDirectory();
+        var folder = Directory.CreateDirectory(Path.Combine(temp.Path, "Views")).FullName;
+        var other = Directory.CreateDirectory(Path.Combine(temp.Path, "Bilder.png")).FullName;
+        var nestedFile = Path.Combine(folder, "AddressView.cs");
+        File.WriteAllText(nestedFile, "test");
+        var file = Path.Combine(temp.Path, "App.cs");
+        File.WriteAllText(file, "test");
+        var drop = new DataObject(DataFormats.FileDrop, new[] { folder, other });
+        Assert.True(CodexFileDrop.CanHandleNativeDrop(drop));
+        Assert.True(CodexFileDrop.IsReferenceDrop(drop));
+        var content = CodexFileDrop.ClassifyPaths(new[] { folder, folder + Path.DirectorySeparatorChar, other, file });
+        Assert.Equal(new[] { "Views", "Bilder.png" }, content.Names);
+        Assert.Equal(new[] { file }, content.Files);
+        Assert.DoesNotContain(nestedFile, content.Files);
+    }
+
+    [Fact]
     public void NativeDropRecognizesExplorerFilesAndVisualStudioReferences()
     {
         var files = new DataObject(DataFormats.FileDrop, new[] { @"C:\src\one.cs", @"C:\src\two.txt" });

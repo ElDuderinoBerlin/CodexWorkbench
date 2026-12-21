@@ -99,21 +99,28 @@ public sealed class CodexNativeDropTargetTests
 
                     // This is the actual effect mask reported by Visual Studio
                     // when dragging a top-level CPS project from Solution Explorer.
-                    var root = new DataObject("CF_VSREFPROJECTS", new MemoryStream());
+                    using var temp = new TemporaryDirectory();
+                    var folder = Directory.CreateDirectory(Path.Combine(temp.Path, "Views")).FullName;
+                    foreach (var reference in new[]
+                    {
+                        new DataObject("CF_VSREFPROJECTS", new MemoryStream()),
+                        new DataObject("CF_VSREFPROJECTITEMS", new MemoryStream()),
+                        new DataObject(DataFormats.FileDrop, new[] { folder })
+                    })
                     foreach (var allowed in new[] { DragDropEffects.Move | DragDropEffects.Link, DragDropEffects.Move, DragDropEffects.Link })
                     {
                         received = null;
                         uint effect = (uint)allowed;
-                        Assert.Equal(0, native.DragEnter((ComDataObject)root, 1, 0, ref effect));
+                        Assert.Equal(0, native.DragEnter((ComDataObject)reference, 1, 0, ref effect));
                         Assert.Equal((uint)((allowed & DragDropEffects.Link) != 0 ? DragDropEffects.Link : DragDropEffects.Move), effect);
                         Assert.True(hint);
                         effect = (uint)allowed;
                         Assert.Equal(0, native.DragOver(1, 0, ref effect));
                         Assert.NotEqual(0u, effect);
                         effect = (uint)allowed;
-                        Assert.Equal(0, native.Drop((ComDataObject)root, 0, 0, ref effect));
-                        Assert.Same(root, received);
-                        Assert.Equal(0u, effect); // No source project may be moved or removed.
+                        Assert.Equal(0, native.Drop((ComDataObject)reference, 0, 0, ref effect));
+                        Assert.Same(reference, received);
+                        Assert.Equal(0u, effect); // No source project or folder may be moved or removed.
                         Assert.False(hint);
                     }
 

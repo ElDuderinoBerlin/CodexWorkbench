@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.47 - 2026-12-21
+
+- Insert folder names from Solution Explorer and Windows Explorer into the chat draft, including virtual folders. Keep individual file drops as attachments and never complete a source move or link.
+
 ## 1.3.46 - 2026-12-21
 
 - Accept Solution Explorer project-root drags that offer only Move or Link, insert the project name into the draft, and report no completed move or link to Visual Studio.
