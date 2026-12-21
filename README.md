@@ -1,5 +1,9 @@
 # Codex Workbench for Visual Studio
 
+[![Install from Visual Studio Marketplace](https://img.shields.io/badge/Visual_Studio_Marketplace-Install-5C2D91)](https://marketplace.visualstudio.com/items?itemName=MartinMartinsson.CodexWorkbench)
+[![GitHub release](https://img.shields.io/github/v/release/ElDuderinoBerlin/CodexWorkbench)](https://github.com/ElDuderinoBerlin/CodexWorkbench/releases)
+[![GitHub stars](https://img.shields.io/github/stars/ElDuderinoBerlin/CodexWorkbench?style=social)](https://github.com/ElDuderinoBerlin/CodexWorkbench/stargazers)
+
 ![Codex Workbench logo, a purple ribbon brain](marketplace/codex-workbench-ribbon.png)
 
 This VSIX connects the locally installed Codex CLI to Visual Studio 2022 and 2026. It brings Codex chat, solution context, agents, and inline file comparisons into the IDE. This community fork is based on the original [Codex Community Connector](https://github.com/rodrigojager/codex-visual-studio-extension) project.
@@ -82,7 +86,7 @@ The chat uses a windowed WebView2 and the Visual Studio environment font. The wi
 
 1. Use Visual Studio 2022 or 2026 for x64 with the Core Editor. The classic extension host requires .NET Framework 4.7.2 or newer.
 2. Install the Codex CLI locally and run `codex --version` to confirm it is available. Sign in with `codex login` or configure your provider locally. Shell diffs require `git`.
-3. Download and install the `.vsix` from [GitHub Releases](https://github.com/ElDuderinoBerlin/CodexWorkbench/releases). The [publishing guide](VEROEFFENTLICHUNG.md) explains how to launch the VSIX Installer directly if opening the package brings up a console window.
+3. Install Codex Workbench from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=MartinMartinsson.CodexWorkbench), or download the `.vsix` from [GitHub Releases](https://github.com/ElDuderinoBerlin/CodexWorkbench/releases) for manual installation. The [publishing guide](VEROEFFENTLICHUNG.md) explains how to launch the VSIX Installer directly if opening the package brings up a console window.
 4. Open **View → Codex Workbench** in Visual Studio. Drag project, solution and folder names into the composer to refer to them in your prompt. Drop individual files or images to attach them, use `@` to find files, or attach images using the file picker or clipboard.
 5. To start a new agent, choose **View → New Codex Agent**.
 
