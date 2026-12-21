@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows;
 using CodexVsix.Services;
+using EnvDTE;
 using Microsoft.VisualStudio;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
@@ -18,13 +20,18 @@ internal static class CodexFileDrop
         "CF_VSSTGPROJECTITEMS", "CF_VSREFPROJECTITEMS", "CF_VSPROJECTITEMS"
     };
 
+    private static readonly string[] ProjectFormats =
+    {
+        "CF_VSREFPROJECTS", "CF_VSSTGPROJECTS"
+    };
+
     private static readonly HashSet<string> ImageExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
         ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".ico", ".svg", ".tif", ".tiff", ".avif", ".heic", ".heif"
     };
 
     internal static bool IsSolutionExplorerDrop(IDataObject data) =>
-        SolutionItemFormats.Any(format => data.GetDataPresent(format, false));
+        ProjectFormats.Concat(SolutionItemFormats).Any(format => data.GetDataPresent(format, false));
 
     internal static bool IsSupportedImage(string path) => Path.GetExtension(path).ToLowerInvariant() is
         ".png" or ".jpg" or ".jpeg" or ".gif" or ".webp" or ".bmp";
@@ -39,18 +46,41 @@ internal static class CodexFileDrop
             && files.All(path => IsSupportedImage(path) || !ImageExtensions.Contains(Path.GetExtension(path)));
     }
 
-    internal static IEnumerable<string> GetNativePaths(IDataObject data)
+    internal static (IReadOnlyList<string> Files, IReadOnlyList<string> Names) GetNativeContent(IDataObject data)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
-        if (data.GetData(DataFormats.FileDrop, false) is string[] files && files.Length > 0)
-            return ExistingFiles(files);
+        var files = new List<string>();
+        var names = new List<string>();
+        var nativeFiles = data.GetData(DataFormats.FileDrop, false) as string[] ?? Array.Empty<string>();
+        if (!IsSolutionExplorerDrop(data))
+        {
+            // Some Explorer implementations expose the solution node as a file drop.
+            if (nativeFiles.Any(path => Path.GetExtension(path).Equals(".sln", StringComparison.OrdinalIgnoreCase)
+                || Path.GetExtension(path).Equals(".slnx", StringComparison.OrdinalIgnoreCase))
+                && Package.GetGlobalService(typeof(SVsSolution)) is IVsSolution activeSolution
+                && ErrorHandler.Succeeded(activeSolution.GetSolutionInfo(out _, out var solutionFile, out _))
+                && nativeFiles.Any(path => string.Equals(path, solutionFile, StringComparison.OrdinalIgnoreCase)))
+            {
+                var selectedNames = new List<string>();
+                TryAddSelectedRoot(activeSolution, selectedNames);
+                var solutionName = Path.GetFileNameWithoutExtension(solutionFile);
+                if (selectedNames.Contains(solutionName, StringComparer.OrdinalIgnoreCase))
+                {
+                    names.Add(solutionName);
+                    return (ExistingFiles(nativeFiles.Where(path => !string.Equals(path, solutionFile,
+                        StringComparison.OrdinalIgnoreCase))), names);
+                }
+            }
+            return (ExistingFiles(nativeFiles), names);
+        }
 
         var solution = Package.GetGlobalService(typeof(SVsSolution)) as IVsSolution;
-        if (solution is null) return Array.Empty<string>();
+        if (solution is null) return (ExistingFiles(nativeFiles), Array.Empty<string>());
 
-        foreach (var format in SolutionItemFormats)
+        foreach (var format in ProjectFormats.Concat(SolutionItemFormats))
         {
             if (!data.GetDataPresent(format, false)) continue;
+            var projectFormat = ProjectFormats.Contains(format);
             var payload = data.GetData(format, false);
             var references = payload switch
             {
@@ -61,20 +91,96 @@ internal static class CodexFileDrop
             };
             if (references.Count == 0) continue;
 
-            var paths = new List<string>();
             foreach (var reference in references)
             {
-                if (ErrorHandler.Succeeded(solution.GetItemOfProjref(reference, out var hierarchy,
-                        out var itemId, out _, new VSUPDATEPROJREFREASON[1]))
-                    && hierarchy is IVsProject project
-                    && ErrorHandler.Succeeded(project.GetMkDocument(itemId, out var path)))
-                    paths.Add(path);
+                if (projectFormat && ErrorHandler.Succeeded(solution.GetProjectOfProjref(reference,
+                        out var projectHierarchy, out _, new VSUPDATEPROJREFREASON[1])))
+                {
+                    AddHierarchyItem(projectHierarchy, VSConstants.VSITEMID_ROOT, solution, files, names);
+                }
+                else if (ErrorHandler.Succeeded(solution.GetItemOfProjref(reference, out var hierarchy,
+                    out var itemId, out _, new VSUPDATEPROJREFREASON[1])))
+                {
+                    AddHierarchyItem(hierarchy, itemId, solution, files, names);
+                }
             }
-            return ExistingFiles(paths);
+            if (files.Count > 0 || names.Count > 0) break;
         }
 
-        // Some project systems expose the selection but do not marshal their project references to WPF.
-        return ExistingFiles(new SolutionContextService().GetSelectedItemPathsForPrompt(string.Empty));
+        // Some project systems expose selection but omit usable project references.
+        if (files.Count == 0 && names.Count == 0)
+        {
+            TryAddSelectedRoot(solution, names);
+            var dte = Package.GetGlobalService(typeof(DTE)) as DTE;
+            if (names.Count == 0 && dte?.SelectedItems is not null)
+            {
+                foreach (SelectedItem selected in dte.SelectedItems)
+                {
+                    if (selected.ProjectItem is null && selected.Project is { } project)
+                        names.Add(project.Name);
+                    else if (selected.ProjectItem is { } item && item.FileCount > 0)
+                        files.Add(item.FileNames[1]);
+                }
+            }
+        }
+        if (names.Count == 0 && nativeFiles.Length > 0)
+            return (ExistingFiles(nativeFiles), Array.Empty<string>());
+        return (ExistingFiles(files), names.Where(name => !string.IsNullOrWhiteSpace(name))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray());
+    }
+
+    private static void AddHierarchyItem(IVsHierarchy hierarchy, uint itemId,
+        IVsSolution solution, ICollection<string> files, ICollection<string> names)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        if (itemId == VSConstants.VSITEMID_ROOT)
+        {
+            if (hierarchy is IVsSolution)
+                AddSolutionName(solution, names);
+            else if (hierarchy is not null
+                && ErrorHandler.Succeeded(hierarchy.GetProperty(itemId, (int)__VSHPROPID.VSHPROPID_Name, out var value))
+                && value is string name)
+                names.Add(name);
+            return;
+        }
+        if (hierarchy is IVsProject project && ErrorHandler.Succeeded(project.GetMkDocument(itemId, out var path)))
+            files.Add(path);
+    }
+
+    private static void TryAddSelectedRoot(IVsSolution solution, ICollection<string> names)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        if (Package.GetGlobalService(typeof(SVsUIShell)) is not IVsUIShell shell) return;
+        var tool = VSConstants.StandardToolWindows.SolutionExplorer;
+        if (ErrorHandler.Succeeded(shell.FindToolWindow(0, ref tool, out var frame))
+            && frame is not null
+            && ErrorHandler.Succeeded(frame.GetProperty((int)__VSFPROPID.VSFPROPID_DocView, out var view))
+            && view is IVsUIHierarchyWindow explorer)
+        {
+            var result = explorer.GetCurrentSelection(out var pointer, out var itemId, out _);
+            try
+            {
+                if (ErrorHandler.Failed(result) || itemId != VSConstants.VSITEMID_ROOT) return;
+                var hierarchy = pointer == IntPtr.Zero ? null : Marshal.GetObjectForIUnknown(pointer) as IVsHierarchy;
+                if (hierarchy is null || hierarchy is IVsSolution)
+                    AddSolutionName(solution, names);
+                else if (ErrorHandler.Succeeded(hierarchy.GetProperty(itemId, (int)__VSHPROPID.VSHPROPID_Name, out var value))
+                         && value is string name)
+                    names.Add(name);
+            }
+            finally
+            {
+                if (pointer != IntPtr.Zero) Marshal.Release(pointer);
+            }
+        }
+    }
+
+    private static void AddSolutionName(IVsSolution solution, ICollection<string> names)
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        if (ErrorHandler.Succeeded(solution.GetSolutionInfo(out _, out var file, out _))
+            && !string.IsNullOrWhiteSpace(file))
+            names.Add(Path.GetFileNameWithoutExtension(file));
     }
 
     internal static IReadOnlyList<string> ReadProjectReferences(byte[] bytes)

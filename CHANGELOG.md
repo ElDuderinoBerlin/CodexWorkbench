@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.44 - 2026-12-20
+
+- Accept Solution Explorer project-root drop formats and insert the corresponding project or solution names into the chat draft.
+
 ## 1.3.43 - 2026-12-20
 
 - Add a localized Clear button to the composer footer to discard the current draft text and all attachments in one action.

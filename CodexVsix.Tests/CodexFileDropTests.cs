@@ -21,6 +21,12 @@ public sealed class CodexFileDropTests
         Assert.True(CodexFileDrop.IsSupportedImage(@"C:\src\image.PNG"));
         Assert.False(CodexFileDrop.IsSupportedImage(@"C:\src\one.cs"));
         Assert.True(CodexFileDrop.CanHandleNativeDrop(project));
+        foreach (var format in new[] { "CF_VSREFPROJECTS", "CF_VSSTGPROJECTS" })
+        {
+            var root = new DataObject(format, new MemoryStream());
+            Assert.True(CodexFileDrop.IsSolutionExplorerDrop(root));
+            Assert.True(CodexFileDrop.CanHandleNativeDrop(root));
+        }
     }
 
     [Fact]

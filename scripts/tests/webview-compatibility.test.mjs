@@ -12,6 +12,24 @@ const assets = new URL('../../CodexVsix/UI/CodexWebview/webview/assets/', import
 const source = name => fs.readFileSync(new URL(name, assets), 'utf8');
 const composer = source('composer-B3BCMq_W.js');
 
+test('dropped project and solution names insert plain text without clearing existing draft content', () => {
+  const start = composer.indexOf('jt(`add-context-names`');
+  const end = composer.indexOf('jt(`add-context-file`', start);
+  assert.ok(start >= 0 && end > start);
+  let handler, text = 'Review', focused = false;
+  const context = vm.createContext({
+    jt: (name, callback) => { assert.equal(name, 'add-context-names'); handler = callback; },
+    X: { getText: () => text, insertTextAtSelection: value => { text += value; } },
+    Do: () => { focused = true; },
+  });
+  vm.runInContext(composer.slice(start, end), context);
+  handler({ names: ['LxCockpit', 'Shared Library', null, ''] });
+  assert.equal(text, 'Review LxCockpit, Shared Library ');
+  assert.equal(focused, true);
+  handler({ names: ['Solution'] });
+  assert.equal(text, 'Review LxCockpit, Shared Library Solution ');
+});
+
 test('clear draft footer button resets editor text and every attachment using the composer discard path', () => {
   const helperStart = composer.indexOf('function CodexWorkbenchClearDraftButton(');
   const helperEnd = composer.indexOf('function Om(', helperStart);

@@ -604,7 +604,18 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
     {
         ThreadHelper.ThrowIfNotOnUIThread();
         if (!CanAcceptNativeDrop(data)) return false;
-        try { return AttachDroppedPaths(CodexFileDrop.GetNativePaths(data)); }
+        try
+        {
+            var content = CodexFileDrop.GetNativeContent(data);
+            var attached = AttachDroppedPaths(content.Files);
+            if (content.Names.Count == 0) return attached;
+            PostMessage(new JObject
+            {
+                ["type"] = "add-context-names",
+                ["names"] = new JArray(content.Names)
+            });
+            return true;
+        }
         catch (Exception ex)
         {
             ActivityLog.TryLogError("CodexVsix", "[native file drop] " + ex);
