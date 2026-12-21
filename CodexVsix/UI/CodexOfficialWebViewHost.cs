@@ -547,9 +547,9 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
     {
         if (!CanAcceptNativeDrop(e.Data)) return;
 
-        e.Effects = e.AllowedEffects & DragDropEffects.Copy;
+        e.Effects = CodexFileDrop.GetPreviewEffect(e.AllowedEffects, CodexFileDrop.IsProjectRootDrop(e.Data));
         e.Handled = true;
-        SetDropHint(e.Effects == DragDropEffects.Copy);
+        SetDropHint(e.Effects != DragDropEffects.None);
     }
 
     private void SetDropHint(bool visible)
@@ -559,11 +559,11 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
         // WPF adorners would be behind a windowed WebView.
         var text = _viewModel.Localization.Culture.TwoLetterISOLanguageName switch
         {
-            "de" => "Dateien hier ablegen",
-            "fr" => "Déposer les fichiers ici",
-            "es" => "Soltar archivos aquí",
-            "pt" => "Soltar arquivos aqui",
-            _ => "Drop files to attach"
+            "de" => "Dateien oder Projekte hier ablegen",
+            "fr" => "Déposer les fichiers ou projets ici",
+            "es" => "Soltar archivos o proyectos aquí",
+            "pt" => "Soltar arquivos ou projetos aqui",
+            _ => "Drop files or project names here"
         };
         PostMessage(new JObject
         {
@@ -585,8 +585,9 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
 
         e.Handled = true;
         e.Effects = DragDropEffects.None;
-        if ((e.AllowedEffects & DragDropEffects.Copy) == 0) return;
-        if (HandleNativeDrop(e.Data))
+        var preview = CodexFileDrop.GetPreviewEffect(e.AllowedEffects, CodexFileDrop.IsProjectRootDrop(e.Data));
+        if (preview == DragDropEffects.None) return;
+        if (HandleNativeDrop(e.Data) && preview == DragDropEffects.Copy)
             e.Effects = DragDropEffects.Copy;
     }
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.46 - 2026-12-21
+
+- Accept Solution Explorer project-root drags that offer only Move or Link, insert the project name into the draft, and report no completed move or link to Visual Studio.
+
 ## 1.3.45 - 2026-12-21
 
 - Fix assistant image previews on Windows by resolving URL-style drive paths, file URIs and filesystem media URLs before reading the image bytes.

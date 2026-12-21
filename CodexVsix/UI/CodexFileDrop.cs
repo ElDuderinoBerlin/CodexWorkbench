@@ -33,6 +33,20 @@ internal static class CodexFileDrop
     internal static bool IsSolutionExplorerDrop(IDataObject data) =>
         ProjectFormats.Concat(SolutionItemFormats).Any(format => data.GetDataPresent(format, false));
 
+    internal static bool IsProjectRootDrop(IDataObject data) =>
+        ProjectFormats.Any(format => data.GetDataPresent(format, false));
+
+    internal static DragDropEffects GetPreviewEffect(DragDropEffects allowed, bool projectRoot)
+    {
+        if ((allowed & DragDropEffects.Copy) != 0) return DragDropEffects.Copy;
+        if (!projectRoot) return DragDropEffects.None;
+        // Solution Explorer can offer only Link and Move for project roots.
+        // Negotiate an available hover effect so OLE calls Drop. The final
+        // effect must be None in that case, since the chat only inserts text.
+        if ((allowed & DragDropEffects.Link) != 0) return DragDropEffects.Link;
+        return allowed & DragDropEffects.Move;
+    }
+
     internal static bool IsSupportedImage(string path) => Path.GetExtension(path).ToLowerInvariant() is
         ".png" or ".jpg" or ".jpeg" or ".gif" or ".webp" or ".bmp";
 
@@ -51,7 +65,9 @@ internal static class CodexFileDrop
         ThreadHelper.ThrowIfNotOnUIThread();
         var files = new List<string>();
         var names = new List<string>();
-        var nativeFiles = data.GetData(DataFormats.FileDrop, false) as string[] ?? Array.Empty<string>();
+        var nativeFiles = data.GetDataPresent(DataFormats.FileDrop, false)
+            ? data.GetData(DataFormats.FileDrop, false) as string[] ?? Array.Empty<string>()
+            : Array.Empty<string>();
         if (!IsSolutionExplorerDrop(data))
         {
             // Some Explorer implementations expose the solution node as a file drop.

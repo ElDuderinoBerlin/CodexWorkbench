@@ -33,6 +33,7 @@ internal sealed class CodexNativeDropTarget : ICodexOleDropTarget, IDisposable
     private IntPtr _window;
     private readonly IntPtr _registration;
     private bool _acceptsData;
+    private bool _projectRoot;
 
     public CodexNativeDropTarget(IntPtr window, Func<IDataObject, bool> canDrop,
         Func<IDataObject, bool> drop, Action<bool> showHint)
@@ -51,7 +52,14 @@ internal sealed class CodexNativeDropTarget : ICodexOleDropTarget, IDisposable
 
     int ICodexOleDropTarget.DragEnter(ComDataObject data, uint keys, long point, ref uint effect)
     {
-        try { _acceptsData = _window != IntPtr.Zero && _canDrop(Wrap(data)); }
+        _acceptsData = false;
+        _projectRoot = false;
+        try
+        {
+            var wrapped = Wrap(data);
+            _acceptsData = _window != IntPtr.Zero && _canDrop(wrapped);
+            _projectRoot = _acceptsData && CodexFileDrop.IsProjectRootDrop(wrapped);
+        }
         catch (Exception) { _acceptsData = false; }
         return UpdateEffect(ref effect);
     }
@@ -61,20 +69,28 @@ internal sealed class CodexNativeDropTarget : ICodexOleDropTarget, IDisposable
     int ICodexOleDropTarget.DragLeave()
     {
         _acceptsData = false;
+        _projectRoot = false;
         _showHint(false);
         return 0;
     }
 
     int ICodexOleDropTarget.Drop(ComDataObject data, uint keys, long point, ref uint effect)
     {
-        var copyAllowed = (effect & (uint)DragDropEffects.Copy) != 0;
+        var allowed = (DragDropEffects)effect;
         effect = 0;
         _acceptsData = false;
+        _projectRoot = false;
         _showHint(false);
         try
         {
-            if (_window != IntPtr.Zero && copyAllowed && _drop(Wrap(data)))
-                effect = (uint)DragDropEffects.Copy;
+            var wrapped = Wrap(data);
+            var preview = CodexFileDrop.GetPreviewEffect(allowed, CodexFileDrop.IsProjectRootDrop(wrapped));
+            if (_window != IntPtr.Zero && preview != DragDropEffects.None && _drop(wrapped))
+            {
+                // Never report a completed move or link. Visual Studio
+                // interprets both as permission to remove the source item.
+                effect = preview == DragDropEffects.Copy ? (uint)DragDropEffects.Copy : 0;
+            }
         }
         catch (Exception) { }
         return 0;
@@ -82,7 +98,9 @@ internal sealed class CodexNativeDropTarget : ICodexOleDropTarget, IDisposable
 
     private int UpdateEffect(ref uint effect)
     {
-        effect = _acceptsData && _window != IntPtr.Zero ? effect & (uint)DragDropEffects.Copy : 0;
+        effect = _acceptsData && _window != IntPtr.Zero
+            ? (uint)CodexFileDrop.GetPreviewEffect((DragDropEffects)effect, _projectRoot)
+            : 0;
         _showHint(effect != 0);
         return 0;
     }
@@ -96,6 +114,7 @@ internal sealed class CodexNativeDropTarget : ICodexOleDropTarget, IDisposable
         var isRegistered = IsRegistered;
         _window = IntPtr.Zero;
         _acceptsData = false;
+        _projectRoot = false;
         if (isRegistered) RevokeDragDrop(window);
     }
 
