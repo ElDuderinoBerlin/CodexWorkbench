@@ -3,7 +3,7 @@
 Use your local Codex CLI in Visual Studio 2022 and 2026. Codex Workbench brings docked chat, solution context, agents, approvals, and file attachments into the IDE.
 
 - Start an agent from **View → New Codex Agent** and choose the model and reasoning effort in the chat.
-- Review changes in a native inline diff. Deleted lines appear in red and added lines in green. Keep, undo, or redo changes for a file or an individual change block.
+- Review changes in a native inline diff. Deleted lines appear in red and added lines in green. Keep, undo, or redo changes for a file or an individual change block, or use Keep All to finish reviewing all remaining files.
 - Review shell changes in a Git worktree, including after stopping a turn.
 - Attach images or preview a text file and add the whole file or a selection to the chat draft.
 

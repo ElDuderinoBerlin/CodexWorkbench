@@ -26,6 +26,8 @@ This VSIX connects the locally installed Codex CLI to Visual Studio 2022 and 202
 
 ## Changes
 
+- **Keep All in native reviews (since 1.3.48).** Keep the current file and move on to the next remaining file, or choose **Keep All** to finish the entire comparison while preserving the current workspace contents, including previously undone changes.
+
 - **Folder references (since 1.3.47).** Drag physical or virtual folders from Solution Explorer, or directories from Windows Explorer, into the chat to insert their names as text. For example, dragging the `Views` folder inserts `Views` into the current draft. Folder contents are left in place.
 
 - **Project and solution references (since 1.3.46).** Drag project or solution roots into the composer to insert their names. Visual Studio project references that offer only Move or Link are accepted safely, and the original project structure is preserved.
@@ -53,7 +55,7 @@ This VSIX connects the locally installed Codex CLI to Visual Studio 2022 and 202
 - **Clickable file references.** Open file links from chat directly in the Visual Studio editor, including conversation-relative paths and line/column positions.
 - **Context usage.** Hover over or focus the context indicator next to the model selector to see live context window statistics.
 - **Optional multilingual tooltips.** Explanations for composer features, reasoning effort, follow-up actions, and classic interface controls can be enabled or disabled in Settings. Available in English, German, French, Spanish, and Portuguese.
-- **Native inline diff.** Deleted lines appear in red and added lines in green. For shell changes in a Git worktree, the host compares file contents before and after the Codex turn, including when the app server confirms that **Stop** interrupted it. **Keep** preserves the current contents. **Undo** reverses the displayed patch for the selected file. **Redo** reapplies it in the same view. Existing local edits are included in the baseline.
+- **Native inline diff.** Deleted lines appear in red and added lines in green. For shell changes in a Git worktree, the host compares file contents before and after the Codex turn, including when the app server confirms that **Stop** interrupted it. **Keep** preserves the current contents and advances to the next file. **Keep All** finishes the review. **Undo** reverses the displayed patch for the selected file. **Redo** reapplies it in the same view. Existing local edits are included in the baseline.
 - **Review individual blocks.** When a file has several separate changes, choose a block by line number and use **Keep**, **Undo**, or **Redo** for that block. Undo and Redo verify the block at its expected location before applying it.
 - **Attach text with a preview.** Choose **View → Attach Text File to Codex** for TXT, LOG, Markdown, JSON, or CSV. Review up to the first 128 Ki characters and add the whole file or a selection of up to 16 Ki characters to the current chat draft. The content is sent when you submit the draft.
 - **Separate .NET 11 process.** The bundled worker starts and supervises the local Codex App Server, relays JSON-RPC messages and errors over local standard streams, and stops the process tree when the host closes the input stream. A separate invocation of the same worker creates Git snapshots using a temporary index and object store. Another isolated invocation supervises AI follow-up suggestion requests.

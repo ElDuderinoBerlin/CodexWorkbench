@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.48 - 2026-12-21
+
+- Add Keep All to the native inline diff review. Keep accepts the selected file and advances to the next remaining file, while Keep All closes the comparison and preserves the current workspace contents.
+
 ## 1.3.47 - 2026-12-21
 
 - Insert folder names from Solution Explorer and Windows Explorer into the chat draft, including virtual folders. Keep individual file drops as attachments and never complete a source move or link.
