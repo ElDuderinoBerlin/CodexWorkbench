@@ -22,16 +22,27 @@ This VSIX connects the locally installed Codex CLI to Visual Studio 2022 and 202
 
 ## Changes
 
-- **Assistant image previews (since 1.3.45).** Display local screenshots and generated image responses using the Windows file paths and file URLs received from the Codex runtime.
+- **Folder references (since 1.3.47).** Drag physical or virtual folders from Solution Explorer, or directories from Windows Explorer, into the chat to insert their names as text. For example, dragging the `Views` folder inserts `Views` into the current draft. Folder contents are left in place.
 
-- **Clear draft (since 1.3.43).** Use the Clear button beside the attachment button to remove the entire current chat draft, including images and file references.
+- **Project and solution references (since 1.3.46).** Drag project or solution roots into the composer to insert their names. Visual Studio project references that offer only Move or Link are accepted safely, and the original project structure is preserved.
 
-- **Sharper chat text (since 1.3.40).** The native windowed WebView2 renders text directly with subpixel antialiasing at high DPI. The chat adopts the Visual Studio environment font family and size with normal font weight, matching the IDE typography more closely. Native file drag and drop remains supported. Since 1.3.42, the selected chat zoom is restored when Visual Studio or a new chat window opens.
+- **Native file and image drag and drop (since 1.3.34, improved in 1.3.42).** Drag multiple files or images from Windows Explorer or Solution Explorer. File attachments and image previews can be removed individually before sending. Drop targets follow the native WebView2 and its Chromium child windows, and no Shift key is required.
+
+- **Assistant image previews (since 1.3.45).** Display local screenshots and generated images directly in the conversation. Windows drive paths, file URLs, Unicode filenames and escaped paths are supported. Images from earlier responses remain viewable while their source files are available.
+
+- **Clear draft (since 1.3.43).** Use the localized **Clear** button beside the attachment button to remove the current draft text, images, files and other attached context in one action. Submitted messages and queued follow-ups are preserved.
+
+- **Persistent chat zoom (since 1.3.42).** The selected zoom level is saved per Windows user and restored after restarting Visual Studio or opening another chat window.
+
+- **Sharper chat text (since 1.3.40).** The native windowed WebView2 renders text directly with subpixel antialiasing at high DPI. The chat uses the Visual Studio environment font family and size with normal font weight, matching the IDE typography more closely.
+
+- **Responsive chat viewport (improved in 1.3.39).** The conversation scrolls vertically without an unnecessary horizontal scrollbar. Individual code blocks retain their own horizontal scrolling.
+
+- **Word selection in the composer (since 1.3.37).** Double-click selects a word and triple-click selects a paragraph.
 
 - **Improved theme handling (since 1.3.33).** Adapts the chat palette to built-in Light and Dark themes and third-party Visual Studio themes. Codex Workbench uses the active IDE color resources for chat surfaces, text, buttons, inputs, menus, tooltips, and selection, with automatic updates when the theme changes and contrast correction for low-contrast text.
 
 - **Automatic follow-up queue.** In Queue mode (the default), pending messages are submitted sequentially after the current turn finishes, even when it finishes without an assistant text response. Steer remains available for immediate input during a running turn.
-- **Responsive chat viewport.** Prevent horizontal overflow of the chat window while preserving scrolling within individual content areas.
 
 - **Contextual follow-up suggestions.** Automatically display a proposed next step as semi-transparent grey text after a completed response. Accept with **Tab** and edit it before sending. The selected Codex model can generate a context-aware suggestion.
 
@@ -40,7 +51,6 @@ This VSIX connects the locally installed Codex CLI to Visual Studio 2022 and 202
 - **Optional multilingual tooltips.** Explanations for composer features, reasoning effort, follow-up actions, and classic interface controls can be enabled or disabled in Settings. Available in English, German, French, Spanish, and Portuguese.
 - **Native inline diff.** Deleted lines appear in red and added lines in green. For shell changes in a Git worktree, the host compares file contents before and after the Codex turn, including when the app server confirms that **Stop** interrupted it. **Keep** preserves the current contents. **Undo** reverses the displayed patch for the selected file. **Redo** reapplies it in the same view. Existing local edits are included in the baseline.
 - **Review individual blocks.** When a file has several separate changes, choose a block by line number and use **Keep**, **Undo**, or **Redo** for that block. Undo and Redo verify the block at its expected location before applying it.
-- **Drag and drop files (since 1.3.34).** Drop one or several files from Windows Explorer or Visual Studio Solution Explorer into the chat. File paths are resolved by the IDE or the WebView2 host. Remove individual attachments from the composer before sending. No Shift key is required. Since 1.3.46, dragging a project or solution root into the composer inserts its name as text, including project references that Visual Studio offers with Move or Link effects. The source project stays in place. Since 1.3.47, dropping a folder inserts its name without enumerating its contents.
 - **Attach text with a preview.** Choose **View → Attach Text File to Codex** for TXT, LOG, Markdown, JSON, or CSV. Review up to the first 128 Ki characters and add the whole file or a selection of up to 16 Ki characters to the current chat draft. The content is sent when you submit the draft.
 - **Separate .NET 11 process.** The bundled worker starts and supervises the local Codex App Server, relays JSON-RPC messages and errors over local standard streams, and stops the process tree when the host closes the input stream. A separate invocation of the same worker creates Git snapshots using a temporary index and object store. Another isolated invocation supervises AI follow-up suggestion requests.
 - **Runtime diagnostics.** Open **View → Codex Runtime Diagnostics** to see the VSIX and worker versions, the active worker PID, the CLI path, and the most recent startup failure.
@@ -73,7 +83,7 @@ The chat uses a windowed WebView2 and the Visual Studio environment font. The wi
 1. Use Visual Studio 2022 or 2026 for x64 with the Core Editor. The classic extension host requires .NET Framework 4.7.2 or newer.
 2. Install the Codex CLI locally and run `codex --version` to confirm it is available. Sign in with `codex login` or configure your provider locally. Shell diffs require `git`.
 3. Download and install the `.vsix` from [GitHub Releases](https://github.com/ElDuderinoBerlin/CodexWorkbench/releases). The [publishing guide](VEROEFFENTLICHUNG.md) explains how to launch the VSIX Installer directly if opening the package brings up a console window.
-4. Open **View → Codex Workbench** in Visual Studio. Add files as context from Solution Explorer, insert file references with `@` search, or attach images using the file picker or clipboard.
+4. Open **View → Codex Workbench** in Visual Studio. Drag project, solution and folder names into the composer to refer to them in your prompt. Drop individual files or images to attach them, use `@` to find files, or attach images using the file picker or clipboard.
 5. To start a new agent, choose **View → New Codex Agent**.
 
 ### Theme handling
