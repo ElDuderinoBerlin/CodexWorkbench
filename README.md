@@ -50,7 +50,7 @@ This VSIX connects the locally installed Codex CLI to Visual Studio 2022 and 202
 
 - **Automatic follow-up queue.** In Queue mode (the default), pending messages are submitted sequentially after the current turn finishes, even when it finishes without an assistant text response. Steer remains available for immediate input during a running turn.
 
-- **Contextual follow-up suggestions.** Automatically display a proposed next step as semi-transparent grey text after a completed response. Accept with **Tab** and edit it before sending. The selected Codex model can generate a context-aware suggestion.
+- **Contextual follow-up suggestions.** Automatically display a proposed next step as semi-transparent grey text after a completed response. Accept with **Tab** and edit it before sending. The selected Codex model can generate a context-aware suggestion. Since 1.3.49, suggestions follow the conversation language independently of the Visual Studio interface language, with a localized alternative if the generated suggestion is clearly in a different language.
 
 - **Clickable file references.** Open file links from chat directly in the Visual Studio editor, including conversation-relative paths and line/column positions.
 - **Context usage.** Hover over or focus the context indicator next to the model selector to see live context window statistics.

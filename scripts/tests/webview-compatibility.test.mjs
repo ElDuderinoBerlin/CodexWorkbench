@@ -667,6 +667,28 @@ test('follow-up suggestions and acceptance support every extension language with
   assert.match(css, /\.codex-workbench-followup-suggestion \.ProseMirror \.placeholder:after\s*\{[^}]*opacity: \.5/);
 });
 
+test('German conversation suggestions stay German with an English interface and technical terms', async () => {
+  const { buildFollowUpSuggestion, storeAiSuggestion, getCachedAiSuggestion } = await import(new URL('codex-workbench-follow-up-suggestions.js', assets));
+  const makeTurn = (user, assistant) => ({ status: 'completed', turnId: 'language-fixture', items: [
+    { type: 'userMessage', content: [{ type: 'text', text: user }] },
+    { type: 'agentMessage', phase: 'final_answer', text: assistant },
+    { type: 'fileChange', changes: [{ path: 'Docs/Fensterbeobachtung.md' }] }
+  ] });
+  const germanAnswer = 'Der Mandantenwechsel zwischen Musterfirma und Musterfirma Klon ist für beide Varianten bestanden und abgehakt. Die Phasen 1 bis 4 sind abgeschlossen.';
+  for (const user of ['Phase 5', 'Mail-View fertig implementieren, check next', 'bitte in Phasenplan aufnehmen', 'weiter']) {
+    const suggestion = buildFollowUpSuggestion([makeTurn(user, germanAnswer)], 'en-US');
+    assert.equal(suggestion.request.language, 'de');
+    assert.equal(suggestion.request.languageFromConversation, true);
+    assert.match(suggestion.text, /^Prüfe die Änderungen/);
+    assert.equal(storeAiSuggestion('language-fixture', 'Complete Phase 5 without prior Explorer activation, then perform Phase 6 acceptance testing.', suggestion.request), null);
+    assert.equal(getCachedAiSuggestion('language-fixture'), null);
+    assert.equal(storeAiSuggestion('language-fixture', 'Schließe Phase 5 ab und prüfe Phase 6.', suggestion.request), 'Schließe Phase 5 ab und prüfe Phase 6.');
+  }
+  const mixed = buildFollowUpSuggestion([makeTurn('Bitte weiterarbeiten', 'Next step: Complete Phase 5 and update the documentation.')], 'en-US');
+  assert.equal(mixed.request.language, 'de');
+  assert.doesNotMatch(mixed.text, /Complete Phase/);
+});
+
 
 test('generated suggestions are cached per conversation turn and remain optional', async () => {
   const { getCachedAiSuggestion, storeAiSuggestion } = await import(new URL('codex-workbench-follow-up-suggestions.js', assets));
@@ -740,7 +762,7 @@ test('the actual AI composer effect uses the uniquely imported RPC and tolerates
     workbenchModelProvider: 'openai',
     AbortController, Promise,
     getCachedAiSuggestion: key => cached.get(key),
-    storeAiSuggestion: (key, value) => cached.set(key, value),
+    storeAiSuggestion: (key, value) => { cached.set(key, value); return value; },
     setWorkbenchAiResult: result => responses.push(result),
     requestWorkbenchSuggestion: (method, options) => {
       assert.equal(method, 'generate-follow-up-suggestion');

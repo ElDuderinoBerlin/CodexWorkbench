@@ -30,6 +30,21 @@ public sealed class CodexAiFollowUpSuggestionTests
     }
 
     [Fact]
+    public void PromptUsesUiLanguageOnlyWhenConversationLanguageIsUnclear()
+    {
+        var prompt = CodexAiFollowUpSuggestion.BuildPrompt(new JObject
+        {
+            ["language"] = "en",
+            ["languageFromConversation"] = false,
+            ["userText"] = "Phase 5",
+            ["assistantText"] = "Die Prüfung ist abgeschlossen."
+        });
+
+        Assert.Contains("Match the natural language of the user's message", prompt);
+        Assert.Contains("Use English if neither establishes a language", prompt);
+    }
+
+    [Fact]
     public void ArgumentsUseTheSelectedModelInAnEphemeralReadOnlyInvocation()
     {
         var arguments = CodexAppServerCommandLine.SplitArguments(

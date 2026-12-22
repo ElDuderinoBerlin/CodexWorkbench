@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.49 - 2026-12-23
+
+- Improve follow-up suggestion language detection for multilingual conversations, short prompts and technical terms. Generate suggestions in the conversation language and fall back to a localized suggestion if the AI returns a clearly different language.
+
 ## 1.3.48 - 2026-12-21
 
 - Add Keep All to the native inline diff review. Keep accepts the selected file and advances to the next remaining file, while Keep All closes the comparison and preserves the current workspace contents.

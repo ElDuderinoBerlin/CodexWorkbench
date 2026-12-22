@@ -38,11 +38,11 @@ const languages = {
 };
 
 const languagePatterns = {
-    de: /\b(?:und|die|der|das|bitte|kannst|prüfe|fertig|weiter|abgeschlossen|änderungen)\b/giu,
-    fr: /\b(?:les|des|une|avec|pour|dans|étape|vérifie|modifications|terminé)\b/giu,
-    es: /\b(?:los|las|una|para|con|siguiente|cambios|prueba|verifica|completado)\b/giu,
-    pt: /\b(?:uma|com|para|não|próxim[oa]|alterações|verifique|concluído|arquivos|teste)\b/giu,
-    en: /\b(?:the|and|please|with|for|check|next|changes|completed|verify)\b/giu
+    de: /^(?:und|die|der|das|den|dem|ein|eine|ich|du|wir|ist|sind|war|wurde|wurden|werden|noch|offen|jetzt|bitte|danke|kannst|kann|soll|mach|mache|prüfe|prüfen|fertig|weiter|weiterarbeiten|abgeschlossen|änderungen|mit|ohne|für|nach|vor|auf|umsetzen|aufnehmen|implementieren|implementiert|bestanden|abgehakt|nächsten|schritt|aktualisiere|ja|nein)$/iu,
+    fr: /^(?:les|des|une|avec|pour|dans|étape|vérifie|modifications|terminé|est|sont|encore|merci|fais|suivant|résultat|oui|non)$/iu,
+    es: /^(?:los|las|una|para|con|siguiente|cambios|prueba|verifica|completado|está|están|gracias|haz|pendiente|resultado|ahora|sí)$/iu,
+    pt: /^(?:uma|com|para|não|próxim[oa]|alterações|verifique|concluído|arquivos|teste|obrigado|obrigada|faça|pendente|agora|sim)$/iu,
+    en: /^(?:the|and|please|with|for|check|next|changes|completed|verify|complete|finish|then|perform|update|remaining|without|should|could|would|is|are|was|were|you|your|we|this|that|thanks|yes|no)$/iu
 };
 
 function languageFromLocale(locale) {
@@ -50,11 +50,13 @@ function languageFromLocale(locale) {
     return languages[language] ? language : 'en';
 }
 
-function detectLanguage(text) {
+function detectLanguage(text, minimumMatches = 1) {
+    const prose = text.replace(/```[\s\S]*?```|`[^`]*`|https?:\/\/\S+|\b[\w.-]+\.[a-z0-9]{1,8}\b/giu, ' ');
+    const words = [...new Set((prose.toLowerCase().match(/\p{L}+/gu) || []))];
     const scores = Object.entries(languagePatterns)
-        .map(([language, pattern]) => [language, (text.match(pattern) || []).length])
+        .map(([language, pattern]) => [language, words.filter(word => pattern.test(word)).length])
         .sort((left, right) => right[1] - left[1]);
-    return scores[0][1] > 0 && scores[0][1] > scores[1][1]
+    return scores[0][1] >= minimumMatches && scores[0][1] > scores[1][1]
         ? scores[0][0]
         : null;
 }
@@ -91,8 +93,9 @@ function changedFiles(turn) {
 }
 
 function getUserText(turn) {
-    const message = turn.items.find(item => item?.type === 'userMessage');
-    const content = message?.content ?? turn.params?.input;
+    const message = [...(turn?.items ?? [])].reverse().find(item => item?.type === 'userMessage');
+    const content = message?.content ?? turn?.params?.input;
+    if (typeof content === 'string') return content;
     return Array.isArray(content)
         ? content.filter(item => item?.type === 'text').map(item => item.text || '').join(' ')
         : '';
@@ -114,7 +117,12 @@ export function buildFollowUpSuggestion(turns, locale) {
     const userText = getUserText(turn);
     const assistantText = assistant.text.slice(-12000);
     const uiLanguage = languageFromLocale(locale);
-    const language = detectLanguage(userText.slice(0, 4000)) ?? detectLanguage(assistantText) ?? uiLanguage;
+    const recentUserText = userText.slice(0, 4000);
+    const shortUserLanguage = /^\p{L}+[.!?]?$/u.test(recentUserText.trim()) ? detectLanguage(recentUserText) : null;
+    const conversationLanguage = detectLanguage(recentUserText, 2) ?? shortUserLanguage ?? detectLanguage(assistantText, 2) ??
+        detectLanguage(recentUserText) ?? detectLanguage(assistantText) ??
+        turns.slice(0, index).reverse().map(previous => detectLanguage(getUserText(previous).slice(0, 4000), 2)).find(Boolean);
+    const language = conversationLanguage ?? uiLanguage;
     const words = languages[language];
     const labels = languages[uiLanguage];
     const files = changedFiles(turn);
@@ -123,8 +131,9 @@ export function buildFollowUpSuggestion(turns, locale) {
         (assistantText.match(reviewPattern)?.[0] || userText.match(reviewPattern)?.[0]);
 
     const step = nextStep(assistantText);
+    const stepLanguage = step ? detectLanguage(step, 2) ?? detectLanguage(assistantText, 2) : null;
     let text;
-    if (step) text = words.next(step);
+    if (step && (!stepLanguage || stepLanguage === language)) text = words.next(step);
     else if (reviewFile) text = words.review(reviewFile);
     else if (files.length > 0) text = words.verify(files[0]);
     else text = words.fallback;
@@ -136,6 +145,7 @@ export function buildFollowUpSuggestion(turns, locale) {
         request: {
             turnId: turn.turnId ?? assistant.id ?? null,
             language,
+            languageFromConversation: Boolean(conversationLanguage),
             userText: userText.slice(0, 2400),
             assistantText: assistantText.slice(-6400),
             files: files.slice(0, 8)
@@ -169,7 +179,13 @@ export function getCachedAiSuggestion(key) {
     return generatedSuggestions.get(key);
 }
 
-export function storeAiSuggestion(key, value) {
-    generatedSuggestions.set(key, typeof value === 'string' && value.trim() ? value.trim() : null);
+export function storeAiSuggestion(key, value, request) {
+    let text = typeof value === 'string' && value.trim() ? value.trim() : null;
+    if (text && request?.languageFromConversation) {
+        const detected = detectLanguage(text, 2);
+        if (detected && detected !== request.language) text = null;
+    }
+    generatedSuggestions.set(key, text);
     if (generatedSuggestions.size > 48) generatedSuggestions.delete(generatedSuggestions.keys().next().value);
+    return text;
 }
