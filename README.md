@@ -12,7 +12,7 @@ This VSIX connects the locally installed Codex CLI to Visual Studio 2022 and 202
 
 **Fork improvements:** [Martin Martinsson (ElDuderinoBerlin)](https://github.com/ElDuderinoBerlin)
 
-**Copyright © 2026 Rodrigo Jager** · [MIT License](LICENSE)
+**Copyright © 2026 Rodrigo Jager and Martin Martinsson** · [MIT License](LICENSE)
 
 ## Screenshots
 
