@@ -24,7 +24,7 @@ This VSIX connects the locally installed Codex CLI to Visual Studio 2022 and 202
 | --- | --- |
 | <img src="images/codex.menu.png" width="360" alt="Visual Studio View menu with Codex Workbench, New Codex Agent, and other Codex commands"> | <img src="images/codex.models.png" width="240" alt="Codex model picker with reasoning effort and speed options"> |
 
-## Changes
+## Fork improvements
 
 - **Keep All in native reviews (since 1.3.48).** Keep the current file and move on to the next remaining file, or choose **Keep All** to finish the entire comparison while preserving the current workspace contents, including previously undone changes.
 
