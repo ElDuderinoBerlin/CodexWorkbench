@@ -38,7 +38,7 @@ const languages = {
 };
 
 const languagePatterns = {
-    de: /^(?:und|die|der|das|den|dem|ein|eine|ich|du|wir|ist|sind|war|wurde|wurden|werden|noch|offen|jetzt|bitte|danke|kannst|kann|soll|mach|mache|prüfe|prüfen|fertig|weiter|weiterarbeiten|abgeschlossen|änderungen|mit|ohne|für|nach|vor|auf|umsetzen|aufnehmen|implementieren|implementiert|bestanden|abgehakt|nächsten|schritt|aktualisiere|ja|nein)$/iu,
+    de: /^(?:und|die|der|das|den|dem|ein|eine|ich|du|wir|ist|sind|war|wurde|wurden|werden|noch|offen|jetzt|bitte|danke|kannst|kann|soll|mach|mache|machen|ausser|außer|prüfe|prüfen|fertig|weiter|weiterarbeiten|abgeschlossen|änderungen|mit|ohne|für|nach|vor|auf|umsetzen|aufnehmen|implementieren|implementiert|bestanden|abgehakt|nächsten|schritt|aktualisiere|ja|nein)$/iu,
     fr: /^(?:les|des|une|avec|pour|dans|étape|vérifie|modifications|terminé|est|sont|encore|merci|fais|suivant|résultat|oui|non)$/iu,
     es: /^(?:los|las|una|para|con|siguiente|cambios|prueba|verifica|completado|está|están|gracias|haz|pendiente|resultado|ahora|sí)$/iu,
     pt: /^(?:uma|com|para|não|próxim[oa]|alterações|verifique|concluído|arquivos|teste|obrigado|obrigada|faça|pendente|agora|sim)$/iu,
@@ -101,6 +101,14 @@ function getUserText(turn) {
         : '';
 }
 
+function extractPromptRequest(text) {
+    // The WebView prepends English headings for attached files and other context.
+    // Use the same request marker as the app-server conversation store.
+    const marker = '## My request for Codex:';
+    const index = text.lastIndexOf(marker);
+    return (index < 0 ? text : text.slice(index + marker.length)).trim();
+}
+
 export function buildFollowUpSuggestion(turns, locale) {
     if (!Array.isArray(turns)) return null;
     // The conversation store can append an empty completed placeholder during hydration.
@@ -115,13 +123,14 @@ export function buildFollowUpSuggestion(turns, locale) {
     if (!assistant?.text.trim()) return null;
 
     const userText = getUserText(turn);
+    const userRequest = extractPromptRequest(userText);
     const assistantText = assistant.text.slice(-12000);
     const uiLanguage = languageFromLocale(locale);
-    const recentUserText = userText.slice(0, 4000);
+    const recentUserText = userRequest.slice(0, 4000);
     const shortUserLanguage = /^\p{L}+[.!?]?$/u.test(recentUserText.trim()) ? detectLanguage(recentUserText) : null;
     const conversationLanguage = detectLanguage(recentUserText, 2) ?? shortUserLanguage ?? detectLanguage(assistantText, 2) ??
         detectLanguage(recentUserText) ?? detectLanguage(assistantText) ??
-        turns.slice(0, index).reverse().map(previous => detectLanguage(getUserText(previous).slice(0, 4000), 2)).find(Boolean);
+        turns.slice(0, index).reverse().map(previous => detectLanguage(extractPromptRequest(getUserText(previous)).slice(0, 4000), 2)).find(Boolean);
     const language = conversationLanguage ?? uiLanguage;
     const words = languages[language];
     const labels = languages[uiLanguage];
@@ -146,7 +155,7 @@ export function buildFollowUpSuggestion(turns, locale) {
             turnId: turn.turnId ?? assistant.id ?? null,
             language,
             languageFromConversation: Boolean(conversationLanguage),
-            userText: userText.slice(0, 2400),
+            userText: userRequest.slice(0, 2400),
             assistantText: assistantText.slice(-6400),
             files: files.slice(0, 8)
         }

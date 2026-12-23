@@ -13,7 +13,9 @@ internal static class CodexAiFollowUpSuggestion
 
     internal static string? BuildPrompt(JObject values)
     {
-        var user = LimitText(values["userText"], 2400);
+        var userText = values["userText"];
+        var userRequest = CodexProcessService.ExtractPromptRequest(userText?.Type == JTokenType.String ? userText.Value<string>() : null);
+        var user = LimitText(new JValue(userRequest), 2400);
         var assistant = LimitText(values["assistantText"], 6400, keepEnd: true);
         if (string.IsNullOrWhiteSpace(assistant)) return null;
 

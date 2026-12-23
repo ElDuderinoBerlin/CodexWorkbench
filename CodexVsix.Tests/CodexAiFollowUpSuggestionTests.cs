@@ -45,6 +45,22 @@ public sealed class CodexAiFollowUpSuggestionTests
     }
 
     [Fact]
+    public void PromptExcludesGeneratedAttachmentContextBeforeTruncation()
+    {
+        var prompt = CodexAiFollowUpSuggestion.BuildPrompt(new JObject
+        {
+            ["language"] = "de",
+            ["userText"] = "# Files mentioned by the user:\n" + new string('x', 3500)
+                + "\n## My request for Codex:\nfertig machen ausser Zweit-Monitor-Test",
+            ["assistantText"] = "Die Prüfung ist abgeschlossen."
+        });
+
+        Assert.Contains("fertig machen ausser Zweit-Monitor-Test", prompt);
+        Assert.DoesNotContain("Files mentioned by the user", prompt);
+        Assert.DoesNotContain(new string('x', 10), prompt);
+    }
+
+    [Fact]
     public void ArgumentsUseTheSelectedModelInAnEphemeralReadOnlyInvocation()
     {
         var arguments = CodexAppServerCommandLine.SplitArguments(

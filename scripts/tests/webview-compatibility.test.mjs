@@ -689,6 +689,27 @@ test('German conversation suggestions stay German with an English interface and 
   assert.doesNotMatch(mixed.text, /Complete Phase/);
 });
 
+test('English attachment headings do not determine the language of a German prompt', async () => {
+  const { buildFollowUpSuggestion, storeAiSuggestion } = await import(new URL('codex-workbench-follow-up-suggestions.js', assets));
+  const userText = '\n# Files mentioned by the user:\n\n## Checkliste.md: D:\\Project\\Docs\\Checkliste.md\n\n## My request for Codex:\nfertig machen ausser Zweit-Monitor-Test\n';
+  const turn = { status: 'completed', turnId: 'attachment-language', items: [
+    { type: 'userMessage', content: [{ type: 'text', text: userText }] },
+    { type: 'agentMessage', phase: 'final_answer', text: 'Die Hintergrundprüfungen für beide Varianten sind bestanden. Für den Abschluss fehlen noch die sichtbaren Tests mit der Anwendung. Der Zweit-Monitor-Test bleibt wie gewünscht offen.' },
+    { type: 'fileChange', changes: [{ path: 'Docs/Checkliste.md' }] }
+  ] };
+  const result = buildFollowUpSuggestion([turn], 'en-US');
+  assert.equal(result.request.language, 'de');
+  assert.equal(result.request.userText, 'fertig machen ausser Zweit-Monitor-Test');
+  assert.match(result.text, /^Prüfe die Änderungen/);
+  assert.equal(storeAiSuggestion('attachment-language', 'Complete the remaining visible tests for both variants, document the results in Checkliste.md, and skip the second-monitor test.', result.request), null);
+  assert.equal(storeAiSuggestion('attachment-language', 'Führe die verbleibenden Tests durch und dokumentiere die Ergebnisse.', result.request), 'Führe die verbleibenden Tests durch und dokumentiere die Ergebnisse.');
+  const longContext = '# Files mentioned by the user:\n' + 'the next file and the remaining work\n'.repeat(250) + '\n## My request for Codex:\nBitte prüfe die Änderungen.';
+  turn.items[0].content[0].text = longContext;
+  const longResult = buildFollowUpSuggestion([turn], 'en-US');
+  assert.equal(longResult.request.language, 'de');
+  assert.equal(longResult.request.userText, 'Bitte prüfe die Änderungen.');
+});
+
 
 test('generated suggestions are cached per conversation turn and remain optional', async () => {
   const { getCachedAiSuggestion, storeAiSuggestion } = await import(new URL('codex-workbench-follow-up-suggestions.js', assets));
