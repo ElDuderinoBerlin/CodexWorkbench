@@ -26,6 +26,8 @@ This VSIX connects the locally installed Codex CLI to Visual Studio 2022 and 202
 
 ## Fork improvements
 
+- **Account usage hints (since 1.3.51).** Click the percentage beside **Clear** to see the usage and local reset times for each available Codex limit. A dismissible warning appears above the composer at 90% usage and returns when the limit is reached. The chat reads limits from the local Codex app server and listens for account updates.
+
 - **Keep All in native reviews (since 1.3.48).** Keep the current file and move on to the next remaining file, or choose **Keep All** to finish the entire comparison while preserving the current workspace contents, including previously undone changes.
 
 - **Folder references (since 1.3.47).** Drag physical or virtual folders from Solution Explorer, or directories from Windows Explorer, into the chat to insert their names as text. For example, dragging the `Views` folder inserts `Views` into the current draft. Folder contents are left in place.

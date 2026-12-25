@@ -12,6 +12,34 @@ const assets = new URL('../../CodexVsix/UI/CodexWebview/webview/assets/', import
 const source = name => fs.readFileSync(new URL(name, assets), 'utf8');
 const composer = source('composer-B3BCMq_W.js');
 
+test('account usage hints use live limit windows and respect dismissal until reset or exhaustion', async () => {
+  const { usageWindows, usageWarning } = await import(new URL('codex-workbench-limit-hints.js', assets));
+  const now = 1_800_000_000_000;
+  const snapshot = {
+    limitId: 'codex',
+    primary: { windowDurationMins: 300, usedPercent: 92, resetsAt: now / 1000 + 6000 },
+    secondary: { windowDurationMins: 10080, usedPercent: 36, resetsAt: now / 1000 + 500000 }
+  };
+  const response = { rateLimits: snapshot, rateLimitsByLimitId: { codex: snapshot } };
+  const windows = usageWindows(response, null, now);
+  assert.deepEqual(windows.map(item => item.percent), [92, 36]);
+  const warning = usageWarning(windows, new Set());
+  assert.equal(warning.minutes, 300);
+  const dismissed = new Set([warning.id + ':false']);
+  assert.equal(usageWarning(windows, dismissed), undefined);
+  snapshot.primary.usedPercent = 100;
+  assert.equal(usageWarning(usageWindows(response, null, now), dismissed).percent, 100);
+  assert.deepEqual(usageWindows(response, null, now + 6000000).map(item => item.percent), [36]);
+  snapshot.primary.resetsAt += 18000;
+  snapshot.primary.usedPercent = 90;
+  assert.equal(usageWarning(usageWindows(response, null, now), dismissed).percent, 90);
+  assert.deepEqual(usageWindows({}, null, now), []);
+  assert.deepEqual(usageWindows({ rateLimits: { primary: null, secondary: null } }, null, now), []);
+  assert.match(composer, /useWorkbenchLimits\(Z,requestWorkbenchLimits,tn,Se,ug\)/);
+  assert.match(composer, /Ap.Body,\{children:\[workbenchLimits.banner/);
+  assert.match(composer, /workbenchLimits.button/);
+});
+
 test('assistant image paths resolve Windows drives, file URIs and filesystem media URLs to readable local paths', async () => {
   const signals = source('app-server-manager-signals-B8yJv95l.js');
   const pathParser = signals.slice(signals.indexOf('function uT('), signals.indexOf('function dT('));
