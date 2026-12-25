@@ -26,7 +26,7 @@ This VSIX connects the locally installed Codex CLI to Visual Studio 2022 and 202
 
 ## Fork improvements
 
-- **Account usage hints (since 1.3.51).** Click the percentage beside **Clear** to see the usage and local reset times for each available Codex limit. A dismissible warning appears above the composer at 90% usage and returns when the limit is reached. The chat reads limits from the local Codex app server and listens for account updates.
+- **[Account usage and limit warnings](#account-usage-and-limit-warnings) (since 1.3.51).** See how much of your Codex allowance you’ve used beside **Clear**. A warning above the composer tells you when a limit is close and when it resets.
 
 - **Keep All in native reviews (since 1.3.48).** Keep the current file and move on to the next remaining file, or choose **Keep All** to finish the entire comparison while preserving the current workspace contents, including previously undone changes.
 
@@ -85,6 +85,14 @@ flowchart LR
 The VSSDK host manages the WebView, editor context, native diff view, and approval dialogs. The VSIX ships a self-contained worker for Windows x64 with its own .NET 11 runtime. The local Codex CLI controls runtime version, sign-in, and provider configuration. [Microsoft Learn on Visual Studio extensibility models](https://learn.microsoft.com/en-us/visualstudio/extensibility/visualstudio-extensibility/how-it-works/models/extensibility-models?view=visualstudio)
 
 The chat uses a windowed WebView2 and the Visual Studio environment font. The windowed browser registers its native window and Chromium child windows as OLE drop targets for Windows Explorer files and Solution Explorer project item references, including when Chromium recreates its windows. The composition control remains available for recovery if the windowed host fails to start.
+
+## Account usage and limit warnings
+
+The percentage beside **Clear** shows the highest usage across the limits reported by your local Codex app server. For example, if you’ve used **92%** of your five-hour allowance and **36%** of your weekly allowance, the composer shows **92%** and warns you about the five-hour limit.
+
+- **Open the overview** by clicking the percentage or **View usage** in the warning. Each available time window has its own progress bar, local reset time and time remaining until reset. Some accounts report just one window.
+- **Dismiss the warning** with **×**. It appears at **90%** for each window. If you reach **100%**, a separate notice appears even if you dismissed the earlier warning.
+- **Check for updates** with **Refresh** in the overview. Codex Workbench also listens for account updates and requests fresh values after a reset.
 
 ## Installation and usage
 
