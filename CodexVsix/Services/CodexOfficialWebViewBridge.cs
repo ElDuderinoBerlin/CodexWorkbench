@@ -613,7 +613,7 @@ internal sealed class CodexOfficialWebViewBridge : IDisposable
 
     private async Task<JToken?> InvokeHostRpcAsync(string method, JToken? parameters, CancellationToken cancellationToken)
     {
-        var values = UnwrapParameters(parameters);
+        var values = UnwrapParameters(method, parameters);
         switch (method)
         {
             case "ping":
@@ -2114,11 +2114,18 @@ internal sealed class CodexOfficialWebViewBridge : IDisposable
         return new JObject { ["type"] = type };
     }
 
-    private static JObject UnwrapParameters(JToken? parameters)
+    internal static JObject UnwrapParameters(string method, JToken? parameters)
     {
         if (parameters is not JObject record)
         {
             return new JObject();
+        }
+
+        // A direct CLI request carries the method alongside its own params.
+        // Only unwrap the outer RPC envelope, never the arguments of that method.
+        if (method == "send-cli-request-for-host" && record["method"] is not null)
+        {
+            return record;
         }
 
         return record["params"] as JObject ?? record;

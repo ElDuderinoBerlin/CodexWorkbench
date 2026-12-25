@@ -1,9 +1,9 @@
 const labels = {
-    de: ['Codex-Nutzung', 'Verbrauch anzeigen', 'Schließen', 'verbraucht', 'Limit erreicht', 'Zurücksetzung', 'Wochenlimit', 'Limit', 'Aktualisieren', 'Für eine neue Aufgabe kannst du einen neuen Chat starten.'],
-    en: ['Codex usage', 'View usage', 'Close', 'used', 'Limit reached', 'Resets', 'Weekly limit', 'Limit', 'Refresh', 'Start a new chat when switching to a new task.'],
-    fr: ['Utilisation de Codex', 'Voir la consommation', 'Fermer', 'utilisé', 'Limite atteinte', 'Réinitialisation', 'Limite hebdomadaire', 'Limite', 'Actualiser', 'Ouvrez une nouvelle discussion pour une nouvelle tâche.'],
-    es: ['Uso de Codex', 'Ver uso', 'Cerrar', 'utilizado', 'Límite alcanzado', 'Se restablece', 'Límite semanal', 'Límite', 'Actualizar', 'Inicia un chat nuevo al cambiar de tarea.'],
-    pt: ['Uso do Codex', 'Ver uso', 'Fechar', 'utilizado', 'Limite atingido', 'Redefinição', 'Limite semanal', 'Limite', 'Atualizar', 'Inicie uma nova conversa ao mudar de tarefa.']
+    de: ['Codex-Nutzung', 'Verbrauch anzeigen', 'Schließen', 'verbraucht', 'Limit erreicht', 'Zurücksetzung', 'Wochenlimit', 'Limit', 'Aktualisieren', 'Für eine neue Aufgabe kannst du einen neuen Chat starten.', 'Nutzung', 'Keine aktuellen Limitdaten verfügbar.'],
+    en: ['Codex usage', 'View usage', 'Close', 'used', 'Limit reached', 'Resets', 'Weekly limit', 'Limit', 'Refresh', 'Start a new chat when switching to a new task.', 'Usage', 'No current limit data available.'],
+    fr: ['Utilisation de Codex', 'Voir la consommation', 'Fermer', 'utilisé', 'Limite atteinte', 'Réinitialisation', 'Limite hebdomadaire', 'Limite', 'Actualiser', 'Ouvrez une nouvelle discussion pour une nouvelle tâche.', 'Utilisation', 'Aucune donnée de limite disponible.'],
+    es: ['Uso de Codex', 'Ver uso', 'Cerrar', 'utilizado', 'Límite alcanzado', 'Se restablece', 'Límite semanal', 'Límite', 'Actualizar', 'Inicia un chat nuevo al cambiar de tarea.', 'Uso', 'No hay datos de límites disponibles.'],
+    pt: ['Uso do Codex', 'Ver uso', 'Fechar', 'utilizado', 'Limite atingido', 'Redefinição', 'Limite semanal', 'Limite', 'Atualizar', 'Inicie uma nova conversa ao mudar de tarefa.', 'Uso', 'Não há dados de limites disponíveis.']
 };
 
 export function usageWindows(response, model, now = Date.now()) {
@@ -86,10 +86,8 @@ export function useWorkbenchLimits(React, request, intl, model, formatWindow) {
         const timer = setTimeout(refresh, Math.min(2147483647, Math.max(1000, nextReset - Date.now() + 1000)));
         return () => clearTimeout(timer);
     }, [nextReset, refresh]);
-    if (!windows.length) return { banner: null, button: null };
-
     const locale = intl.locale || 'en';
-    const [title, view, close, used, reached, resets, weekly, limit, reload, hint] =
+    const [title, view, close, used, reached, resets, weekly, limit, reload, hint, usage, unavailable] =
         labels[locale.toLowerCase().split(/[-_]/)[0]] ?? labels.en;
     const percent = item => intl.formatNumber(item.percent / 100, { style: 'percent', maximumFractionDigits: 1 });
     const name = item => [item.name, item.minutes === 10080 ? weekly :
@@ -108,7 +106,8 @@ export function useWorkbenchLimits(React, request, intl, model, formatWindow) {
         return resets + ' ' + date.toLocaleString(locale, options) + ' · ' + duration.filter(Boolean).join(' ');
     };
     const warning = usageWarning(windows, dismissed);
-    const largest = windows.reduce((a, b) => a.percent >= b.percent ? a : b);
+    const largest = windows.reduce((a, b) => !a || b.percent > a.percent ? b : a, null);
+    const buttonText = largest ? percent(largest) : usage;
     const open = () => dialog.current?.showModal();
     const dismiss = () => setDismissed(previous => new Set([...previous, warning.id + ':' + (warning.percent >= 100)]));
     const banner = warning && h('div', { className: 'cw-limit-banner', role: 'status' },
@@ -118,9 +117,9 @@ export function useWorkbenchLimits(React, request, intl, model, formatWindow) {
         h('button', { type: 'button', 'aria-label': close, onClick: dismiss }, '×'));
     const plan = response?.rateLimitsByLimitId?.codex?.planType ?? response?.rateLimits?.planType;
     const button = h(React.Fragment, null,
-        h('button', { type: 'button', className: largest.percent >= 90 ? 'cw-limit-button high' : 'cw-limit-button',
-            title: view, 'aria-label': view + ' · ' + percent(largest),
-            'aria-haspopup': 'dialog', onClick: open }, percent(largest)),
+        h('button', { type: 'button', className: largest?.percent >= 90 ? 'cw-limit-button high' : 'cw-limit-button',
+            title: view, 'aria-label': largest ? view + ' · ' + buttonText : view,
+            'aria-haspopup': 'dialog', onClick: open }, buttonText),
         h('dialog', { ref: dialog, className: 'cw-limit-dialog', 'aria-label': title,
             onClick: event => { if (event.target === dialog.current) dialog.current.close(); } },
             h('div', null,
@@ -132,7 +131,7 @@ export function useWorkbenchLimits(React, request, intl, model, formatWindow) {
                     h('header', null, name(item), h('strong', null, percent(item) + ' ' + used)),
                     h('progress', { max: 100, value: item.percent, 'aria-label': name(item), className: item.percent >= 90 ? 'high' : '' }),
                     item.reset && h('p', null, resetText(item)))),
-                h('p', null, hint),
+                h('p', null, largest ? hint : unavailable),
                 h('button', { type: 'button', onClick: refresh }, reload))));
     return { banner, button };
 }

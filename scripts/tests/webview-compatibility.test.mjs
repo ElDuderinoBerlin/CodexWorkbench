@@ -12,6 +12,44 @@ const assets = new URL('../../CodexVsix/UI/CodexWebview/webview/assets/', import
 const source = name => fs.readFileSync(new URL(name, assets), 'utf8');
 const composer = source('composer-B3BCMq_W.js');
 
+test('account usage control stays accessible before the CLI returns a weekly limit', async () => {
+  const { useWorkbenchLimits } = await import(new URL('codex-workbench-limit-hints.js', assets));
+  const host = new EventTarget();
+  const effects = [];
+  let response;
+  const React = {
+    Fragment: 'fragment',
+    createElement: (type, props, ...children) => ({ type, props, children }),
+    useState: initial => initial instanceof Set ? [initial, () => {}] : [response, value => { response = value; }],
+    useReducer: () => [0, () => {}],
+    useEffect: effect => effects.push(effect),
+    useRef: () => ({ current: null })
+  };
+  const request = async (method, options) => {
+    assert.equal(method, 'send-cli-request-for-host');
+    assert.deepEqual(options.params, { hostId: 'local', method: 'account/rateLimits/read', params: {} });
+    return { rateLimits: { primary: { windowDurationMins: 10080, usedPercent: 44 } } };
+  };
+  const render = () => useWorkbenchLimits(React, request, {
+    locale: 'en-US', formatNumber: (value, options) => new Intl.NumberFormat('en-US', options).format(value)
+  }, null, () => 'Limit');
+  const initial = render();
+  assert.equal(initial.button.children[0].children[0], 'Usage');
+  assert.equal(initial.banner, undefined);
+  globalThis.window = host;
+  const cleanup = effects[0]();
+  try {
+    await new Promise(resolve => setImmediate(resolve));
+    const updated = render();
+    assert.equal(updated.button.children[0].children[0], '44%');
+    assert.equal(updated.banner, undefined);
+    assert.match(JSON.stringify(updated.button), /Weekly limit/);
+  } finally {
+    cleanup();
+    delete globalThis.window;
+  }
+});
+
 test('account usage hints use live limit windows and respect dismissal until reset or exhaustion', async () => {
   const { usageWindows, usageWarning } = await import(new URL('codex-workbench-limit-hints.js', assets));
   const now = 1_800_000_000_000;

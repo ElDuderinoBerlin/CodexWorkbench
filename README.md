@@ -93,6 +93,7 @@ The percentage beside **Clear** shows the highest usage across the limits report
 - **Open the overview** by clicking the percentage or **View usage** in the warning. Each available time window has its own progress bar, local reset time and time remaining until reset. Some accounts report just one window.
 - **Dismiss the warning** with **×**. It appears at **90%** for each window. If you reach **100%**, a separate notice appears even if you dismissed the earlier warning.
 - **Check for updates** with **Refresh** in the overview. Codex Workbench also listens for account updates and requests fresh values after a reset.
+- **If the percentage is missing**, click **Usage** beside **Clear** to open the overview and retry. Since 1.3.52, this button stays available while Codex is loading limits or has no current data.
 
 ## Installation and usage
 

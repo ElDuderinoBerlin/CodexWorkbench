@@ -10,6 +10,25 @@ namespace CodexVsix.Tests;
 
 public sealed class CodexOfficialWebViewBridgeTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AccountUsageRequestPreservesCliMethodAndArguments(bool wrapped)
+    {
+        var request = new JObject
+        {
+            ["hostId"] = "local",
+            ["method"] = "account/rateLimits/read",
+            ["params"] = new JObject()
+        };
+        var body = wrapped ? new JObject { ["params"] = request } : request;
+
+        var values = CodexOfficialWebViewBridge.UnwrapParameters("send-cli-request-for-host", body);
+
+        Assert.Equal("account/rateLimits/read", values["method"]?.Value<string>());
+        Assert.Empty(Assert.IsType<JObject>(values["params"]));
+    }
+
     [Fact]
     public void ChatFileLinksResolveRelativeToTheConversationAndPreserveLineAndColumn()
     {

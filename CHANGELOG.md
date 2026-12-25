@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.52 - 2026-12-25
+
+- Preserve the app-server method when forwarding direct CLI requests from the WebView. This restores the account usage percentage in the composer. The Usage button now opens the overview even when limit data is unavailable.
+
 ## 1.3.51 - 2026-12-25
 
 - Show Codex account usage in the composer with a dismissible warning at 90%, a separate notice at 100%, and a localized overview of the available usage windows and their reset times.
