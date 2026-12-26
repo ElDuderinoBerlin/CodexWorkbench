@@ -757,7 +757,7 @@ public sealed class SolutionContextService
         }
     }
 
-    private static bool TryGetActiveTextView(out IVsTextView? textView)
+    internal static bool TryGetActiveTextView(out IVsTextView? textView)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
         textView = null;
@@ -1074,14 +1074,21 @@ public sealed class SolutionContextService
             var items = new List<string>();
             foreach (SelectedItem selectedItem in dte.SelectedItems)
             {
-                var path = selectedItem.ProjectItem?.FileNames[1]
-                    ?? selectedItem.Project?.FullName;
-                if (string.IsNullOrWhiteSpace(path))
+                try
                 {
-                    continue;
+                    var item = selectedItem.ProjectItem;
+                    var project = selectedItem.Project;
+                    var path = item is not null && item.FileCount > 0 ? item.FileNames[1] : project?.FullName;
+                    if (!string.IsNullOrWhiteSpace(path))
+                        items.Add(FormatPath(workingDirectory, path));
+                    else if (item is not null || project is not null)
+                        items.Add(item?.Name ?? project!.Name);
                 }
-
-                items.Add(FormatPath(workingDirectory, path));
+                catch (System.Runtime.InteropServices.COMException)
+                {
+                    // A virtual node may have no physical file. Keep the other selected items.
+                    if (!string.IsNullOrWhiteSpace(selectedItem.Name)) items.Add(selectedItem.Name);
+                }
             }
 
             return items.Distinct(StringComparer.OrdinalIgnoreCase).ToList();

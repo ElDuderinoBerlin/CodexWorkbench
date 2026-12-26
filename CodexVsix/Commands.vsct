@@ -4,6 +4,16 @@
   <Extern href="vsshlids.h" />
 
   <Commands package="guidCodexPackage">
+    <Menus>
+      <Menu guid="guidCodexCommandSet" id="CodexContextMenu" priority="0x0110" type="Menu">
+        <Parent guid="guidCodexCommandSet" id="CodexItemContextGroup" />
+        <Strings>
+          <ButtonText>Codex</ButtonText>
+          <CommandName>CodexForVisualStudio.Context</CommandName>
+        </Strings>
+      </Menu>
+    </Menus>
+
     <Groups>
       <Group guid="guidCodexCommandSet" id="MyMenuGroup" priority="0x0600">
         <Parent guid="guidSHLMainMenu" id="IDM_VS_MENU_VIEW" />
@@ -13,6 +23,12 @@
       </Group>
       <Group guid="guidCodexCommandSet" id="CodexItemContextGroup" priority="0x0600">
         <Parent guid="guidSHLMainMenu" id="IDM_VS_CTXT_ITEMNODE" />
+      </Group>
+      <Group guid="guidCodexCommandSet" id="CodexSourceGroup" priority="0x0100">
+        <Parent guid="guidCodexCommandSet" id="CodexContextMenu" />
+      </Group>
+      <Group guid="guidCodexCommandSet" id="CodexChangesGroup" priority="0x0200">
+        <Parent guid="guidCodexCommandSet" id="CodexContextMenu" />
       </Group>
     </Groups>
 
@@ -82,7 +98,7 @@
         <Parent guid="guidCodexCommandSet" id="CodexEditorContextGroup" />
         <Icon guid="guidImages" id="bmpPic1" />
         <Strings>
-          <ButtonText>Add to Codex Thread</ButtonText>
+          <ButtonText>Add Selection to Codex</ButtonText>
           <CommandName>CodexForVisualStudio.AddToThread</CommandName>
           <LocCanonicalName>CodexForVisualStudio.AddToThread</LocCanonicalName>
         </Strings>
@@ -97,12 +113,75 @@
         </Strings>
       </Button>
       <Button guid="guidCodexCommandSet" id="AddFileToThreadCommand" priority="0x0100" type="Button">
-        <Parent guid="guidCodexCommandSet" id="CodexItemContextGroup" />
+        <Parent guid="guidCodexCommandSet" id="CodexSourceGroup" />
         <Icon guid="guidImages" id="bmpPic1" />
         <Strings>
-          <ButtonText>Add File to Codex Thread</ButtonText>
+          <ButtonText>Add to Codex</ButtonText>
           <CommandName>CodexForVisualStudio.AddFileToThread</CommandName>
           <LocCanonicalName>CodexForVisualStudio.AddFileToThread</LocCanonicalName>
+        </Strings>
+      </Button>
+      <Button guid="guidCodexCommandSet" id="EditInlineCommand" priority="0x0090" type="Button">
+        <Parent guid="guidCodexCommandSet" id="CodexEditorContextGroup" />
+        <Icon guid="guidImages" id="bmpPic1" />
+        <Strings>
+          <ButtonText>Edit with Codex Inline...</ButtonText>
+          <CommandName>CodexForVisualStudio.EditInline</CommandName>
+          <LocCanonicalName>CodexForVisualStudio.EditInline</LocCanonicalName>
+        </Strings>
+      </Button>
+      <Button guid="guidCodexCommandSet" id="ExplainCommand" priority="0x0110" type="Button">
+        <Parent guid="guidCodexCommandSet" id="CodexSourceGroup" />
+        <Icon guid="guidImages" id="bmpPic1" />
+        <Strings>
+          <ButtonText>Explain</ButtonText>
+          <CommandName>CodexForVisualStudio.Explain</CommandName>
+          <LocCanonicalName>CodexForVisualStudio.Explain</LocCanonicalName>
+        </Strings>
+      </Button>
+      <Button guid="guidCodexCommandSet" id="WriteUnitTestsCommand" priority="0x0120" type="Button">
+        <Parent guid="guidCodexCommandSet" id="CodexSourceGroup" />
+        <Icon guid="guidImages" id="bmpPic1" />
+        <Strings>
+          <ButtonText>Write Unit Tests</ButtonText>
+          <CommandName>CodexForVisualStudio.WriteUnitTests</CommandName>
+          <LocCanonicalName>CodexForVisualStudio.WriteUnitTests</LocCanonicalName>
+        </Strings>
+      </Button>
+      <Button guid="guidCodexCommandSet" id="ReviewCommand" priority="0x0130" type="Button">
+        <Parent guid="guidCodexCommandSet" id="CodexSourceGroup" />
+        <Icon guid="guidImages" id="bmpPic1" />
+        <Strings>
+          <ButtonText>Review</ButtonText>
+          <CommandName>CodexForVisualStudio.Review</CommandName>
+          <LocCanonicalName>CodexForVisualStudio.Review</LocCanonicalName>
+        </Strings>
+      </Button>
+      <Button guid="guidCodexCommandSet" id="ReviewChangesCommand" priority="0x0140" type="Button">
+        <Parent guid="guidCodexCommandSet" id="CodexChangesGroup" />
+        <Icon guid="guidImages" id="bmpPic1" />
+        <Strings>
+          <ButtonText>Review Changes</ButtonText>
+          <CommandName>CodexForVisualStudio.ReviewChanges</CommandName>
+          <LocCanonicalName>CodexForVisualStudio.ReviewChanges</LocCanonicalName>
+        </Strings>
+      </Button>
+      <Button guid="guidCodexCommandSet" id="SuggestCommitCommand" priority="0x0150" type="Button">
+        <Parent guid="guidCodexCommandSet" id="CodexChangesGroup" />
+        <Icon guid="guidImages" id="bmpPic1" />
+        <Strings>
+          <ButtonText>Suggest Commit Message</ButtonText>
+          <CommandName>CodexForVisualStudio.SuggestCommitMessage</CommandName>
+          <LocCanonicalName>CodexForVisualStudio.SuggestCommitMessage</LocCanonicalName>
+        </Strings>
+      </Button>
+      <Button guid="guidCodexCommandSet" id="WritePullRequestCommand" priority="0x0160" type="Button">
+        <Parent guid="guidCodexCommandSet" id="CodexChangesGroup" />
+        <Icon guid="guidImages" id="bmpPic1" />
+        <Strings>
+          <ButtonText>Write Pull Request Description</ButtonText>
+          <CommandName>CodexForVisualStudio.WritePullRequestDescription</CommandName>
+          <LocCanonicalName>CodexForVisualStudio.WritePullRequestDescription</LocCanonicalName>
         </Strings>
       </Button>
     </Buttons>
@@ -112,8 +191,34 @@
     </Bitmaps>
   </Commands>
 
+  <CommandPlacements>
+    <CommandPlacement guid="guidCodexCommandSet" id="CodexItemContextGroup" priority="0x0600">
+      <Parent guid="guidSHLMainMenu" id="IDM_VS_CTXT_PROJNODE" />
+    </CommandPlacement>
+    <CommandPlacement guid="guidCodexCommandSet" id="CodexItemContextGroup" priority="0x0600">
+      <Parent guid="guidSHLMainMenu" id="IDM_VS_CTXT_FOLDERNODE" />
+    </CommandPlacement>
+    <CommandPlacement guid="guidCodexCommandSet" id="CodexItemContextGroup" priority="0x0600">
+      <Parent guid="guidSHLMainMenu" id="IDM_VS_CTXT_SOLNNODE" />
+    </CommandPlacement>
+    <CommandPlacement guid="guidCodexCommandSet" id="CodexItemContextGroup" priority="0x0600">
+      <Parent guid="guidSHLMainMenu" id="IDM_VS_CTXT_SOLNFOLDER" />
+    </CommandPlacement>
+    <CommandPlacement guid="guidCodexCommandSet" id="CodexItemContextGroup" priority="0x0600">
+      <Parent guid="guidSHLMainMenu" id="IDM_VS_CTXT_XPROJ_MULTIITEM" />
+    </CommandPlacement>
+    <CommandPlacement guid="guidCodexCommandSet" id="CodexItemContextGroup" priority="0x0600">
+      <Parent guid="guidSHLMainMenu" id="IDM_VS_CTXT_XPROJ_MULTIPROJ" />
+    </CommandPlacement>
+    <CommandPlacement guid="guidCodexCommandSet" id="CodexContextMenu" priority="0x00A0">
+      <Parent guid="guidCodexCommandSet" id="CodexEditorContextGroup" />
+    </CommandPlacement>
+  </CommandPlacements>
+
   <KeyBindings>
     <KeyBinding guid="guidCodexCommandSet" id="ShowCodexToolWindowCommand" editor="guidVSStd97" key1="K" mod1="Control" key2="M" mod2="Control Alt" />
+    <KeyBinding guid="guidCodexCommandSet" id="EditInlineCommand" editor="guidStdEditor" key1="7" mod1="Alt" />
+    <KeyBinding guid="guidCodexCommandSet" id="AddSelectionToThreadCommand" editor="guidStdEditor" key1="K" mod1="Alt" />
   </KeyBindings>
 
   <Symbols>
@@ -122,6 +227,9 @@
       <IDSymbol name="MyMenuGroup" value="0x1020" />
       <IDSymbol name="CodexEditorContextGroup" value="0x1021" />
       <IDSymbol name="CodexItemContextGroup" value="0x1022" />
+      <IDSymbol name="CodexContextMenu" value="0x1023" />
+      <IDSymbol name="CodexSourceGroup" value="0x1024" />
+      <IDSymbol name="CodexChangesGroup" value="0x1025" />
       <IDSymbol name="ShowCodexToolWindowCommand" value="0x0100" />
       <IDSymbol name="OpenSidebarCommand" value="0x0101" />
       <IDSymbol name="NewCodexAgentCommand" value="0x0102" />
@@ -132,6 +240,13 @@
       <IDSymbol name="OpenCodexSettingsCommand" value="0x0107" />
       <IDSymbol name="AttachTextToCodexCommand" value="0x0108" />
       <IDSymbol name="ShowCodexRuntimeDiagnosticsCommand" value="0x0109" />
+      <IDSymbol name="EditInlineCommand" value="0x010A" />
+      <IDSymbol name="ExplainCommand" value="0x010B" />
+      <IDSymbol name="WriteUnitTestsCommand" value="0x010C" />
+      <IDSymbol name="ReviewCommand" value="0x010D" />
+      <IDSymbol name="ReviewChangesCommand" value="0x010E" />
+      <IDSymbol name="SuggestCommitCommand" value="0x010F" />
+      <IDSymbol name="WritePullRequestCommand" value="0x0110" />
     </GuidSymbol>
     <GuidSymbol name="guidImages" value="{7BC2A5B9-7BC4-44AD-BF73-4D8C4634D7A7}">
       <IDSymbol name="bmpPic1" value="1" />

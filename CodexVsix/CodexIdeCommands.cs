@@ -24,7 +24,14 @@ internal sealed class CodexIdeCommands
         AddCommand(commandService, PackageIds.OpenSidebarCommand, ExecuteOpenSidebarAsync);
         AddCommand(commandService, PackageIds.NewCodexAgentCommand, ExecuteNewAgentAsync);
         AddCommand(commandService, PackageIds.AddSelectionToThreadCommand, ExecuteAddSelectionAsync);
-        AddCommand(commandService, PackageIds.AddFileToThreadCommand, ExecuteAddFileAsync);
+        AddCommand(commandService, PackageIds.EditInlineCommand, ExecuteInlineEditAsync);
+        AddCommand(commandService, PackageIds.AddFileToThreadCommand, () => ExecuteContextActionAsync(CodexContextAction.Add));
+        AddCommand(commandService, PackageIds.ExplainCommand, () => ExecuteContextActionAsync(CodexContextAction.Explain));
+        AddCommand(commandService, PackageIds.WriteUnitTestsCommand, () => ExecuteContextActionAsync(CodexContextAction.Tests));
+        AddCommand(commandService, PackageIds.ReviewCommand, () => ExecuteContextActionAsync(CodexContextAction.Review));
+        AddCommand(commandService, PackageIds.ReviewChangesCommand, () => ExecuteContextActionAsync(CodexContextAction.ReviewChanges));
+        AddCommand(commandService, PackageIds.SuggestCommitCommand, () => ExecuteContextActionAsync(CodexContextAction.Commit));
+        AddCommand(commandService, PackageIds.WritePullRequestCommand, () => ExecuteContextActionAsync(CodexContextAction.PullRequest));
         AddCommand(commandService, PackageIds.ReviewSelectionCommand, ExecuteReviewSelectionAsync);
         AddCommand(commandService, PackageIds.ImplementTodoCommand, ExecuteImplementTodoAsync);
         AddCommand(commandService, PackageIds.OpenCodexSettingsCommand, ExecuteOpenSettingsAsync);
@@ -73,37 +80,64 @@ internal sealed class CodexIdeCommands
     private async Task ExecuteAddSelectionAsync()
     {
         await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(_package.DisposalToken);
-        var viewModel = await ShowCodexAsync();
+        var viewModel = CodexViewModelHost.GetOrCreate();
         var context = BuildSelectionContext(viewModel, includeInstruction: false);
         if (string.IsNullOrWhiteSpace(context))
         {
             ShowMessage(viewModel.Localization.SelectCodeOrOpenFileMessage);
-            viewModel.RequestComposerFocus();
             return;
         }
 
-        if (!CodexOfficialWebViewHostRegistry.TryPrefillComposer(context))
-        {
-            viewModel.AppendComposerContextFromIdeCommand(context);
-        }
+        await AppendDraftAsync(context);
     }
 
-    private async Task ExecuteAddFileAsync()
+    private async Task ExecuteInlineEditAsync()
     {
         await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(_package.DisposalToken);
-        var viewModel = await ShowCodexAsync();
-        var context = BuildFileContext(viewModel);
+        var viewModel = CodexViewModelHost.GetOrCreate();
+        if (!CodexInlineEdit.TryOpen(viewModel, _package.DisposalToken))
+            ShowMessage("Select a single editable passage of up to 6,000 characters or place the caret on a non-empty line.");
+    }
+
+    private async Task ExecuteContextActionAsync(CodexContextAction action)
+    {
+        await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(_package.DisposalToken);
+        var viewModel = CodexViewModelHost.GetOrCreate();
+        var dte = Package.GetGlobalService(typeof(EnvDTE.DTE)) as EnvDTE.DTE;
+        var editor = dte?.ActiveWindow?.Type == EnvDTE.vsWindowType.vsWindowTypeDocument;
+        var context = editor && action is CodexContextAction.Add or CodexContextAction.Explain
+            or CodexContextAction.Tests or CodexContextAction.Review
+            ? BuildSelectionContext(viewModel, includeInstruction: false)
+            : string.Empty;
+        if (string.IsNullOrWhiteSpace(context))
+        {
+            var root = viewModel.Settings.WorkingDirectory;
+            var paths = editor ? Array.Empty<string>() : _solutionContextService.GetSelectedItemPathsForPrompt(root);
+            if (paths.Count == 0)
+            {
+                var path = editor ? _solutionContextService.GetActiveDocumentPath() : dte?.Solution?.FullName;
+                if (!string.IsNullOrWhiteSpace(path))
+                    paths = new[] { _solutionContextService.FormatPathForPrompt(root, path!) };
+            }
+            context = string.Join(Environment.NewLine, paths.Select(FormatFileMention));
+        }
         if (string.IsNullOrWhiteSpace(context))
         {
             ShowMessage(viewModel.Localization.SelectFileOrOpenFileMessage);
-            viewModel.RequestComposerFocus();
             return;
         }
 
-        if (!CodexOfficialWebViewHostRegistry.TryPrefillComposer(context))
-        {
-            viewModel.AppendComposerContextFromIdeCommand(context);
-        }
+        await AppendDraftAsync(CodexContextPrompts.Build(action, context, viewModel.Localization.Culture));
+    }
+
+    private async Task AppendDraftAsync(string draft)
+    {
+        await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(_package.DisposalToken);
+        var viewModel = await ShowCodexAsync();
+        var appended = await CodexOfficialWebViewHostRegistry.TryAppendComposerAsync(draft);
+        await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(_package.DisposalToken);
+        if (appended is null) viewModel.AppendComposerContextFromIdeCommand(draft);
+        else if (!appended.Value) ShowMessage("Open an editable Codex conversation and try again.");
     }
 
     private async Task ExecuteReviewSelectionAsync()

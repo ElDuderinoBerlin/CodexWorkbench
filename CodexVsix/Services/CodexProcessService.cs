@@ -169,7 +169,6 @@ public sealed class CodexProcessService : IDisposable
         return await SendRequestAsync(method, parameters, cancellationToken).ConfigureAwait(false);
     }
 
-    [SuppressMessage("Usage", "VSTHRD003:Avoid awaiting foreign Tasks", Justification = "The isolated worker exchanges data through redirected process streams.")]
     internal async Task<string?> GenerateFollowUpSuggestionAsync(
         CodexExtensionSettings settings, JObject values, CancellationToken cancellationToken)
     {
@@ -179,6 +178,15 @@ public sealed class CodexProcessService : IDisposable
         if (!string.IsNullOrWhiteSpace(threadProvider)
             && !string.Equals(threadProvider, "openai", StringComparison.OrdinalIgnoreCase)) return null;
 
+        var response = await RunIsolatedPromptAsync(settings, prompt, values["model"]?.Value<string>(),
+            values["cwd"]?.Value<string>(), cancellationToken).ConfigureAwait(false);
+        return CodexAiFollowUpSuggestion.NormalizeResponse(response);
+    }
+
+    [SuppressMessage("Usage", "VSTHRD003:Avoid awaiting foreign Tasks", Justification = "The isolated worker exchanges data through redirected process streams.")]
+    internal async Task<string?> RunIsolatedPromptAsync(CodexExtensionSettings settings, string prompt,
+        string? model, string? workingDirectory, CancellationToken cancellationToken)
+    {
         using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _shutdown.Token);
         budget.CancelAfter(TimeSpan.FromSeconds(25));
         var root = Path.Combine(Path.GetTempPath(), "CodexWorkbench-Suggestion-" + Guid.NewGuid().ToString("N"));
@@ -187,7 +195,7 @@ public sealed class CodexProcessService : IDisposable
             var config = await InvokeAppServerRequestAsync(settings, "config/read", new JObject
             {
                 ["includeLayers"] = false,
-                ["cwd"] = values["cwd"]?.Value<string>() ?? ResolveWorkingDirectory(settings.WorkingDirectory)
+                ["cwd"] = workingDirectory ?? ResolveWorkingDirectory(settings.WorkingDirectory)
             }, budget.Token).ConfigureAwait(false);
             if (!CodexAiFollowUpSuggestion.UsesBuiltInProvider(config, settings.Profile)) return null;
 
@@ -195,7 +203,7 @@ public sealed class CodexProcessService : IDisposable
             if (string.IsNullOrWhiteSpace(executable)) return null;
 
             Directory.CreateDirectory(root);
-            var model = values["model"]?.Value<string>() ?? settings.DefaultModel;
+            model ??= settings.DefaultModel;
             if (!CodexAiFollowUpSuggestion.IsSupportedModelArgument(model)) return null;
             var arguments = CodexAiFollowUpSuggestion.CreateArguments(model);
             var cli = BuildStartInfo(executable, arguments, root);
@@ -226,7 +234,7 @@ public sealed class CodexProcessService : IDisposable
                 var line = await response.ConfigureAwait(false);
                 if (line is null) return null;
                 await errors.ConfigureAwait(false);
-                return CodexAiFollowUpSuggestion.NormalizeResponse(JsonConvert.DeserializeObject<string>(line));
+                return JsonConvert.DeserializeObject<string>(line);
             }
             finally
             {

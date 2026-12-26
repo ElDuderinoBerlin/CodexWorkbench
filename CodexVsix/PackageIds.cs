@@ -12,4 +12,11 @@ internal static class PackageIds
     public const int OpenCodexSettingsCommand = 0x0107;
     public const int AttachTextToCodexCommand = 0x0108;
     public const int ShowCodexRuntimeDiagnosticsCommand = 0x0109;
+    public const int EditInlineCommand = 0x010A;
+    public const int ExplainCommand = 0x010B;
+    public const int WriteUnitTestsCommand = 0x010C;
+    public const int ReviewCommand = 0x010D;
+    public const int ReviewChangesCommand = 0x010E;
+    public const int SuggestCommitCommand = 0x010F;
+    public const int WritePullRequestCommand = 0x0110;
 }

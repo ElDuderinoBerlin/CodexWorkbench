@@ -859,6 +859,21 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
     internal async Task<bool> AppendComposerAsync(string text)
     {
         await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(_lifetimeCts.Token);
+        if (!_ready && !_disposed)
+        {
+            var ready = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            void OnReady(object sender, CodexOfficialWebViewReadyEventArgs args) => ready.TrySetResult(true);
+            Ready += OnReady;
+            try
+            {
+                await Task.WhenAny(ready.Task, Task.Delay(ReadySignalTimeout, _lifetimeCts.Token));
+                await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+            }
+            finally
+            {
+                Ready -= OnReady;
+            }
+        }
         if (!_ready || _disposed || WebView.CoreWebView2 is not { } browser) return false;
         var literal = new JValue(text).ToString(Formatting.None);
         var result = await browser.ExecuteScriptAsync("""

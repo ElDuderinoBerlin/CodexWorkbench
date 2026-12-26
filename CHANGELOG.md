@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.53 - 2026-12-26
+
+- Add a Codex context menu to the editor and Solution Explorer with actions for code explanations, unit tests, reviews, change reviews, commit messages and pull request descriptions.
+- Add inline editing with Alt+7 and a preview before applying a replacement. Alt+K appends the editor selection to the current chat draft.
+
 ## 1.3.52 - 2026-12-25
 
 - Preserve the app-server method when forwarding direct CLI requests from the WebView. This restores the account usage percentage in the composer. The Usage button now opens the overview even when limit data is unavailable.
