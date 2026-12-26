@@ -24,6 +24,10 @@ This VSIX connects the locally installed Codex CLI to Visual Studio 2022 and 202
 | --- | --- |
 | <img src="images/codex.menu.png" width="360" alt="Visual Studio View menu with Codex Workbench, New Codex Agent, and other Codex commands"> | <img src="images/codex.models.png" width="240" alt="Codex model picker with reasoning effort and speed options"> |
 
+### Codex Workbench in Solution Explorer
+
+![Codex Workbench context menu in Solution Explorer with Add to Codex, Explain, Write Unit Tests, Review, Review Changes, Suggest Commit Message and Write Pull Request Description](images/codex.solution-explorer.png)
+
 ## Fork improvements
 
 - **Editor and Solution Explorer actions (since 1.3.53).** Right-click a file, folder, project or solution and open **Codex Workbench**. Choose **Add to Codex**, **Explain**, **Write Unit Tests**, **Review**, **Review Changes**, **Suggest Commit Message** or **Write Pull Request Description**. The same menu is available in the code editor. Each action appends an editable draft to the chat for you to send.
