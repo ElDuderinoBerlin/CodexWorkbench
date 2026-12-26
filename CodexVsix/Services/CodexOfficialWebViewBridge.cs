@@ -34,10 +34,9 @@ internal sealed class CodexOfficialWebViewBridge : IDisposable
     private readonly CodexProcessService _processService;
     private readonly SolutionContextService _solutionContextService = new();
     private readonly ExtensionSettingsStore _settingsStore = new();
-    private static readonly CodexWebViewStateStore SharedStateStore = new();
     private static readonly CodexQueuedFollowUpSendLocks SharedQueuedFollowUpLocks = new();
     private readonly Guid _queuedFollowUpLockOwner = Guid.NewGuid();
-    private readonly CodexWebViewStateStore _stateStore = SharedStateStore;
+    private readonly CodexWebViewStateStore _stateStore = CodexWebViewStateStore.Shared;
     private readonly CodexGitService _gitService = new();
     private readonly CodexGitHubService _gitHubService = new();
     private readonly CodexAppServerRequestRelay _appServerRequestRelay;
@@ -237,6 +236,14 @@ internal sealed class CodexOfficialWebViewBridge : IDisposable
 
             case "diagnostic-settings-set":
                 SetDiagnosticLogging(message["enabled"]?.Value<bool>() == true);
+                return;
+
+            case "visual-studio-route-changed":
+                if (!_isSettingsSurface && message["path"]?.Value<string>() is { } route)
+                {
+                    _routeChanged?.Invoke(route);
+                    await _stateStore.RememberConversationAsync(_viewModel.Settings.WorkingDirectory, route).ConfigureAwait(false);
+                }
                 return;
 
             case "navigate-to-route":

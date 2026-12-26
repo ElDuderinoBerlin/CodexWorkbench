@@ -505,6 +505,7 @@ public sealed class CodexProcessService : IDisposable
             var summary = ParseThreadSummary(item, currentThreadId);
             if (summary is not null)
             {
+                summary.CanRestoreOnStartup = IsRestorableThread(item, workingDirectory);
                 threads.Add(summary);
             }
         }
@@ -574,6 +575,15 @@ public sealed class CodexProcessService : IDisposable
         {
             yield return devicePath;
         }
+    }
+
+    internal static bool IsRestorableThread(JToken item, string workingDirectory)
+    {
+        return ThreadMatchesWorkingDirectory(item, workingDirectory)
+            && item["ephemeral"]?.Value<bool>() != true
+            && item["archived"]?.Value<bool>() != true
+            && item["source"] is not JObject
+            && !string.Equals(item["source"]?.Value<string>(), "subAgent", StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool ThreadMatchesWorkingDirectory(JToken item, string workingDirectory)

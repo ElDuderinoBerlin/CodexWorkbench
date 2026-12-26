@@ -57,7 +57,7 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
     private static readonly object EnvironmentSyncRoot = new();
     private static readonly Dictionary<string, Task<CoreWebView2Environment>> SharedEnvironmentTasks =
         new(StringComparer.OrdinalIgnoreCase);
-    private static readonly CodexWebViewStateStore ZoomStateStore = new();
+    private static readonly CodexWebViewStateStore ZoomStateStore = CodexWebViewStateStore.Shared;
 
     private readonly CodexToolWindowViewModel _viewModel;
     private CodexOfficialWebViewControl _webViewControl;
@@ -77,6 +77,7 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
     private readonly bool _isSettingsSurface;
     private readonly bool _refreshToolWindowStartupState;
     private string _currentRoute;
+    private bool _initialRouteResolved;
     private bool _initialized;
     private bool _ready;
     private bool _readyReported;
@@ -335,6 +336,17 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
             {
                 try { savedZoom = await ZoomStateStore.GetChatZoomFactorAsync(); }
                 catch (Exception ex) { ActivityLog.TryLogError("CodexVsix", "[chat zoom load] " + ex); }
+            }
+            if (_refreshToolWindowStartupState && !_initialRouteResolved && _currentRoute == "/")
+            {
+                var startup = _viewModel.StartupConversation;
+                var timeout = Task.Delay(TimeSpan.FromSeconds(3), _lifetimeCts.Token);
+                if (await Task.WhenAny(startup, timeout) == startup && !_initialRouteResolved && !_disposed)
+                {
+                    var id = await startup;
+                    if (id != null) _currentRoute = "/local/" + Uri.EscapeDataString(id);
+                }
+                _initialRouteResolved = true;
             }
             if (_disposed
                 || generation != _initializationGeneration
@@ -922,12 +934,12 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
 
     public void FocusComposer()
     {
-        NavigateTo("/", focusComposer: true);
+        NavigateTo(_currentRoute, focusComposer: true);
     }
 
     private void NavigateTo(string path, bool focusComposer)
     {
-        _currentRoute = NormalizeRoute(path);
+        UpdateCurrentRoute(path);
         var state = new JObject();
         if (focusComposer)
         {
@@ -1141,6 +1153,7 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
 
     private void UpdateCurrentRoute(string route)
     {
+        _initialRouteResolved = true;
         _currentRoute = NormalizeRoute(route);
     }
 

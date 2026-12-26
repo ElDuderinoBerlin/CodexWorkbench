@@ -208,6 +208,31 @@ test('editor respects the browser double-click count instead of selecting the en
   assert.deepEqual(prevented, [3], 'Native double-click word selection must remain enabled');
 });
 
+test('the router reports the displayed chat after initial navigation and on subsequent switches', () => {
+  const app = source('app-main-CV7KqdWX.js');
+  const start = app.indexOf('function $j(e)');
+  const end = app.indexOf('t[0]!==r', start);
+  assert.ok(start >= 0 && end > start);
+  const reported = [];
+  let pathname = '/';
+  let initialized = false;
+  const context = vm.createContext({
+    Z: { c: () => [] },
+    $: { useState: () => [initialized, () => {}], useEffectEvent: f => f, useEffect: f => f() },
+    ui: () => ({ pathname }), Rd: () => false, Yu: '/local/older',
+    window: { acquireVsCodeApi: () => ({ postMessage: message => reported.push(message.path) }) }
+  });
+  vm.runInContext(app.slice(start, end) + '}', context);
+  context.$j({});
+  assert.deepEqual(reported, []);
+  pathname = '/local/older';
+  context.$j({});
+  initialized = true;
+  pathname = '/local/newer';
+  context.$j({});
+  assert.deepEqual(reported, ['/local/older', '/local/newer']);
+});
+
 test('queued follow-ups automatically resume after a completed turn, even without an agent message', () => {
   const app = source('app-main-CV7KqdWX.js');
   const start = app.indexOf('function xj({conversationNeedsResume:');

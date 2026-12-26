@@ -2,8 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using CodexVsix.Models;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -12,6 +14,7 @@ namespace CodexVsix.Services;
 [SuppressMessage("Usage", "VSTHRD003:Avoid awaiting foreign Tasks", Justification = "The write queue starts exclusively on the thread pool and does not depend on the Visual Studio UI context.")]
 internal sealed class CodexWebViewStateStore
 {
+    internal static readonly CodexWebViewStateStore Shared = new();
     internal const string QueuedFollowUpsKey = "queued-follow-ups";
     internal const string ChatZoomFactorKey = "visual-studio-chat-zoom-factor";
     private readonly string _stateFile;
@@ -64,6 +67,33 @@ internal sealed class CodexWebViewStateStore
         IsValidZoom(zoom) ? SetAsync(ChatZoomFactorKey, new JValue(zoom)) : Task.CompletedTask;
 
     private static bool IsValidZoom(double zoom) => zoom > 0 && !double.IsInfinity(zoom);
+
+    private static string LastConversationKey(string workspace) =>
+        "visual-studio-last-chat:" + CodexProcessService.NormalizeComparablePath(workspace).ToUpperInvariant();
+
+    internal Task RememberConversationAsync(string workspace, string route)
+    {
+        const string prefix = "/local/";
+        if (string.IsNullOrWhiteSpace(workspace) || !route.StartsWith(prefix, StringComparison.Ordinal))
+            return Task.CompletedTask;
+
+        var id = route.Substring(prefix.Length);
+        return IsConversationId(id) ? SetAsync(LastConversationKey(workspace), new JValue(id)) : Task.CompletedTask;
+    }
+
+    internal async Task<string?> GetStartupConversationIdAsync(string workspace, IEnumerable<CodexThreadSummary> threads)
+    {
+        if (string.IsNullOrWhiteSpace(workspace)) return null;
+
+        var saved = await GetAsync(LastConversationKey(workspace)).ConfigureAwait(false);
+        var preferredId = saved?.Type == JTokenType.String ? saved.Value<string>() : null;
+        var eligible = threads.Where(thread => thread.CanRestoreOnStartup && IsConversationId(thread.ThreadId));
+        return eligible.FirstOrDefault(thread => thread.ThreadId == preferredId)?.ThreadId
+            ?? eligible.OrderByDescending(thread => thread.UpdatedAt).FirstOrDefault()?.ThreadId;
+    }
+
+    private static bool IsConversationId(string id) =>
+        id.Length > 0 && id.Length <= 128 && id.All(ch => char.IsLetterOrDigit(ch) || ch == '-' || ch == '_');
 
     public Task SetAsync(string key, JToken? value)
     {

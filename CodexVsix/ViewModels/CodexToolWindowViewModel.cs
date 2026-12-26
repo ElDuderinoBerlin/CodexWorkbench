@@ -97,6 +97,7 @@ public sealed class CodexToolWindowViewModel : INotifyPropertyChanged, IDisposab
     private CodexEnvironmentStatus _codexEnvironmentStatus = new() { Stage = CodexSetupStage.Checking };
     private bool _hasCompletedEnvironmentCheck;
     private bool _hasLoadedStartupSurfaces;
+    private readonly TaskCompletionSource<string?> _startupConversation = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private bool _isToolWindowStartupRefreshInProgress;
     private bool _isRefreshingModels;
     private string _modelRefreshStatus = string.Empty;
@@ -230,6 +231,8 @@ public sealed class CodexToolWindowViewModel : INotifyPropertyChanged, IDisposab
     public LocalizationService Localization => _localization;
 
     internal CodexProcessService ProcessService => _codexProcessService;
+
+    internal Task<string?> StartupConversation => _startupConversation.Task;
 
     public void Dispose()
     {
@@ -3369,6 +3372,10 @@ public sealed class CodexToolWindowViewModel : INotifyPropertyChanged, IDisposab
             };
             ClearServerSurfaces();
         }
+        finally
+        {
+            _startupConversation.TrySetResult(null);
+        }
     }
 
     private async Task InitializeAsync()
@@ -3385,7 +3392,11 @@ public sealed class CodexToolWindowViewModel : INotifyPropertyChanged, IDisposab
         }
 
         await RefreshModelOptionsAsync().ConfigureAwait(false);
-        await RefreshThreadsAsync(null).ConfigureAwait(false);
+        var workspace = Settings.WorkingDirectory;
+        var threads = await RefreshThreadsAsync(null).ConfigureAwait(false);
+        var conversationId = await CodexWebViewStateStore.Shared
+            .GetStartupConversationIdAsync(workspace, threads).ConfigureAwait(false);
+        _startupConversation.TrySetResult(workspace == Settings.WorkingDirectory ? conversationId : null);
         await RefreshServerSurfacesAsync(forceSkillReload: true).ConfigureAwait(false);
         _hasLoadedStartupSurfaces = true;
     }
@@ -3788,7 +3799,7 @@ public sealed class CodexToolWindowViewModel : INotifyPropertyChanged, IDisposab
         AddCustomModelToSettings(selected);
     }
 
-    private async Task RefreshThreadsAsync(string? preferredThreadId = null)
+    private async Task<IReadOnlyList<CodexThreadSummary>> RefreshThreadsAsync(string? preferredThreadId = null)
     {
         try
         {
@@ -3814,10 +3825,12 @@ public sealed class CodexToolWindowViewModel : INotifyPropertyChanged, IDisposab
                     RenameThreadName = SelectedThread?.Title ?? string.Empty;
                 }
             });
+            return threads;
         }
         catch (Exception ex)
         {
             AppendOutput(_localization.LoadTopicsErrorPrefix + ex.Message + Environment.NewLine);
+            return Array.Empty<CodexThreadSummary>();
         }
     }
 

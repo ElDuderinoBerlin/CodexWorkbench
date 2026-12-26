@@ -16,6 +16,8 @@ public sealed class CodexThreadSummary
 
     public bool IsActive { get; set; }
 
+    internal bool CanRestoreOnStartup { get; set; }
+
     public string Title => string.IsNullOrWhiteSpace(Name) ? Preview : Name!;
 
     public string Subtitle => string.IsNullOrWhiteSpace(Name) ? string.Empty : Preview;

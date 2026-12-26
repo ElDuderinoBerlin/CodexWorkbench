@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.57 - 2026-12-26
+
+- Restore the last viewed local chat when Codex Workbench opens. Keep the selection per workspace and fall back to the most recently updated eligible chat.
+- Preserve the current conversation when focusing the composer.
+- Add the Codex Workbench Solution Explorer submenu screenshot to the README.
+
 ## 1.3.56 - 2026-12-26
 
 - Restore the Codex Workbench submenu on Solution Explorer file nodes using a dedicated command group. Keep the display label separate from the canonical command name.

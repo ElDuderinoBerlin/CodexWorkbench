@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using CodexVsix.Models;
 using CodexVsix.Services;
 using Newtonsoft.Json.Linq;
 using Xunit;
@@ -10,6 +11,46 @@ namespace CodexVsix.Tests;
 
 public sealed class CodexWebViewStateStoreTests
 {
+    [Fact]
+    public async Task ReopeningPrefersLastViewedConversationWithinTheWorkspace()
+    {
+        using var temp = new TemporaryDirectory();
+        var path = Path.Combine(temp.Path, "state.json");
+        var store = new CodexWebViewStateStore(path);
+        var older = new CodexThreadSummary { ThreadId = "older", CanRestoreOnStartup = true };
+        var newer = new CodexThreadSummary { ThreadId = "newer", CanRestoreOnStartup = true, UpdatedAt = DateTimeOffset.UtcNow };
+        var threads = new[] { older, newer };
+        await store.RememberConversationAsync(@"D:\First", "/local/older");
+        await store.RememberConversationAsync(@"D:\Second", "/local/newer");
+        await store.RememberConversationAsync(@"D:\First", "/settings");
+        await store.RememberConversationAsync(@"D:\First", "/local/../invalid");
+
+        var reopened = new CodexWebViewStateStore(path);
+        Assert.Equal("older", await reopened.GetStartupConversationIdAsync(@"\\?\d:\first\", threads));
+        Assert.Equal("newer", await reopened.GetStartupConversationIdAsync(@"D:\Second", threads));
+        Assert.Equal("newer", await reopened.GetStartupConversationIdAsync(@"D:\Third", threads));
+        older.CanRestoreOnStartup = false;
+        Assert.Equal("newer", await reopened.GetStartupConversationIdAsync(@"D:\First", threads));
+        Assert.Null(await reopened.GetStartupConversationIdAsync(@"D:\First", new[] { older }));
+    }
+
+    [Fact]
+    public void StartupExcludesOtherWorkspacesAndNonPersistentConversations()
+    {
+        const string workspace = @"D:\First";
+        var thread = new JObject { ["cwd"] = workspace, ["source"] = "vscode" };
+        Assert.True(CodexProcessService.IsRestorableThread(thread, workspace));
+        Assert.False(CodexProcessService.IsRestorableThread(thread, @"D:\First\Other"));
+        thread["ephemeral"] = true;
+        Assert.False(CodexProcessService.IsRestorableThread(thread, workspace));
+        thread["ephemeral"] = false;
+        thread["archived"] = true;
+        Assert.False(CodexProcessService.IsRestorableThread(thread, workspace));
+        thread["archived"] = false;
+        thread["source"] = new JObject { ["subAgent"] = "review" };
+        Assert.False(CodexProcessService.IsRestorableThread(thread, workspace));
+    }
+
     [Fact]
     public async Task ChatZoomSurvivesReopeningAndInvalidValuesDoNotReplaceIt()
     {
