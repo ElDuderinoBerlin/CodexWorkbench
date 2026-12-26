@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.58 - 2026-12-26
+
+- Wrap file attachments into compact rows in the chat composer. Scroll vertically through longer lists and remove each file with its own button.
+
 ## 1.3.57 - 2026-12-26
 
 - Restore the last viewed local chat when Codex Workbench opens. Keep the selection per workspace and fall back to the most recently updated eligible chat.

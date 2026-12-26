@@ -17,6 +17,59 @@ internal static class CodexOfficialWebViewShell
         "\\b(src|href)=([\"'])\\./([^\"']+)\\2",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+    // The bundled composer hides its horizontal scrollbar. Wrap the attachments
+    // and limit the height of the list so the input remains accessible.
+    private const string ComposerAttachmentStyles = """
+        <style>
+        #root [data-composer-attachments-row] {
+            overflow-x: hidden;
+            overflow-y: auto;
+            max-height: min(9rem, 30vh);
+            scrollbar-width: thin;
+            scroll-padding-block: 4px;
+        }
+        #root [data-composer-attachments-row]::-webkit-scrollbar {
+            display: block;
+            width: 8px;
+        }
+        #root [data-composer-attachments-row]::-webkit-scrollbar-thumb {
+            background: var(--vscode-scrollbarSlider-background, #8888);
+            border-radius: 4px;
+        }
+        #root [data-composer-attachments-row] > div {
+            min-width: 0;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+        #root [data-composer-attachments-row] [class~='group/file-attachment'] {
+            max-width: min(100%, 16rem);
+            min-width: 0;
+        }
+        #root [data-composer-attachments-row] [class~='group/file-attachment'] > span {
+            padding: 4px 32px 4px 6px;
+            gap: 6px;
+        }
+        #root [data-composer-attachments-row] [class~='group/file-attachment'] > span > span:first-child {
+            width: 24px;
+            height: 24px;
+        }
+        #root [data-composer-attachments-row] [class~='group/file-attachment'] > span > span:nth-child(2) > span:nth-child(2) {
+            display: none;
+        }
+        #root [data-composer-attachments-row] [class~='group/file-attachment'] .truncate {
+            max-width: none;
+        }
+        #root [data-composer-attachments-row] [class~='group/file-attachment'] > button:last-child {
+            width: 22px;
+            height: 22px;
+            right: 5px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+        </style>
+        """;
+
     private const string WebView2TransportAdapter = @"
 <script>
 (function () {
@@ -163,6 +216,7 @@ internal static class CodexOfficialWebViewShell
             + "inset:0;display:grid;place-items:center;z-index:2147483647;border:2px solid var(--vscode-focusBorder);"
             + "color:var(--vscode-foreground);background:color-mix(in srgb,var(--vscode-sideBar-background) 85%,transparent);}</style>\n"
             + "<style id=\"codex-vs-theme-palette\">" + theme.ToCss() + "</style>\n"
+            + ComposerAttachmentStyles + "\n"
             + ThemeAdapter + "\n"
             + WebView2TransportAdapter + "\n"
             + "<script>" + shim + "</script>\n"
