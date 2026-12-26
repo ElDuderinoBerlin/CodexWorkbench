@@ -11,7 +11,7 @@ namespace CodexVsix;
 
 [PackageRegistration(UseManagedResourcesOnly = true, AllowsBackgroundLoading = true)]
 [InstalledProductRegistration("Codex Workbench for Visual Studio", "Tool window integration for Codex", ExtensionInfo.Version)]
-[ProvideMenuResource("Menus.ctmenu", 6)]
+[ProvideMenuResource("Menus.ctmenu", 7)]
 [ProvideAutoLoad(VSConstants.UICONTEXT.SolutionExists_string, PackageAutoLoadFlags.BackgroundLoad)]
 [ProvideToolWindow(typeof(CodexToolWindow))]
 [ProvideToolWindow(typeof(CodexSettingsToolWindow))]

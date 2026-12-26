@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.56 - 2026-12-26
+
+- Restore the Codex Workbench submenu on Solution Explorer file nodes using a dedicated command group. Keep the display label separate from the canonical command name.
+
 ## 1.3.55 - 2026-12-26
 
 - Display **Codex Workbench** as the submenu label in the editor and Solution Explorer.
