@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.54 - 2026-12-26
+
+- Place the Codex submenu in the standard Open group for file selections in Solution Explorer. Register the submenu for nested file content nodes and refresh the Visual Studio menu resource version.
+
 ## 1.3.53 - 2026-12-26
 
 - Add a Codex context menu to the editor and Solution Explorer with actions for code explanations, unit tests, reviews, change reviews, commit messages and pull request descriptions.
