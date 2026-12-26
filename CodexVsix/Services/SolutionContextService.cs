@@ -58,17 +58,19 @@ public sealed class SolutionContextService
             ?? TryGetActiveDocumentDirectory();
     }
 
-    public string? TryGetSolutionDirectory()
+    internal string? TryGetSolutionPath()
     {
         ThreadHelper.ThrowIfNotOnUIThread();
         var dte = Package.GetGlobalService(typeof(DTE)) as DTE;
-        var solutionPath = dte?.Solution?.FullName;
-        if (!string.IsNullOrWhiteSpace(solutionPath) && File.Exists(solutionPath))
-        {
-            return Path.GetDirectoryName(solutionPath);
-        }
+        var path = dte?.Solution?.FullName;
+        return !string.IsNullOrWhiteSpace(path) && File.Exists(path) ? path : null;
+    }
 
-        return null;
+    public string? TryGetSolutionDirectory()
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        var path = TryGetSolutionPath();
+        return path == null ? null : Path.GetDirectoryName(path);
     }
 
     public string GetBestWorkingDirectory()

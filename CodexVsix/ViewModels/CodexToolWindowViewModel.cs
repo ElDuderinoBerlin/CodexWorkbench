@@ -19,6 +19,7 @@ using CodexVsix.Services;
 using CodexVsix.UI;
 using Microsoft.Win32;
 using Microsoft.VisualStudio.Shell;
+using Microsoft.VisualStudio.Shell.Events;
 using Newtonsoft.Json.Linq;
 
 namespace CodexVsix.ViewModels;
@@ -46,6 +47,7 @@ public sealed class CodexToolWindowViewModel : INotifyPropertyChanged, IDisposab
     private readonly CodexProcessService _codexProcessService = new();
     private readonly CodexEnvironmentService _codexEnvironmentService = new();
     private readonly SolutionContextService _solutionContextService = new();
+    private string? _solutionPath;
     private readonly object _assistantOutputSync = new();
     private readonly StringBuilder _assistantOutputBuffer = new();
     private readonly object _pendingFollowUpSync = new();
@@ -129,7 +131,12 @@ public sealed class CodexToolWindowViewModel : INotifyPropertyChanged, IDisposab
         if (string.IsNullOrWhiteSpace(Settings.ModelVerbosity)) Settings.ModelVerbosity = "medium";
         if (string.IsNullOrWhiteSpace(Settings.SandboxMode)) Settings.SandboxMode = "read-only";
         NormalizeSelectionSettings();
+        _solutionPath = _solutionContextService.TryGetSolutionPath();
         ApplyStartupWorkingDirectory();
+        SolutionEvents.OnAfterOpenSolution += OnWorkspaceChanged;
+        SolutionEvents.OnAfterCloseSolution += OnWorkspaceChanged;
+        SolutionEvents.OnAfterOpenFolder += OnWorkspaceChanged;
+        SolutionEvents.OnAfterCloseFolder += OnWorkspaceChanged;
 
         _selectedModel = Settings.DefaultModel;
         _selectedReasoningEffort = Settings.ReasoningEffort;
@@ -233,9 +240,15 @@ public sealed class CodexToolWindowViewModel : INotifyPropertyChanged, IDisposab
     internal CodexProcessService ProcessService => _codexProcessService;
 
     internal Task<string?> StartupConversation => _startupConversation.Task;
+    internal string ConversationWorkspace => _solutionPath ?? Settings.WorkingDirectory;
+    internal event Action<string>? WorkspaceRouteChanged;
 
     public void Dispose()
     {
+        SolutionEvents.OnAfterOpenSolution -= OnWorkspaceChanged;
+        SolutionEvents.OnAfterCloseSolution -= OnWorkspaceChanged;
+        SolutionEvents.OnAfterOpenFolder -= OnWorkspaceChanged;
+        SolutionEvents.OnAfterCloseFolder -= OnWorkspaceChanged;
         Interlocked.Increment(ref _conversationStateVersion);
         _approvalDecisionTcs?.TrySetResult(JValue.CreateString("cancel"));
         _userInputDecisionTcs?.TrySetResult(new JObject { ["answers"] = new JObject() });
@@ -2111,6 +2124,34 @@ public sealed class CodexToolWindowViewModel : INotifyPropertyChanged, IDisposab
         });
     }
 
+    private void OnWorkspaceChanged(object? sender, EventArgs args)
+        => RunDetached(RefreshWorkspaceAsync, "CodexVsix/WorkspaceChanged");
+
+    private async Task RefreshWorkspaceAsync()
+    {
+        await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+        var solution = _solutionContextService.TryGetSolutionPath();
+        var directory = _solutionContextService.TryGetBestWorkspaceDirectory() ?? string.Empty;
+        if (string.Equals(_solutionPath, solution, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(Settings.WorkingDirectory, directory, StringComparison.OrdinalIgnoreCase)) return;
+
+        _solutionPath = solution;
+        ApplyWorkingDirectory(directory, resetConversation: true);
+        Threads.Clear();
+        OnPropertyChanged(nameof(Settings));
+        WorkspaceRouteChanged?.Invoke("/");
+        if (directory.Length == 0 || !IsCodexReady) return;
+
+        var workspace = ConversationWorkspace;
+        var threads = await RefreshThreadsAsync(null).ConfigureAwait(false);
+        var id = await CodexWebViewStateStore.Shared.GetStartupConversationIdAsync(workspace, threads).ConfigureAwait(false);
+        await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+        if (id != null && workspace == ConversationWorkspace)
+        {
+            WorkspaceRouteChanged?.Invoke("/local/" + Uri.EscapeDataString(id));
+        }
+    }
+
     private void ApplyStartupWorkingDirectory()
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -2132,11 +2173,6 @@ public sealed class CodexToolWindowViewModel : INotifyPropertyChanged, IDisposab
 
     private void ApplyWorkingDirectory(string workingDirectory, bool resetConversation)
     {
-        if (string.IsNullOrWhiteSpace(workingDirectory))
-        {
-            return;
-        }
-
         if (!string.Equals(Settings.WorkingDirectory, workingDirectory, StringComparison.OrdinalIgnoreCase))
         {
             _solutionContextService.InvalidateFileIndex();
@@ -3392,11 +3428,11 @@ public sealed class CodexToolWindowViewModel : INotifyPropertyChanged, IDisposab
         }
 
         await RefreshModelOptionsAsync().ConfigureAwait(false);
-        var workspace = Settings.WorkingDirectory;
+        var workspace = ConversationWorkspace;
         var threads = await RefreshThreadsAsync(null).ConfigureAwait(false);
         var conversationId = await CodexWebViewStateStore.Shared
             .GetStartupConversationIdAsync(workspace, threads).ConfigureAwait(false);
-        _startupConversation.TrySetResult(workspace == Settings.WorkingDirectory ? conversationId : null);
+        _startupConversation.TrySetResult(workspace == ConversationWorkspace ? conversationId : null);
         await RefreshServerSurfacesAsync(forceSkillReload: true).ConfigureAwait(false);
         _hasLoadedStartupSurfaces = true;
     }
@@ -3803,9 +3839,11 @@ public sealed class CodexToolWindowViewModel : INotifyPropertyChanged, IDisposab
     {
         try
         {
+            var workspace = ConversationWorkspace;
             var threads = await _codexProcessService.ListThreadsAsync(Settings, CancellationToken.None).ConfigureAwait(false);
             await RunOnUiThreadAsync(() =>
             {
+                if (workspace != ConversationWorkspace) return;
                 var selectedThreadId = preferredThreadId ?? SelectedThread?.ThreadId ?? Settings.CurrentThreadId;
                 var editingThreadId = EditingThreadId;
                 Threads.Clear();

@@ -505,6 +505,11 @@ public sealed class CodexProcessService : IDisposable
             var summary = ParseThreadSummary(item, currentThreadId);
             if (summary is not null)
             {
+                if (!ThreadMatchesWorkingDirectory(item, workingDirectory))
+                {
+                    continue;
+                }
+
                 summary.CanRestoreOnStartup = IsRestorableThread(item, workingDirectory);
                 threads.Add(summary);
             }
@@ -586,7 +591,7 @@ public sealed class CodexProcessService : IDisposable
             && !string.Equals(item["source"]?.Value<string>(), "subAgent", StringComparison.OrdinalIgnoreCase);
     }
 
-    private static bool ThreadMatchesWorkingDirectory(JToken item, string workingDirectory)
+    internal static bool ThreadMatchesWorkingDirectory(JToken item, string workingDirectory)
     {
         var threadWorkingDirectory = NormalizeComparablePath(item?["cwd"]?.Value<string>());
         var normalizedWorkingDirectory = NormalizeComparablePath(workingDirectory);

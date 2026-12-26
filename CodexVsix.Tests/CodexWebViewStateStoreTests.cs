@@ -28,10 +28,41 @@ public sealed class CodexWebViewStateStoreTests
         var reopened = new CodexWebViewStateStore(path);
         Assert.Equal("older", await reopened.GetStartupConversationIdAsync(@"\\?\d:\first\", threads));
         Assert.Equal("newer", await reopened.GetStartupConversationIdAsync(@"D:\Second", threads));
-        Assert.Equal("newer", await reopened.GetStartupConversationIdAsync(@"D:\Third", threads));
+        Assert.Null(await reopened.GetStartupConversationIdAsync(@"D:\Third", threads));
         older.CanRestoreOnStartup = false;
-        Assert.Equal("newer", await reopened.GetStartupConversationIdAsync(@"D:\First", threads));
+        Assert.Null(await reopened.GetStartupConversationIdAsync(@"D:\First", threads));
         Assert.Null(await reopened.GetStartupConversationIdAsync(@"D:\First", new[] { older }));
+    }
+
+    [Fact]
+    public async Task SolutionsSharingADirectoryKeepSeparateSelectionsAndReadLegacyHistory()
+    {
+        using var temp = new TemporaryDirectory();
+        var store = new CodexWebViewStateStore(Path.Combine(temp.Path, "state.json"));
+        var threads = new[]
+        {
+            new CodexThreadSummary { ThreadId = "older", CanRestoreOnStartup = true },
+            new CodexThreadSummary { ThreadId = "newer", CanRestoreOnStartup = true, UpdatedAt = DateTimeOffset.UtcNow }
+        };
+        await store.RememberConversationAsync(@"D:\First", "/local/older");
+        Assert.Equal("older", await store.GetStartupConversationIdAsync(@"D:\First\One.sln", threads));
+        await store.RememberConversationAsync(@"D:\First\One.sln", "/local/older");
+        await store.RememberConversationAsync(@"D:\First\Two.slnx", "/local/newer");
+        Assert.Null(await store.GetStartupConversationIdAsync(@"D:\First\Three.sln", threads));
+        Assert.Equal("older", await store.GetStartupConversationIdAsync(@"D:\First\One.sln", threads));
+    }
+
+    [Fact]
+    public void RecentHistoryExcludesForeignProjectsEvenWhenTheServerIgnoresCwd()
+    {
+        var items = new JArray(
+            new JObject { ["id"] = "local", ["cwd"] = @"D:\First" },
+            new JObject { ["id"] = "foreign", ["cwd"] = @"D:\Second" },
+            new JObject { ["id"] = "unscoped" });
+        var page = new JObject { ["data"] = items, ["threads"] = items.DeepClone() };
+        CodexOfficialWebViewBridge.FilterWorkspaceThreads(page, @"\\?\d:\first\");
+        Assert.Equal("local", Assert.Single(page["data"]!)["id"]?.Value<string>());
+        Assert.Equal("local", Assert.Single(page["threads"]!)["id"]?.Value<string>());
     }
 
     [Fact]

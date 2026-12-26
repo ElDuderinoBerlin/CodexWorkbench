@@ -152,6 +152,7 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
         PresentationSource.AddSourceChangedHandler(this, OnPresentationSourceChanged);
         CodexDiagnosticLogger.Shared.EnabledChanged += OnDiagnosticLoggingChanged;
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+        if (_refreshToolWindowStartupState) _viewModel.WorkspaceRouteChanged += OnWorkspaceRouteChanged;
         CodexOfficialWebViewHostRegistry.Register(this, registerAsPrimaryHost);
         CodexDiagnosticLogger.Shared.Write(
             "webview.host.created",
@@ -1151,6 +1152,12 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
                 HostingModeName));
     }
 
+    private void OnWorkspaceRouteChanged(string route)
+    {
+        PostQueryCacheInvalidation(new JArray("host-rpc"));
+        NavigateTo(route, focusComposer: false);
+    }
+
     private void UpdateCurrentRoute(string route)
     {
         _initialRouteResolved = true;
@@ -1307,6 +1314,7 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
         PresentationSource.RemoveSourceChangedHandler(this, OnPresentationSourceChanged);
         CodexDiagnosticLogger.Shared.EnabledChanged -= OnDiagnosticLoggingChanged;
         _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+        _viewModel.WorkspaceRouteChanged -= OnWorkspaceRouteChanged;
         _hostLoadGeneration++;
         _initializationGeneration++;
         CancelReadySignalTimeout();

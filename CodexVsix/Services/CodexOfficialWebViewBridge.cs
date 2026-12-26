@@ -242,7 +242,7 @@ internal sealed class CodexOfficialWebViewBridge : IDisposable
                 if (!_isSettingsSurface && message["path"]?.Value<string>() is { } route)
                 {
                     _routeChanged?.Invoke(route);
-                    await _stateStore.RememberConversationAsync(_viewModel.Settings.WorkingDirectory, route).ConfigureAwait(false);
+                    await _stateStore.RememberConversationAsync(_viewModel.ConversationWorkspace, route).ConfigureAwait(false);
                 }
                 return;
 
@@ -1217,6 +1217,13 @@ internal sealed class CodexOfficialWebViewBridge : IDisposable
             parameters,
             _viewModel.Settings.DefaultModel,
             _viewModel.Settings.ReasoningEffort);
+        var workspace = _viewModel.Settings.WorkingDirectory;
+        var solution = _viewModel.ConversationWorkspace;
+        if (method == "thread/list" && enrichedParameters is JObject list)
+        {
+            list["cwd"] = workspace;
+        }
+
         await _historyWindowController.WaitForCapacityAsync(method, enrichedParameters, cancellationToken).ConfigureAwait(false);
         CodexShellTurnDiffs.Turn? shellTurn = null;
         try
@@ -1232,6 +1239,12 @@ internal sealed class CodexOfficialWebViewBridge : IDisposable
                 method,
                 enrichedParameters,
                 cancellationToken).ConfigureAwait(false);
+            if (method == "thread/list" && result is JObject page)
+            {
+                var state = await _stateStore.GetSnapshotAsync().ConfigureAwait(false);
+                FilterWorkspaceThreads(page, workspace, state, solution);
+            }
+
             var limitedResult = _payloadLimiter.LimitAppServerResult(method, result);
             _historyWindowController.ObserveResponse(method, enrichedParameters, limitedResult);
             return limitedResult;
@@ -1241,6 +1254,20 @@ internal sealed class CodexOfficialWebViewBridge : IDisposable
             _shellTurnDiffs?.Stop(shellTurn);
             _historyWindowController.ObserveFailure(method, enrichedParameters);
             throw;
+        }
+    }
+
+    internal static void FilterWorkspaceThreads(JObject page, string workspace, JObject? state = null, string? solution = null)
+    {
+        // Some app-server versions return threads from other directories despite the cwd filter.
+        foreach (var key in new[] { "data", "threads", "conversations" })
+        {
+            if (page[key] is not JArray threads) continue;
+            foreach (var thread in threads.Where(item => !CodexProcessService.ThreadMatchesWorkingDirectory(item, workspace)
+                || (state != null && !CodexWebViewStateStore.BelongsToWorkspace(state, solution ?? workspace, item["id"]?.Value<string>()))).ToArray())
+            {
+                thread.Remove();
+            }
         }
     }
 

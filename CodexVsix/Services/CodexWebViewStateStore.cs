@@ -78,18 +78,39 @@ internal sealed class CodexWebViewStateStore
             return Task.CompletedTask;
 
         var id = route.Substring(prefix.Length);
-        return IsConversationId(id) ? SetAsync(LastConversationKey(workspace), new JValue(id)) : Task.CompletedTask;
+        if (!IsConversationId(id)) return Task.CompletedTask;
+        lock (_queueLock)
+        {
+            return Task.WhenAll(SetAsync(LastConversationKey(workspace), new JValue(id)),
+                SetAsync("visual-studio-chat-workspace:" + id, new JValue(CodexProcessService.NormalizeComparablePath(workspace))));
+        }
     }
 
     internal async Task<string?> GetStartupConversationIdAsync(string workspace, IEnumerable<CodexThreadSummary> threads)
     {
         if (string.IsNullOrWhiteSpace(workspace)) return null;
 
-        var saved = await GetAsync(LastConversationKey(workspace)).ConfigureAwait(false);
+        var state = await GetSnapshotAsync().ConfigureAwait(false);
+        var saved = state[LastConversationKey(workspace)];
+        if (saved == null && IsSolution(workspace) && Path.GetDirectoryName(workspace) is { } directory)
+            saved = state[LastConversationKey(directory)];
         var preferredId = saved?.Type == JTokenType.String ? saved.Value<string>() : null;
-        var eligible = threads.Where(thread => thread.CanRestoreOnStartup && IsConversationId(thread.ThreadId));
+        var eligible = threads.Where(thread => thread.CanRestoreOnStartup && IsConversationId(thread.ThreadId)
+            && BelongsToWorkspace(state, workspace, thread.ThreadId));
         return eligible.FirstOrDefault(thread => thread.ThreadId == preferredId)?.ThreadId
             ?? eligible.OrderByDescending(thread => thread.UpdatedAt).FirstOrDefault()?.ThreadId;
+    }
+
+    private static bool IsSolution(string workspace) =>
+        workspace.EndsWith(".sln", StringComparison.OrdinalIgnoreCase)
+        || workspace.EndsWith(".slnx", StringComparison.OrdinalIgnoreCase);
+
+    internal static bool BelongsToWorkspace(JObject state, string workspace, string? id)
+    {
+        var owner = state["visual-studio-chat-workspace:" + id]?.Value<string>();
+        var normalized = CodexProcessService.NormalizeComparablePath(workspace);
+        return string.IsNullOrEmpty(owner) || string.Equals(owner, normalized, StringComparison.OrdinalIgnoreCase)
+            || (IsSolution(normalized) && string.Equals(owner, Path.GetDirectoryName(normalized), StringComparison.OrdinalIgnoreCase));
     }
 
     private static bool IsConversationId(string id) =>
