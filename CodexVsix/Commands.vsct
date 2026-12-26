@@ -8,8 +8,8 @@
       <Menu guid="guidCodexCommandSet" id="CodexContextMenu" priority="0x0010" type="Menu">
         <Parent guid="guidSHLMainMenu" id="IDG_VS_CTXT_ITEM_OPEN" />
         <Strings>
-          <ButtonText>Codex</ButtonText>
-          <CommandName>CodexForVisualStudio.Context</CommandName>
+          <ButtonText>Codex Workbench</ButtonText>
+          <MenuText>Codex Workbench</MenuText>
         </Strings>
       </Menu>
     </Menus>

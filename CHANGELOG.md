@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.55 - 2026-12-26
+
+- Display **Codex Workbench** as the submenu label in the editor and Solution Explorer.
+
 ## 1.3.54 - 2026-12-26
 
 - Place the Codex submenu in the standard Open group for file selections in Solution Explorer. Register the submenu for nested file content nodes and refresh the Visual Studio menu resource version.
