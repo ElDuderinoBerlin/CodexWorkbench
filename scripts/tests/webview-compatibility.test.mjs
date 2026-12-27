@@ -185,6 +185,30 @@ test('clear draft footer button resets editor text and every attachment using th
   }
 });
 
+test('new chat commands discard attached files before sending the host command', () => {
+  const script = fs.readFileSync(new URL('../../CodexVsix/UI/CodexWebview/workbench-commands.js', import.meta.url), 'utf8');
+  const handlers = {};
+  const actions = [];
+  const editor = {
+    querySelectorAll: () => [], focus() {},
+    closest: () => ({ querySelector: selector => selector === '[data-codex-clear-draft]'
+      ? { click: () => actions.push('discard') } : null })
+  };
+  vm.runInNewContext(script, {
+    window: {
+      addEventListener: (event, handler) => { handlers[event] = handler; },
+      acquireVsCodeApi: () => ({ postMessage: message => actions.push(message.command) })
+    },
+    document: { getSelection: () => ({ selectAllChildren() {} }), execCommand() {} }
+  });
+  for (const command of ['clear', 'new', 'reset', 'help']) {
+    actions.length = 0;
+    editor.innerText = '/' + command;
+    handlers.keydown({ key: 'Enter', target: { closest: () => editor }, preventDefault() {}, stopImmediatePropagation() {} });
+    assert.deepEqual(actions, command === 'help' ? [command] : ['discard', command]);
+  }
+});
+
 test('editor respects the browser double-click count instead of selecting the entire paragraph', () => {
   const editor = source('anchored-autocomplete-overlay-CI1eFwQP.js');
   const start = editor.indexOf('xo.mousedown=');

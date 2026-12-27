@@ -36,6 +36,10 @@
 
         event.preventDefault();
         event.stopImmediatePropagation();
+        if (['clear', 'new', 'reset'].includes(command)) {
+            // Use the composer's discard path so file chips and queued uploads are cleared too.
+            editor.closest('.rounded-3xl')?.querySelector('[data-codex-clear-draft]')?.click();
+        }
         editor.focus();
         const selection = document.getSelection();
         selection.selectAllChildren(editor);
