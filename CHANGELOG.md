@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.62 - 2026-12-27
+
+- Refresh Codex account usage and limit warnings in the background every five minutes.
+
 ## 1.3.61 - 2026-12-27
 
 - Load the selected solution’s chat from a fresh WebView page when switching back to a previously opened solution.

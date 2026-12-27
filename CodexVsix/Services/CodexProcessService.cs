@@ -78,6 +78,7 @@ public sealed class CodexProcessService : IDisposable
     private bool _threadLoaded;
     private long _nextRequestId;
     private long _serverGeneration;
+    private CancellationTokenSource? _rateLimitPolling;
     private string _lastServerError = string.Empty;
     private string _lastServerStartError = string.Empty;
     private string? _serverExecutablePath;
@@ -1197,7 +1198,41 @@ public sealed class CodexProcessService : IDisposable
         lock (_syncRoot)
         {
             _initializedTcs?.TrySetResult(true);
+            if (_disposed || _serverInput is null) return;
+            _rateLimitPolling = new CancellationTokenSource();
+            var generation = _serverGeneration;
+            _ = PollRateLimitsAsync(
+                token => SendRequestAsync("account/rateLimits/read", new { }, token, generation),
+                limits => HandleNotification(new JObject { ["method"] = "account/rateLimits/updated", ["params"] = limits }),
+                TimeSpan.FromMinutes(5), _rateLimitPolling.Token);
         }
+    }
+
+    internal static async Task PollRateLimitsAsync(Func<CancellationToken, Task<JToken?>> read,
+        Action<JObject> publish, TimeSpan interval, CancellationToken cancellation)
+    {
+        try
+        {
+            while (!cancellation.IsCancellationRequested)
+            {
+                await Task.Delay(interval, cancellation).ConfigureAwait(false);
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+                timeout.CancelAfter(TimeSpan.FromSeconds(15));
+                try
+                {
+                    if (await read(timeout.Token).ConfigureAwait(false) is JObject limits
+                        && !cancellation.IsCancellationRequested && ResolveRateLimitSnapshots(limits).Count > 0)
+                    {
+                        publish(limits);
+                    }
+                }
+                catch (Exception ex) when (ex is InvalidOperationException or IOException or OperationCanceledException or JsonException)
+                {
+                    // Keep the last snapshot and retry on the next interval.
+                }
+            }
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
     }
 
     private async Task EnsureThreadReadyAsync(CodexExtensionSettings settings, string workingDirectory, string? requestedThreadId, CancellationToken cancellationToken)
@@ -4972,6 +5007,9 @@ public sealed class CodexProcessService : IDisposable
             _serverExecutablePath = null;
             _serverInput = null;
             _serverIsSupervised = false;
+            _rateLimitPolling?.Cancel();
+            _rateLimitPolling?.Dispose();
+            _rateLimitPolling = null;
             _initializedTcs = null;
             _threadId = null;
             _threadConfigKey = null;

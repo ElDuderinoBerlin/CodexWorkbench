@@ -13,6 +13,32 @@ namespace CodexVsix.Tests;
 public sealed class CodexProcessServiceProtocolTests
 {
     [Fact]
+    public async Task BackgroundRateLimitsRetryAndStopWithServer()
+    {
+        using var lifetime = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var reads = 0;
+        var updates = 0;
+        Task<JToken?> ReadAsync(CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            reads++;
+            if (reads == 1) throw new InvalidOperationException("Temporary failure");
+            if (reads == 2) return Task.FromResult<JToken?>(new JObject());
+            return Task.FromResult<JToken?>(JObject.Parse(
+                """{"rateLimits":{"limitId":"codex","primary":{"usedPercent":42}}}"""));
+        }
+
+        await CodexProcessService.PollRateLimitsAsync(ReadAsync, snapshot =>
+        {
+            updates++;
+            Assert.Equal(42, (int?)snapshot["rateLimits"]?["primary"]?["usedPercent"]);
+            lifetime.Cancel();
+        }, TimeSpan.FromMilliseconds(10), lifetime.Token);
+        Assert.Equal(3, reads);
+        Assert.Equal(1, updates);
+    }
+
+    [Fact]
     [SuppressMessage("Usage", "VSTHRD003:Avoid awaiting foreign Tasks", Justification = "The simulated server uses asynchronous continuations.")]
     public async Task InterruptWaitsForTurnCompletionAfterServerAcceptsIt()
     {

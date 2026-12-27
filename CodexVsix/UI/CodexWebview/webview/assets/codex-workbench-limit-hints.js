@@ -50,6 +50,7 @@ function useAccountLimits(React, request) {
             } else if (detail.method === 'account/rateLimits/updated') {
                 controller.abort();
                 setResponse(previous => {
+                    if (detail.params?.rateLimitsByLimitId) return detail.params;
                     const snapshot = detail.params?.rateLimits;
                     if (!snapshot?.limitId) return detail.params;
                     const limits = { ...previous?.rateLimitsByLimitId, [snapshot.limitId]: snapshot };

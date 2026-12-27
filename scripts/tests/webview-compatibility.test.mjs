@@ -20,7 +20,7 @@ test('account usage control stays accessible before the CLI returns a weekly lim
   const React = {
     Fragment: 'fragment',
     createElement: (type, props, ...children) => ({ type, props, children }),
-    useState: initial => initial instanceof Set ? [initial, () => {}] : [response, value => { response = value; }],
+    useState: initial => initial instanceof Set ? [initial, () => {}] : [response, value => { response = typeof value === 'function' ? value(response) : value; }],
     useReducer: () => [0, () => {}],
     useEffect: effect => effects.push(effect),
     useRef: () => ({ current: null })
@@ -44,6 +44,16 @@ test('account usage control stays accessible before the CLI returns a weekly lim
     assert.equal(updated.button.children[0].children[0], '44%');
     assert.equal(updated.banner, undefined);
     assert.match(JSON.stringify(updated.button), /Weekly limit/);
+    const notification = new Event('codex-host-message');
+    notification.detail = {
+      type: 'mcp-notification', method: 'account/rateLimits/updated',
+      params: {
+        rateLimits: { limitId: 'codex', primary: { usedPercent: 23 } },
+        rateLimitsByLimitId: { codex: { limitId: 'codex', primary: { usedPercent: 23 } } }
+      }
+    };
+    host.dispatchEvent(notification);
+    assert.equal(render().button.children[0].children[0], '23%');
   } finally {
     cleanup();
     delete globalThis.window;
