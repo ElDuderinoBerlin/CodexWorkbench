@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.59 - 2026-12-26
+
+- Restore the active solution’s chat and refresh the history when switching workspaces.
+- Use /help, /clear, /new, /reset, /history, /rename, /compact, /stop and /settings in the composer.
+- Save model and reasoning selections from the chat and forward changes for the next turn.
+
 ## 1.3.58 - 2026-12-26
 
 - Wrap file attachments into compact rows in the chat composer. Scroll vertically through longer lists and remove each file with its own button.
