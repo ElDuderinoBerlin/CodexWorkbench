@@ -30,7 +30,7 @@ This VSIX connects the locally installed Codex CLI to Visual Studio 2022 and 202
 
 ## Fork improvements
 
-- **Chat commands (since 1.3.59).** Send `/help` to list the commands. `/clear`, `/new` and `/reset` start a fresh chat and keep the previous one in `/history`. Use `/rename My title`, `/compact`, `/stop` or `/settings` in the composer. The built-in Codex menu also offers `/model` and `/status`.
+- **Chat commands (since 1.3.59).** See [Chat commands](#chat-commands) for shortcuts and examples.
 
 - **Restore the last chat (since 1.3.57).** Codex Workbench restores the last local chat for the active solution or folder, including when you switch solutions. If the chat is missing or archived, Workbench opens the most recently updated conversation in that workspace. Clearing the chat or opening a workspace with no history opens a fresh draft.
 
@@ -78,6 +78,26 @@ This VSIX connects the locally installed Codex CLI to Visual Studio 2022 and 202
 - **More responsive chat.** Local history loads in batches. Identical WebView settings leave the settings file untouched. The classic image picker prepares attachments in the background and reuses their data if the files remain unchanged before sending.
 
 Performance measurements, verification steps, and the status of manual testing in the regular Visual Studio instance are documented in the [code review](CODE-REVIEW.md) and [architecture plan](PLAN.md). See the [changelog](CHANGELOG.md) for the release history.
+
+## Chat commands
+
+Type one command in the chat input and send it with the arrow button or your configured shortcut. If you use **Always Ctrl+Enter**, press **Ctrl+Enter**. Keep the command on one line. For example, type `/clear` on its own to start a fresh chat, even if a file is attached.
+
+| Command | What it does |
+| --- | --- |
+| `/help` | Show the command list. |
+| `/clear`, `/new`, `/reset` | Start a new chat with an empty context. The previous chat stays in the history. |
+| `/history` | Search and reopen chats for the active solution or folder. |
+| `/rename Fix invoice totals` | Rename the current chat to **Fix invoice totals**. |
+| `/compact` | Summarize the current conversation to free up context for follow-up questions. |
+| `/stop` | Interrupt the current response. |
+| `/settings` | Open Workbench settings. |
+| `/model` | Choose a model and reasoning effort from the built-in Codex menu. |
+| `/status` | View the current Codex session status in the built-in menu. |
+
+After `/clear`, reopening the solution starts with a fresh draft until you send a message or reopen a chat from `/history`. To clear the input and attachments in the current chat, use the **Clear** button.
+
+For `/model` or `/status`, type `/` and choose the command from the Codex menu. Model and reasoning changes apply to the next request. Workbench saves the selection across Visual Studio restarts.
 
 ## Architecture
 
