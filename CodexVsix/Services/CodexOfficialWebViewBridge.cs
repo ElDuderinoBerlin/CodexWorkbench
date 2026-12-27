@@ -839,6 +839,16 @@ internal sealed class CodexOfficialWebViewBridge : IDisposable
             case "account-info":
                 return await TryInvokeAppServerAsync("account/read", values, cancellationToken).ConfigureAwait(false);
 
+            case "update-thread-settings-for-next-turn":
+                if (values["threadSettings"] is not JObject settings || values["conversationId"]?.Value<string>() is not { Length: > 0 } conversationId)
+                    throw new InvalidDataException("A conversation and its settings are required.");
+                var update = (JObject)settings.DeepClone();
+                update["threadId"] = conversationId;
+                return await InvokeAppServerForWebViewAsync("thread/settings/update", update, cancellationToken).ConfigureAwait(false);
+
+            case "set-default-model-config-for-host":
+                return await InvokeAppServerForWebViewAsync("config/batchWrite", BuildModelConfig(values), cancellationToken).ConfigureAwait(false);
+
             case "read-config-for-host":
                 return await TryInvokeAppServerAsync("config/read", values, cancellationToken).ConfigureAwait(false);
 
@@ -1103,6 +1113,20 @@ internal sealed class CodexOfficialWebViewBridge : IDisposable
         }
     }
 
+    internal static JObject BuildModelConfig(JObject values)
+    {
+        var profile = values["profile"]?.Value<string>();
+        var prefix = string.IsNullOrWhiteSpace(profile) ? "" : "profiles." + profile + ".";
+        var edits = new JArray();
+        foreach (var (key, field) in new[] { ("model", "model"), ("model_reasoning_effort", "reasoningEffort") })
+        {
+            if (values[field]?.Value<string>() is not { Length: > 0 } value) continue;
+            edits.Add(new JObject { ["keyPath"] = prefix + key, ["value"] = value, ["mergeStrategy"] = "upsert" });
+        }
+        if (edits.Count == 0) throw new InvalidDataException("A model or reasoning effort is required.");
+        return new JObject { ["edits"] = edits, ["reloadUserConfig"] = true };
+    }
+
     private async Task<JToken?> TryInvokeAppServerAsync(string method, JToken? parameters, CancellationToken cancellationToken)
     {
         try
@@ -1254,6 +1278,17 @@ internal sealed class CodexOfficialWebViewBridge : IDisposable
                 FilterWorkspaceThreads(page, workspace, state, solution);
             }
 
+            if (method is "thread/settings/update" or "config/batchWrite" && enrichedParameters is JObject selection)
+            {
+                var (model, effort) = ReadModelSelection(method, selection, _viewModel.Settings.Profile);
+                if (model != null || effort != null)
+                {
+                    await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
+                    if (model != null) _viewModel.SelectedModel = model;
+                    if (effort != null) _viewModel.SelectedReasoningEffort = effort;
+                }
+            }
+
             var limitedResult = _payloadLimiter.LimitAppServerResult(method, result);
             _historyWindowController.ObserveResponse(method, enrichedParameters, limitedResult);
             return limitedResult;
@@ -1264,6 +1299,26 @@ internal sealed class CodexOfficialWebViewBridge : IDisposable
             _historyWindowController.ObserveFailure(method, enrichedParameters);
             throw;
         }
+    }
+
+    internal static (string? Model, string? Effort) ReadModelSelection(string method, JObject parameters, string profile)
+    {
+        if (method == "thread/settings/update")
+            return (parameters["model"]?.Value<string>(), parameters["effort"]?.Value<string>());
+
+        string? model = null;
+        string? effort = null;
+        if (parameters["edits"] is JArray edits)
+        {
+            var prefix = string.IsNullOrWhiteSpace(profile) ? "" : "profiles." + profile + ".";
+            foreach (var edit in edits.OfType<JObject>())
+            {
+                var key = edit["keyPath"]?.Value<string>();
+                if (key == prefix + "model") model = edit["value"]?.Value<string>();
+                if (key == prefix + "model_reasoning_effort") effort = edit["value"]?.Value<string>();
+            }
+        }
+        return (model, effort);
     }
 
     internal static void FilterWorkspaceThreads(JObject page, string workspace, JObject? state = null, string? solution = null)

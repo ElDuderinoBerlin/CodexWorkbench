@@ -158,6 +158,18 @@ public sealed class CodexOfficialWebViewBridgeTests
     }
 
     [Fact]
+    public void ComposerModelSelectionRoundTripsThroughThreadAndProfileSettings()
+    {
+        var values = new JObject { ["model"] = "gpt-5.6-sol", ["reasoningEffort"] = "high", ["profile"] = "work" };
+        var config = CodexOfficialWebViewBridge.BuildModelConfig(values);
+        Assert.True(config["reloadUserConfig"]!.Value<bool>());
+        Assert.Equal(("gpt-5.6-sol", "high"), CodexOfficialWebViewBridge.ReadModelSelection("config/batchWrite", config, "work"));
+        Assert.Equal((null, null), CodexOfficialWebViewBridge.ReadModelSelection("config/batchWrite", config, "other"));
+        var next = new JObject { ["model"] = "gpt-5.6-sol", ["effort"] = "medium" };
+        Assert.Equal(("gpt-5.6-sol", "medium"), CodexOfficialWebViewBridge.ReadModelSelection("thread/settings/update", next, ""));
+    }
+
+    [Fact]
     public void SettingsSnapshotExposesOfficialAndLegacyAliasesWithoutLettingStaleStateWin()
     {
         var settings = new CodexVsix.Models.CodexExtensionSettings
