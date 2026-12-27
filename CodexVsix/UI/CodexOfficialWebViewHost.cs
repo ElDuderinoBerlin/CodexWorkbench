@@ -366,18 +366,7 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
             Directory.CreateDirectory(shellDirectory);
             var shellFileName = "shell-" + _webviewId + ".html";
             var shellPath = Path.Combine(shellDirectory, shellFileName);
-            var theme = CodexVisualStudioTheme.Capture();
-            var html = CodexOfficialWebViewShell.Build(
-                resourceRoot,
-                _webviewId,
-                ResolveLocale(),
-                theme,
-                _currentRoute,
-                _viewModel.Settings.EnableDiagnosticLogging,
-                _viewModel.TooltipsEnabled,
-                _viewModel.FollowUpSuggestionsEnabled,
-                _viewModel.AiFollowUpSuggestionsEnabled);
-            File.WriteAllText(shellPath, html);
+            WriteShell(shellPath, resourceRoot);
 
             webView.CoreWebView2.SetVirtualHostNameToFolderMapping(
                 CodexOfficialWebViewShell.AssetHostName,
@@ -1153,10 +1142,30 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
                 HostingModeName));
     }
 
+    private void WriteShell(string shellPath, string resourceRoot)
+    {
+        var html = CodexOfficialWebViewShell.Build(
+            resourceRoot,
+            _webviewId,
+            ResolveLocale(),
+            CodexVisualStudioTheme.Capture(),
+            _currentRoute,
+            _viewModel.Settings.EnableDiagnosticLogging,
+            _viewModel.TooltipsEnabled,
+            _viewModel.FollowUpSuggestionsEnabled,
+            _viewModel.AiFollowUpSuggestionsEnabled);
+        File.WriteAllText(shellPath, html);
+    }
+
     private void OnWorkspaceRouteChanged(string route)
     {
-        PostQueryCacheInvalidation(new JArray("host-rpc"));
-        NavigateTo(route, focusComposer: false);
+        ThreadHelper.ThrowIfNotOnUIThread();
+        UpdateCurrentRoute(route);
+        if (_disposed || WebView.CoreWebView2 is not { } core) return;
+        // The renderer caches inbox items and draft attachments independently of host RPC queries.
+        var directory = ResolveUserDataDirectory(CurrentAttempt.ProfileKind);
+        WriteShell(Path.Combine(directory, "shell", "shell-" + _webviewId + ".html"), ResolveResourceRoot());
+        core.Reload();
     }
 
     private void UpdateCurrentRoute(string route)

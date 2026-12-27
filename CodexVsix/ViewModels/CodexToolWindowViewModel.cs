@@ -2139,16 +2139,17 @@ public sealed class CodexToolWindowViewModel : INotifyPropertyChanged, IDisposab
         ApplyWorkingDirectory(directory, resetConversation: true);
         Threads.Clear();
         OnPropertyChanged(nameof(Settings));
-        WorkspaceRouteChanged?.Invoke("/");
-        if (directory.Length == 0 || !IsCodexReady) return;
-
         var workspace = ConversationWorkspace;
-        var threads = await RefreshThreadsAsync(null).ConfigureAwait(false);
-        var id = await CodexWebViewStateStore.Shared.GetStartupConversationIdAsync(workspace, threads).ConfigureAwait(false);
-        await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
-        if (id != null && workspace == ConversationWorkspace)
+        string? id = null;
+        if (directory.Length > 0 && IsCodexReady)
         {
-            WorkspaceRouteChanged?.Invoke("/local/" + Uri.EscapeDataString(id));
+            var threads = await RefreshThreadsAsync(null).ConfigureAwait(false);
+            id = await CodexWebViewStateStore.Shared.GetStartupConversationIdAsync(workspace, threads).ConfigureAwait(false);
+            await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+        }
+        if (workspace == ConversationWorkspace)
+        {
+            WorkspaceRouteChanged?.Invoke(id == null ? "/" : "/local/" + Uri.EscapeDataString(id));
         }
     }
 
