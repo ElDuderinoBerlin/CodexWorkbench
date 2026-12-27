@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.60 - 2026-12-27
+
+- Refresh the conversation list and composer when switching Visual Studio solutions.
+- Clear the current draft and its attachments when starting a fresh chat with /clear, /new or /reset.
+- Build CI and release packages with Visual Studio 2026 and the .NET SDK pinned in global.json.
+
 ## 1.3.59 - 2026-12-26
 
 - Restore the active solution’s chat and refresh the history when switching workspaces.
