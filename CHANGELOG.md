@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.61 - 2026-12-27
+
+- Load the selected solution’s chat from a fresh WebView page when switching back to a previously opened solution.
+
 ## 1.3.60 - 2026-12-27
 
 - Refresh the conversation list and composer when switching Visual Studio solutions.
