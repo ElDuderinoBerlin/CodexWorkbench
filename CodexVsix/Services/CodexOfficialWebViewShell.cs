@@ -221,6 +221,7 @@ internal static class CodexOfficialWebViewShell
             + WebView2TransportAdapter + "\n"
             + "<script>" + shim + "</script>\n"
             + "<script>" + historyGuard + "</script>\n"
+            + "<script>" + File.ReadAllText(Path.Combine(resourceRoot, "workbench-commands.js")) + "</script>\n"
             + "<script>" + diagnostics + "</script>\n";
         html = Regex.Replace(
             html,

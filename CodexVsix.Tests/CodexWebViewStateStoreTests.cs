@@ -50,6 +50,9 @@ public sealed class CodexWebViewStateStoreTests
         await store.RememberConversationAsync(@"D:\First\Two.slnx", "/local/newer");
         Assert.Null(await store.GetStartupConversationIdAsync(@"D:\First\Three.sln", threads));
         Assert.Equal("older", await store.GetStartupConversationIdAsync(@"D:\First\One.sln", threads));
+        await store.RememberNewChatAsync(@"D:\First\One.sln");
+        Assert.Null(await store.GetStartupConversationIdAsync(@"D:\First\One.sln", threads));
+        Assert.Equal("newer", await store.GetStartupConversationIdAsync(@"D:\First\Two.slnx", threads));
     }
 
     [Fact]

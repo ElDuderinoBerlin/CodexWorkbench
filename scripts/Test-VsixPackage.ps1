@@ -56,6 +56,7 @@ try {
         "UI\CodexWebview\webview\index.html",
         "UI\CodexWebview\codex-acquire-vscode-api-shim.js",
         "UI\CodexWebview\codex-visual-studio-history-guard.js",
+        "UI\CodexWebview\workbench-commands.js",
         "UI\CodexWebview\codex-visual-studio-diagnostics.js"
     )
 

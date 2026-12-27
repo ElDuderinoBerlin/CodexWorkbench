@@ -62,6 +62,7 @@ internal sealed class CodexOfficialWebViewBridge : IDisposable
     private readonly Dictionary<string, (CancellationTokenSource TokenSource, bool Show, string Directory, DateTime Deadline)> _pendingDiffs
         = new(StringComparer.Ordinal);
     private readonly Action<string>? _routeChanged;
+    private readonly Func<string>? _currentRoute;
     private bool _disposed;
 
     public CodexOfficialWebViewBridge(
@@ -70,7 +71,8 @@ internal sealed class CodexOfficialWebViewBridge : IDisposable
         Action<string>? openSettings = null,
         Action<JToken>? broadcastQueryInvalidation = null,
         bool isSettingsSurface = false,
-        Action<string>? routeChanged = null)
+        Action<string>? routeChanged = null,
+        Func<string>? currentRoute = null)
     {
         _viewModel = viewModel;
         _processService = viewModel.ProcessService;
@@ -79,6 +81,7 @@ internal sealed class CodexOfficialWebViewBridge : IDisposable
         _broadcastQueryInvalidation = broadcastQueryInvalidation;
         _isSettingsSurface = isSettingsSurface;
         _routeChanged = routeChanged;
+        _currentRoute = currentRoute;
         var gitService = _gitService;
         var solutionContext = _solutionContextService;
         _diffArtifacts = new CodexDiffArtifactController((file, directory) =>
@@ -111,6 +114,12 @@ internal sealed class CodexOfficialWebViewBridge : IDisposable
             case "webview-ready":
             case "ready":
                 await PostThemeAsync().ConfigureAwait(false);
+                PostComposerBehavior();
+                return;
+
+            case "workbench-command":
+                try { await RunCommandAsync(message, cancellationToken).ConfigureAwait(false); }
+                catch (Exception ex) { ShowCommandMessage(ex.Message); }
                 return;
 
             case "view-focused":
@@ -1271,6 +1280,78 @@ internal sealed class CodexOfficialWebViewBridge : IDisposable
         }
     }
 
+    private void PostComposerBehavior()
+        => Post(new JObject { ["type"] = "composer-enter-behavior", ["value"] = _viewModel.Settings.ComposerEnterBehavior });
+
+    private void ShowCommandMessage(string text)
+        => Post(new JObject { ["type"] = "workbench-command-message", ["text"] = text });
+
+    private async Task RunCommandAsync(JObject message, CancellationToken cancellationToken)
+    {
+        if (_isSettingsSurface) return;
+        var command = message["command"]?.Value<string>();
+        var labels = _viewModel.Localization;
+        switch (command)
+        {
+            case "clear":
+            case "new":
+            case "reset":
+                _routeChanged?.Invoke("/");
+                Post(new JObject { ["type"] = "new-chat" });
+                await _stateStore.RememberNewChatAsync(_viewModel.ConversationWorkspace).ConfigureAwait(false);
+                return;
+            case "settings":
+                await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
+                _openSettings?.Invoke(string.Empty);
+                return;
+            case "help":
+                ShowCommandMessage(string.Join("\n", new[]
+                {
+                    "/clear, /new, /reset  ·  " + labels.NewTopicButton,
+                    "/history  ·  " + labels.HistoryTitle,
+                    "/rename  ·  " + labels.RenameTopicButton,
+                    "/compact  ·  " + labels.CompactCurrentConversationButton,
+                    "/stop  ·  " + labels.StopTooltip,
+                    "/settings  ·  " + labels.SettingsTitle,
+                    "/model  ·  " + labels.ModelLabel,
+                    "/status"
+                }));
+                return;
+        }
+
+        var route = _currentRoute?.Invoke() ?? "";
+        if (!route.StartsWith("/local/", StringComparison.Ordinal) || route.Length == 7)
+        {
+            ShowCommandMessage(labels.NewTopicButton);
+            return;
+        }
+
+        var threadId = Uri.UnescapeDataString(route.Substring(7));
+        var args = new JObject { ["threadId"] = threadId };
+        switch (command)
+        {
+            case "rename":
+                var name = message["value"]?.Value<string>()?.Trim();
+                if (string.IsNullOrEmpty(name)) return;
+                args["name"] = name;
+                await InvokeAppServerForWebViewAsync("thread/name/set", args, cancellationToken).ConfigureAwait(false);
+                break;
+            case "compact":
+                await HandleHistoryCompactionAsync(args, cancellationToken).ConfigureAwait(false);
+                break;
+            case "stop":
+                args["includeTurns"] = true;
+                var result = await InvokeAppServerForWebViewAsync("thread/read", args, cancellationToken).ConfigureAwait(false);
+                var turn = result?["thread"]?["turns"]?.Last;
+                if (turn?["status"]?.Value<string>() == "inProgress" && turn["id"]?.Value<string>() is { } id)
+                {
+                    await InvokeAppServerForWebViewAsync("turn/interrupt",
+                        new JObject { ["threadId"] = threadId, ["turnId"] = id }, cancellationToken).ConfigureAwait(false);
+                }
+                break;
+        }
+    }
+
     private async Task HandleHistoryCompactionAsync(JObject message, CancellationToken cancellationToken)
     {
         var threadId = message["threadId"]?.Value<string>();
@@ -1517,6 +1598,7 @@ internal sealed class CodexOfficialWebViewBridge : IDisposable
         var clearAliases = ClearPersistedSettingAliasesAsync(normalizedKey);
         _settingsStore.Save(_viewModel.Settings);
         _viewModel.NotifySettingsChangedFromOfficialWebView(normalizedKey);
+        if (normalizedKey == "composerEnterBehavior") PostComposerBehavior();
         await clearAliases.ConfigureAwait(false);
     }
 

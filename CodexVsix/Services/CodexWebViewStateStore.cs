@@ -71,6 +71,9 @@ internal sealed class CodexWebViewStateStore
     private static string LastConversationKey(string workspace) =>
         "visual-studio-last-chat:" + CodexProcessService.NormalizeComparablePath(workspace).ToUpperInvariant();
 
+    internal Task RememberNewChatAsync(string workspace) =>
+        string.IsNullOrWhiteSpace(workspace) ? Task.CompletedTask : SetAsync(LastConversationKey(workspace), new JValue(""));
+
     internal Task RememberConversationAsync(string workspace, string route)
     {
         const string prefix = "/local/";
@@ -95,6 +98,7 @@ internal sealed class CodexWebViewStateStore
         if (saved == null && IsSolution(workspace) && Path.GetDirectoryName(workspace) is { } directory)
             saved = state[LastConversationKey(directory)];
         var preferredId = saved?.Type == JTokenType.String ? saved.Value<string>() : null;
+        if (preferredId == "") return null;
         var eligible = threads.Where(thread => thread.CanRestoreOnStartup && IsConversationId(thread.ThreadId)
             && BelongsToWorkspace(state, workspace, thread.ThreadId));
         return eligible.FirstOrDefault(thread => thread.ThreadId == preferredId)?.ThreadId

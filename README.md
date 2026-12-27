@@ -30,7 +30,9 @@ This VSIX connects the locally installed Codex CLI to Visual Studio 2022 and 202
 
 ## Fork improvements
 
-- **Restore the last chat (since 1.3.57).** When Codex Workbench opens, it returns to the last local chat you viewed in the current workspace. If that chat is missing or archived, Workbench opens the most recently updated conversation in that workspace. An empty history opens a new chat.
+- **Chat commands (since 1.3.59).** Send `/help` to list the commands. `/clear`, `/new` and `/reset` start a fresh chat and keep the previous one in `/history`. Use `/rename My title`, `/compact`, `/stop` or `/settings` in the composer. The built-in Codex menu also offers `/model` and `/status`.
+
+- **Restore the last chat (since 1.3.57).** Codex Workbench restores the last local chat for the active solution or folder, including when you switch solutions. If the chat is missing or archived, Workbench opens the most recently updated conversation in that workspace. Clearing the chat or opening a workspace with no history opens a fresh draft.
 
 - **Editor and Solution Explorer actions (since 1.3.53).** Right-click a file, folder, project or solution and open **Codex Workbench**. Choose **Add to Codex**, **Explain**, **Write Unit Tests**, **Review**, **Review Changes**, **Suggest Commit Message** or **Write Pull Request Description**. The same menu is available in the code editor. Each action appends an editable draft to the chat for you to send.
 
