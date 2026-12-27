@@ -1165,7 +1165,12 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
         // The renderer caches inbox items and draft attachments independently of host RPC queries.
         var directory = ResolveUserDataDirectory(CurrentAttempt.ProfileKind);
         WriteShell(Path.Combine(directory, "shell", "shell-" + _webviewId + ".html"), ResolveResourceRoot());
-        core.Reload();
+        // A reload can reuse the previous HTML, including its initial route.
+        var address = new UriBuilder(core.Source)
+        {
+            Query = "webviewId=" + Uri.EscapeDataString(_webviewId) + "&revision=" + Guid.NewGuid().ToString("N")
+        };
+        core.Navigate(address.Uri.AbsoluteUri);
     }
 
     private void UpdateCurrentRoute(string route)
