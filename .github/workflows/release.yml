@@ -21,7 +21,7 @@ permissions:
 
 jobs:
   build-and-release:
-    runs-on: windows-2022
+    runs-on: windows-2025-vs2026
     env:
       VSIX_SIGNING_PFX_BASE64: ${{ secrets.VSIX_SIGNING_PFX_BASE64 }}
       VSIX_SIGNING_PFX_PASSWORD: ${{ secrets.VSIX_SIGNING_PFX_PASSWORD }}
@@ -29,14 +29,14 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           fetch-depth: 0
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v5
         with:
-          dotnet-version: 8.0.x
+          global-json-file: global.json
 
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v2
@@ -91,7 +91,7 @@ jobs:
 
       - name: Test
         shell: pwsh
-        run: dotnet test CodexVs2026Extension.sln -c Release --no-restore
+        run: dotnet test CodexVs2026Extension.sln -c Release --no-restore -p:BuildVsixPackage=false -- xUnit.ShadowCopy=false
 
       - name: Test frozen WebView compatibility
         run: node --test scripts/tests/webview-compatibility.test.mjs
@@ -102,7 +102,7 @@ jobs:
           Remove-Item -LiteralPath CodexVsix\CodexVsix.vsix -ErrorAction SilentlyContinue
           msbuild CodexVsix\CodexVsix.csproj `
             /t:Rebuild `
-            /m `
+            /m:1 /nr:false `
             /p:Configuration=Release `
             /p:RestoreLockedMode=true `
             /p:BuildVsixPackage=true `
