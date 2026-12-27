@@ -12,6 +12,41 @@ const assets = new URL('../../CodexVsix/UI/CodexWebview/webview/assets/', import
 const source = name => fs.readFileSync(new URL(name, assets), 'utf8');
 const composer = source('composer-B3BCMq_W.js');
 
+function checkSpelling() {
+    const script = source('../../workbench-spelling.js');
+    const editor = { spellcheck: false, lang: '', isConnected: true, contains: node => node === text };
+    const text = { nodeType: 3, data: 'unterscheidliche Daten in FinOffice und Class1.cs' };
+    const root = { lang: 'de-DE' };
+    let menu, update;
+    const document = {
+        documentElement: root,
+        querySelectorAll: () => [editor],
+        addEventListener: (type, listener) => { if (type === 'contextmenu') menu = listener; },
+        getSelection: () => ({ isCollapsed: true }),
+        caretRangeFromPoint: x => ({ startContainer: text, startOffset: x })
+    };
+    const window = {};
+    vm.runInNewContext(script, {
+        document, window, Node: { TEXT_NODE: 3 },
+        MutationObserver: class { constructor(callback) { update = callback; } observe() {} }
+    });
+    assert.equal(editor.spellcheck, true);
+    assert.equal(editor.lang, 'de-DE');
+    root.lang = 'fr-FR';
+    update();
+    assert.equal(editor.lang, 'fr-FR');
+    const click = clientX => menu({ target: { closest: () => editor }, clientX, clientY: 1 });
+    click(30);
+    assert.equal(window.workbenchSpelling.word(), null);
+    click(42);
+    assert.equal(window.workbenchSpelling.word(), null);
+    click(5);
+    assert.equal(window.workbenchSpelling.word(), 'unterscheidliche');
+    text.data += '!';
+    assert.equal(window.workbenchSpelling.replace('unterscheidliche', 'unterschiedliche'), false);
+}
+test('composer spelling follows the language and protects identifiers and edited drafts', checkSpelling);
+
 test('account usage control stays accessible before the CLI returns a weekly limit', async () => {
   const { useWorkbenchLimits } = await import(new URL('codex-workbench-limit-hints.js', assets));
   const host = new EventTarget();

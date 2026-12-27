@@ -79,6 +79,10 @@ This VSIX connects the locally installed Codex CLI to Visual Studio 2022 and 202
 
 Performance measurements, verification steps, and the status of manual testing in the regular Visual Studio instance are documented in the [code review](CODE-REVIEW.md) and [architecture plan](PLAN.md). See the [changelog](CHANGELOG.md) for the release history.
 
+## Spelling suggestions
+
+Right-click a word in the chat draft and choose a correction. Codex Workbench uses the Windows spelling dictionary for the selected interface language when installed. The browser menu remains available for other languages. Corrections are local and can be undone with **Ctrl+Z**.
+
 ## Chat commands
 
 Type one command in the chat input and send it with the arrow button or your configured shortcut. If you use **Always Ctrl+Enter**, press **Ctrl+Enter**. Keep the command on one line. For example, type `/clear` on its own to start a fresh chat, even if a file is attached.

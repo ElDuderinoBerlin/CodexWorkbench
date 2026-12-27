@@ -427,6 +427,10 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
         core.Settings.AreDevToolsEnabled = false;
 #endif
         core.Settings.AreDefaultContextMenusEnabled = true;
+        if (!_isSettingsSurface)
+            core.ContextMenuRequested += (_, args) =>
+                ChatSpelling.AddSuggestionsAsync(core, args, _viewModel.Localization.LanguageTag)
+                    .FileAndForget("CodexVsix/Spelling");
         core.Settings.AreBrowserAcceleratorKeysEnabled = true;
         core.Settings.IsStatusBarEnabled = false;
         core.WebMessageReceived += OnWebMessageReceived;

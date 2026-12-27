@@ -57,6 +57,7 @@ try {
         "UI\CodexWebview\codex-acquire-vscode-api-shim.js",
         "UI\CodexWebview\codex-visual-studio-history-guard.js",
         "UI\CodexWebview\workbench-commands.js",
+        "UI\CodexWebview\workbench-spelling.js",
         "UI\CodexWebview\codex-visual-studio-diagnostics.js"
     )
 

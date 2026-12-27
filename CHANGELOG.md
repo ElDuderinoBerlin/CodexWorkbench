@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.63 - 2026-12-27
+
+- Offer local spelling suggestions for the selected language when you right-click a word in the chat composer.
+
 ## 1.3.62 - 2026-12-27
 
 - Refresh Codex account usage and limit warnings in the background every five minutes.

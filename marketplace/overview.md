@@ -2,6 +2,7 @@
 
 Use your local Codex CLI in Visual Studio 2022 and 2026. Codex Workbench brings docked chat, solution context, agents, approvals, and file attachments into the IDE.
 
+- Right-click a word in the chat draft for local spelling suggestions in the selected language when the Windows dictionary is installed.
 - Start an agent from **View → New Codex Agent** and choose the model and reasoning effort in the chat.
 - Right-click a selection, file or project for Codex actions. Use **Alt+7** to preview an inline edit or **Alt+K** to add selected code to the chat draft.
 - Check Codex account usage beside **Clear**. The display refreshes every five minutes and warns you when a reported limit reaches 90%.
