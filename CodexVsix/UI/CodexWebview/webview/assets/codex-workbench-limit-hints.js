@@ -80,6 +80,11 @@ export function useWorkbenchLimits(React, request, intl, model, formatWindow) {
     const [response, refresh] = useAccountLimits(React, request);
     const [dismissed, setDismissed] = React.useState(new Set());
     const dialog = React.useRef(null);
+    const tip = React.useRef(null);
+    const [anchor, setAnchor] = React.useState(false);
+    const [, tick] = React.useReducer(value => value + 1, 0);
+    const hideTip = () => setAnchor(false);
+    const showTip = event => setAnchor(event.currentTarget);
     const windows = usageWindows(response, model);
     const nextReset = Math.min(...windows.map(item => item.reset ?? Infinity));
     React.useEffect(() => {
@@ -104,12 +109,39 @@ export function useWorkbenchLimits(React, request, intl, model, formatWindow) {
         const duration = minutes >= 1440
             ? [unit(Math.floor(minutes / 1440), 'day'), unit(Math.floor(minutes / 60) % 24, 'hour')]
             : [minutes >= 60 && unit(Math.floor(minutes / 60), 'hour'), unit(minutes % 60, 'minute')];
-        return resets + ' ' + date.toLocaleString(locale, options) + ' · ' + duration.filter(Boolean).join(' ');
+        const remaining = new Intl.RelativeTimeFormat(locale, { numeric: 'always' });
+        const firstUnit = minutes >= 1440 ? 'day' : minutes >= 60 ? 'hour' : 'minute';
+        const firstValue = minutes >= 1440 ? Math.floor(minutes / 1440) : minutes >= 60 ? Math.floor(minutes / 60) : minutes;
+        const prefix = remaining.formatToParts(firstValue, firstUnit)[0];
+        const relative = prefix.type === 'literal' ? prefix.value : '';
+        return resets + ' ' + date.toLocaleString(locale, options) + ' · ' + relative + duration.filter(Boolean).join(' ');
     };
+    React.useEffect(() => {
+        if (!anchor || !tip.current) return;
+        const bounds = anchor.getBoundingClientRect();
+        const popup = tip.current;
+        const left = Math.max(8, Math.min(bounds.right - popup.offsetWidth, window.innerWidth - popup.offsetWidth - 8));
+        const above = bounds.top - popup.offsetHeight - 8;
+        const below = bounds.bottom + 8;
+        popup.style.left = left + 'px';
+        popup.style.top = (above < 8 && below + popup.offsetHeight <= window.innerHeight - 8
+            ? below : Math.max(8, above)) + 'px';
+        const timer = setTimeout(tick, 60000);
+        window.addEventListener('scroll', hideTip, true);
+        window.addEventListener('resize', hideTip);
+        return () => {
+            clearTimeout(timer);
+            window.removeEventListener('scroll', hideTip, true);
+            window.removeEventListener('resize', hideTip);
+        };
+    });
     const warning = usageWarning(windows, dismissed);
     const largest = windows.reduce((a, b) => !a || b.percent > a.percent ? b : a, null);
     const buttonText = largest ? percent(largest) : usage;
-    const open = () => dialog.current?.showModal();
+    const open = () => {
+        hideTip();
+        dialog.current?.showModal();
+    };
     const dismiss = () => setDismissed(previous => new Set([...previous, warning.id + ':' + (warning.percent >= 100)]));
     const banner = warning && h('div', { className: 'cw-limit-banner', role: 'status' },
         h('span', null, h('strong', null, name(warning) + ' · ' + (warning.percent >= 100 ? reached : percent(warning) + ' ' + used)),
@@ -119,8 +151,16 @@ export function useWorkbenchLimits(React, request, intl, model, formatWindow) {
     const plan = response?.rateLimitsByLimitId?.codex?.planType ?? response?.rateLimits?.planType;
     const button = h(React.Fragment, null,
         h('button', { type: 'button', className: largest?.percent >= 90 ? 'cw-limit-button high' : 'cw-limit-button',
-            title: view, 'aria-label': largest ? view + ' · ' + buttonText : view,
+            title: largest ? undefined : view,
+            'aria-label': [view, ...windows.map(item => [name(item), percent(item) + ' ' + used, resetText(item)]
+                .filter(Boolean).join(' · '))].join(' · '),
+            onMouseEnter: showTip, onMouseLeave: hideTip, onFocus: showTip, onBlur: hideTip,
+            onKeyDown: event => { if (event.key === 'Escape') hideTip(); },
             'aria-haspopup': 'dialog', onClick: open }, buttonText),
+        anchor && largest ? h('div', { ref: tip, className: 'cw-limit-tip', role: 'tooltip' },
+            windows.map(item => h('div', { key: item.id },
+                h('header', null, name(item), h('strong', null, percent(item) + ' ' + used)),
+                item.reset && h('div', { className: 'cw-limit-reset' }, resetText(item))))) : null,
         h('dialog', { ref: dialog, className: 'cw-limit-dialog', 'aria-label': title,
             onClick: event => { if (event.target === dialog.current) dialog.current.close(); } },
             h('div', null,

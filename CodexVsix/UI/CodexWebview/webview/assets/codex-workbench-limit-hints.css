@@ -43,6 +43,27 @@ html.light :is(.cw-limit-banner, .cw-limit-button, .cw-limit-dialog) {
     border: none;
     padding: 0 6px;
 }
+.cw-limit-tip {
+    position: fixed;
+    box-sizing: border-box;
+    z-index: 2147483647;
+    pointer-events: none;
+    width: min(320px, calc(100vw - 24px));
+    padding: 10px 12px;
+    background: var(--vscode-editorHoverWidget-background, var(--vscode-sideBar-background));
+    color: var(--vscode-foreground);
+    font-size: .9em;
+    line-height: 1.45;
+    text-align: left;
+    white-space: normal;
+    border: 1px solid var(--vscode-panel-border);
+    border-radius: 10px;
+    box-shadow: 0 6px 16px #0005;
+}
+.cw-limit-tip > div + div { margin-top: 6px; }
+.cw-limit-tip header { display: flex; justify-content: space-between; gap: 8px; }
+.cw-limit-tip strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cw-limit-reset { color: var(--vscode-descriptionForeground); font-size: .94em; }
 .cw-limit-dialog {
     position: fixed;
     margin: auto;

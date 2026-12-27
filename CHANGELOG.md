@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.64 - 2026-12-27
+
+- Show local reset times and time remaining for each reported limit when hovering over or focusing the usage percentage.
+
 ## 1.3.63 - 2026-12-27
 
 - Offer local spelling suggestions for the selected language when you right-click a word in the chat composer.

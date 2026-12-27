@@ -51,11 +51,15 @@ test('account usage control stays accessible before the CLI returns a weekly lim
   const { useWorkbenchLimits } = await import(new URL('codex-workbench-limit-hints.js', assets));
   const host = new EventTarget();
   const effects = [];
-  let response;
+  let response, anchor;
   const React = {
     Fragment: 'fragment',
     createElement: (type, props, ...children) => ({ type, props, children }),
-    useState: initial => initial instanceof Set ? [initial, () => {}] : [response, value => { response = typeof value === 'function' ? value(response) : value; }],
+    useState: initial => {
+      if (initial instanceof Set) return [initial, () => {}];
+      if (initial === false) return [anchor, value => { anchor = value; }];
+      return [response, value => { response = typeof value === 'function' ? value(response) : value; }];
+    },
     useReducer: () => [0, () => {}],
     useEffect: effect => effects.push(effect),
     useRef: () => ({ current: null })
@@ -89,6 +93,21 @@ test('account usage control stays accessible before the CLI returns a weekly lim
     };
     host.dispatchEvent(notification);
     assert.equal(render().button.children[0].children[0], '23%');
+    const reset = Math.floor(Date.now() / 1000) + 3600;
+    const limits = notification.detail.params.rateLimitsByLimitId.codex;
+    limits.primary.resetsAt = reset;
+    limits.secondary = { windowDurationMins: 10080, usedPercent: 12, resetsAt: reset + 86400 };
+    host.dispatchEvent(notification);
+    const indicator = render().button.children[0];
+    indicator.props.onFocus({ currentTarget: {} });
+    const tip = render().button.children[1];
+    assert.equal(tip.props.role, 'tooltip');
+    assert.match(JSON.stringify(tip), /23% used/);
+    assert.match(JSON.stringify(tip), /12% used/);
+    assert.equal(JSON.stringify(tip).match(/Resets /g).length, 2);
+    assert.match(indicator.props['aria-label'], /Resets /);
+    indicator.props.onBlur();
+    assert.equal(render().button.children[1], null);
   } finally {
     cleanup();
     delete globalThis.window;

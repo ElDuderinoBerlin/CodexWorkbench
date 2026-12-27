@@ -126,6 +126,7 @@ The chat uses a windowed WebView2 and the Visual Studio environment font. The wi
 
 Codex Workbench refreshes account limits every five minutes while the app server is running and also applies live updates from the server. The percentage beside **Clear** shows the highest usage across the limits reported by your local Codex app server. For example, if you’ve used **92%** of your five-hour allowance and **36%** of your weekly allowance, the composer shows **92%** and warns you about the five-hour limit.
 
+- **Hover over the percentage** or focus it with the keyboard to see usage, local reset times and time remaining for each window.
 - **Open the overview** by clicking the percentage or **View usage** in the warning. Each available time window has its own progress bar, local reset time and time remaining until reset. Some accounts report just one window.
 - **Dismiss the warning** with **×**. It appears at **90%** for each window. If you reach **100%**, a separate notice appears even if you dismissed the earlier warning.
 - **Check for updates** with **Refresh** in the overview. Codex Workbench also listens for account updates and requests fresh values after a reset.
