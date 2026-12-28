@@ -50,6 +50,8 @@ This VSIX connects the locally installed Codex CLI to Visual Studio 2022 and 202
 
 - **Assistant image previews (since 1.3.45).** Display local screenshots and generated images directly in the conversation. Windows drive paths, file URLs, Unicode filenames and escaped paths are supported. Images from earlier responses remain viewable while their source files are available.
 
+- **Long pasted text.** The composer shows large pastes as removable text attachments. Click one to preview it. The full text travels in the message, including queued follow-ups, without requiring a file on disk.
+
 - **Clear draft (since 1.3.43).** Use the localized **Clear** button beside the attachment button to remove the current draft text, images, files and other attached context in one action. Submitted messages and queued follow-ups are preserved.
 
 - **Persistent chat zoom (since 1.3.42).** The selected zoom level is saved per Windows user and restored after restarting Visual Studio or opening another chat window.

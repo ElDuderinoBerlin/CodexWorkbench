@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.65 - 2026-12-28
+
+- Send long pasted text directly with chat messages and queued follow-ups.
+- Show a temporary status in the composer while files or configuration are loading.
+
 ## 1.3.64 - 2026-12-27
 
 - Show local reset times and time remaining for each reported limit when hovering over or focusing the usage percentage.

@@ -12,6 +12,65 @@ const assets = new URL('../../CodexVsix/UI/CodexWebview/webview/assets/', import
 const source = name => fs.readFileSync(new URL(name, assets), 'utf8');
 const composer = source('composer-B3BCMq_W.js');
 
+function checkLargePaste() {
+    const window = {};
+    let id = 0;
+    const runtime = { window, crypto: { randomUUID: () => String(++id) } };
+    vm.runInNewContext(source('../../workbench-paste.js'), runtime);
+    const paste = window.workbenchPaste;
+    const manager = source('app-server-manager-signals-B8yJv95l.js');
+    const app = source('app-main-CV7KqdWX.js');
+    const format = manager.slice(manager.indexOf('function qu(e){'), manager.indexOf('function Ju(e)'));
+    const queueInput = app.slice(app.indexOf('function bj('), app.indexOf('function xj('));
+    const speech = {
+        window, Jl: () => null, sd: context => context.fileAttachments.map(file => file.path).join('\n'),
+        Au: 'Request', Fd: () => [], Ue: () => [], gt: files => files
+    };
+    const build = vm.runInNewContext(format + 'const Mt = qu;' + queueInput + ';bj', speech);
+    const text = 'Start\r\n' + 'Änderung 🧩 <test>\r\n'.repeat(8000) + 'Ende';
+    const items = [];
+    const pasteHandler = vm.runInNewContext(composer.slice(composer.indexOf('function Mv('), composer.indexOf('function Nv(')) + ';Mv', {
+        window, Bt: () => ({ formatMessage: entry => entry.defaultMessage }), vt: () => ({}), Tt: {},
+        Z: { useRef: current => ({ current }), useLayoutEffect() {} }, ba: fn => fn,
+        pt: () => 'pending', Ys() {}, r: () => false,
+        H: assert.fail, O: assert.fail
+    });
+    const handler = pasteHandler({
+        canceledPendingFileAttachmentIds: new Set(), executionHostId: 'local', getAttachmentGen: () => 1,
+        setPendingFileAttachments() {}, setFileAttachments: update => items.push(...update([])),
+        setGeneratedPastedTextAttachmentPaths() {}, setPastedTextRestores() {}
+    });
+    handler.handlePastedText(text);
+    const first = items[0];
+    assert.equal(first.workbenchPastedText, text);
+    const second = paste.create('zweiter Text', 'Pasted text.txt');
+    assert.notEqual(first.path, second.path);
+    const context = { prompt: '', fileAttachments: [first], addedFiles: [], imageAttachments: [] };
+    const plain = build({ context });
+    assert.equal(plain.input[0].text, text + '\n');
+    assert.equal(plain.attachments.length, 0);
+    const queued = JSON.parse(JSON.stringify({ ...context, prompt: 'Bitte prüfen', fileAttachments: [first, second] }));
+    const followUp = build({ context: queued });
+    assert.equal(followUp.input[0].text, text + '\n\nzweiter Text\n\nBitte prüfen\n');
+    assert.equal(followUp.attachments.length, 0);
+    const file = { path: 'D:/Fixture/real.txt', label: 'real.txt' };
+    queued.fileAttachments = [file, second];
+    const mixed = build({ context: queued });
+    assert.equal(mixed.attachments[0].path, file.path);
+    assert.ok(!mixed.input[0].text.includes('Start'));
+    assert.ok(mixed.input[0].text.includes('zweiter Text'));
+    assert.ok(!mixed.input[0].text.includes(second.path));
+    assert.equal(paste.waiting('file-uploads'), true);
+    assert.equal(paste.waiting('loading-local-config'), true);
+    assert.equal(paste.waiting('unsupported-image-inputs'), false);
+    assert.ok(composer.includes('Qo===oc&&window.workbenchPaste.waiting(oc)'));
+    assert.ok(composer.includes('oc!==`empty-message`&&!window.workbenchPaste.waiting(oc)'));
+    assert.ok(composer.includes('i.find(t=>t.path===e)?.workbenchPastedText'));
+    assert.ok(composer.includes('window.workbenchPaste.files(r.fileAttachments)'));
+    assert.ok(composer.includes('window.workbenchPaste.files(d.fileAttachments)'));
+}
+test('long pastes reach the prompt and survive queue persistence without file references', checkLargePaste);
+
 function checkSpelling() {
     const script = source('../../workbench-spelling.js');
     const editor = { spellcheck: false, lang: '', isConnected: true, contains: node => node === text };
