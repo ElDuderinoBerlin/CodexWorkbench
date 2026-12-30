@@ -93,6 +93,9 @@ jobs:
         shell: pwsh
         run: dotnet test CodexVs2026Extension.sln -c Release --no-restore -p:BuildVsixPackage=false -- xUnit.ShadowCopy=false
 
+      - name: Test the shared worker with a simulated CLI
+        run: node --test scripts/tests/shared-worker.test.mjs
+
       - name: Test frozen WebView compatibility
         run: node --test scripts/tests/webview-compatibility.test.mjs
 

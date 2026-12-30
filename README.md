@@ -134,7 +134,7 @@ The worker makes one scheduled usage request every five minutes and distributes 
 
 ### Lifetime and recovery
 
-Closing one instance disconnects its pipe. Other windows can continue working. The worker exits 60 seconds after the last client disconnects. If the worker exits unexpectedly, the next request reconnects. Interrupted requests are never resubmitted automatically. To verify sharing, open **View → Codex Runtime Diagnostics** in two instances and compare their worker process IDs.
+Closing one instance disconnects its pipe. The worker interrupts requests that this instance had started, including one that Codex accepted after the window was gone. Other windows can continue working. If Codex does not confirm the interruption within five seconds and no other window uses the server, the worker ends it. The worker exits 60 seconds after the last client disconnects. If the worker exits unexpectedly, the next request reconnects. Interrupted requests are never resubmitted automatically. To verify sharing, open **View → Codex Runtime Diagnostics** in two instances and compare their worker process IDs.
 
 The VSSDK host manages the WebView, editor context, native diff view, and approval dialogs. The VSIX ships a self-contained worker for Windows x64 with its own .NET 11 runtime. The local Codex CLI controls runtime version, sign-in, and provider configuration. [Microsoft Learn on Visual Studio extensibility models](https://learn.microsoft.com/en-us/visualstudio/extensibility/visualstudio-extensibility/how-it-works/models/extensibility-models?view=visualstudio)
 
@@ -194,6 +194,10 @@ node scripts/Test-WebViewHistoryGuard.cjs
 msbuild CodexVsix/CodexVsix.csproj /t:Rebuild /m:1 /p:Configuration=Release /p:BuildVsixPackage=true
 ./scripts/Test-VsixPackage.ps1 -VsixPath CodexVsix/CodexVsix.vsix -TestGitWorker -TestAppServerWorker
 ```
+
+After a Release build of the solution, run `node --test scripts/tests/shared-worker.test.mjs`. It starts the built worker with a simulated CLI and checks interruption, late replies, unresponsive servers and isolation between windows. CI runs the same test.
+
+The shared server uses the WebSocket transport of the Codex CLI, which OpenAI describes as [experimental and unsupported](https://learn.chatgpt.com/docs/app-server.md). Check the fallback after a CLI update by comparing the worker process IDs with sharing turned on and off.
 
 After a solution build, run `pwsh -NoProfile -File ./scripts/Test-SharedWorker.ps1 -Configuration Release` in PowerShell 7.4 or newer with a WebSocket-capable Codex CLI on PATH. The test runs two clients in both modes, checks their process IDs and verifies that the surviving client still receives responses when its peer disconnects. It also starts two ephemeral threads in a temporary Codex home and checks that each client receives only its own start notification. The test sends no model prompt.
 

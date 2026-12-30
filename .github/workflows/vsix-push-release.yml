@@ -53,6 +53,8 @@ jobs:
           New-Item -ItemType Directory -Path $destination -Force | Out-Null
           Copy-Item -LiteralPath $worker -Destination $destination -ErrorAction Stop
           dotnet test CodexVs2026Extension.sln -c Release --no-restore -p:BuildVsixPackage=false -- xUnit.ShadowCopy=false
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node --test scripts/tests/shared-worker.test.mjs
 
       - name: Verify and collect VSIX
         id: package
