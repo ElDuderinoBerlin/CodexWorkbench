@@ -1,7 +1,9 @@
 using System;
+using System.Collections;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Pipes;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Security.Principal;
@@ -54,12 +56,25 @@ internal sealed class SharedWorkerConnection : IDisposable
             .AppendLine(new WindowsPrincipal(user).IsInRole(WindowsBuiltInRole.Administrator).ToString())
             .AppendLine(executable.ToUpperInvariant()).AppendLine(typeof(SharedWorkerConnection).Assembly.FullName)
             .AppendLine(configuration);
-        foreach (var name in new[] { "PATH", "USERPROFILE", "CODEX_HOME", "OPENAI_BASE_URL", "OPENAI_API_KEY",
-            "CODEX_API_KEY", "CLAUDE_CONFIG_DIR", "ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL",
-            "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN" })
-            key.AppendLine(Environment.GetEnvironmentVariable(name));
+        key.Append(DescribeEnvironment(Environment.GetEnvironmentVariables()));
         using var hash = SHA256.Create();
         return "CodexWorkbench-" + BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(key.ToString()))).Replace("-", "");
+    }
+
+    // The worker keeps the environment of the instance that started it. Every variable
+    // that can select an account, provider, model or proxy must therefore separate workers.
+    internal static string DescribeEnvironment(IDictionary variables)
+    {
+        var prefixes = new[] { "ANTHROPIC_", "CLAUDE_", "OPENAI_", "CODEX_", "AWS_", "GOOGLE_", "AZURE_" };
+        var names = new[] { "PATH", "USERPROFILE", "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY",
+            "NODE_EXTRA_CA_CERTS", "NODE_OPTIONS", "SSL_CERT_FILE", "SSL_CERT_DIR" };
+        var relevant = variables.Cast<DictionaryEntry>()
+            .Select(entry => new { Name = ((string)entry.Key).ToUpperInvariant(), Value = entry.Value as string })
+            .Where(entry => names.Contains(entry.Name) || prefixes.Any(prefix => entry.Name.StartsWith(prefix, StringComparison.Ordinal)))
+            .OrderBy(entry => entry.Name, StringComparer.Ordinal);
+        var description = new StringBuilder();
+        foreach (var entry in relevant) description.Append(entry.Name).Append('=').AppendLine(entry.Value);
+        return description.ToString();
     }
 
     internal static Task<SharedWorkerConnection> OpenAsync(string executable, string configuration, string mode,
