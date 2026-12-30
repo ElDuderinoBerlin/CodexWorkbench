@@ -374,6 +374,20 @@
                     </ToggleButton>
                     <ToggleButton Margin="-8,10,-8,0"
                                   Style="{StaticResource SettingsSwitchStyle}"
+                                  AutomationProperties.Name="{Binding Localization.SharedWorkerLabel}"
+                                  IsChecked="{Binding SharedWorkerEnabled, UpdateSourceTrigger=PropertyChanged}">
+                        <StackPanel>
+                            <TextBlock Foreground="{StaticResource TextPrimaryBrush}"
+                                       Text="{Binding Localization.SharedWorkerLabel}" />
+                            <TextBlock Margin="0,3,0,0"
+                                       Foreground="{StaticResource TextMutedBrush}"
+                                       FontSize="11"
+                                       Text="{Binding Localization.SharedWorkerDescription}"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                    </ToggleButton>
+                    <ToggleButton Margin="-8,10,-8,0"
+                                  Style="{StaticResource SettingsSwitchStyle}"
                                   AutomationProperties.Name="{Binding Localization.EnableDiagnosticLoggingLabel}"
                                   IsChecked="{Binding DiagnosticLoggingEnabled, UpdateSourceTrigger=PropertyChanged}">
                         <StackPanel>

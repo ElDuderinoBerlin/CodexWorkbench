@@ -88,6 +88,8 @@ public sealed class LocalizationService
         ["EnableDiagnosticLoggingLabel"] = "Enable diagnostic logs",
         ["ShowTooltipsLabel"] = "Show tooltips",
         ["ShowFollowUpSuggestionsLabel"] = "Show follow-up suggestions",
+        ["SharedWorkerLabel"] = "Share background process across Visual Studio instances",
+        ["SharedWorkerDescription"] = "Chats and permissions stay separate. Restart Visual Studio to apply changes.",
         ["UseAiFollowUpSuggestionsLabel"] = "Use AI for follow-up suggestions",
         ["UseAiFollowUpSuggestionsDescription"] = "Generate suggestions with the selected Codex model. Uses additional model requests.",
         ["ShowFollowUpSuggestionsDescription"] = "Suggest an editable next message after a completed response.",
@@ -499,6 +501,8 @@ public sealed class LocalizationService
         ["EnableDiagnosticLoggingLabel"] = "Habilitar logs de diagnóstico",
         ["ShowTooltipsLabel"] = "Mostrar dicas",
         ["ShowFollowUpSuggestionsLabel"] = "Mostrar sugestões de continuidade",
+        ["SharedWorkerLabel"] = "Compartilhar o processo em segundo plano entre instâncias do Visual Studio",
+        ["SharedWorkerDescription"] = "Mantém os chats e as permissões separados. Reinicie o Visual Studio para aplicar a alteração.",
         ["UseAiFollowUpSuggestionsLabel"] = "Usar IA para sugestões de continuidade",
         ["UseAiFollowUpSuggestionsDescription"] = "Gerar sugestões com o modelo Codex selecionado. Usa solicitações adicionais ao modelo.",
         ["ShowFollowUpSuggestionsDescription"] = "Sugerir uma próxima mensagem editável após uma resposta concluída.",
@@ -852,6 +856,8 @@ public sealed class LocalizationService
         ["EnableDiagnosticLoggingLabel"] = "Habilitar registros de diagnóstico",
         ["ShowTooltipsLabel"] = "Mostrar información sobre herramientas",
         ["ShowFollowUpSuggestionsLabel"] = "Mostrar sugerencias de seguimiento",
+        ["SharedWorkerLabel"] = "Compartir el proceso en segundo plano entre instancias de Visual Studio",
+        ["SharedWorkerDescription"] = "Los chats y los permisos permanecen separados. Reinicia Visual Studio para aplicar el cambio.",
         ["UseAiFollowUpSuggestionsLabel"] = "Usar IA para sugerencias de seguimiento",
         ["UseAiFollowUpSuggestionsDescription"] = "Generar sugerencias con el modelo Codex seleccionado. Usa solicitudes adicionales al modelo.",
         ["ShowFollowUpSuggestionsDescription"] = "Sugerir un próximo mensaje editable tras completar una respuesta.",
@@ -1209,6 +1215,8 @@ public sealed class LocalizationService
         ["EnableDiagnosticLoggingLabel"] = "Activer les journaux de diagnostic",
         ["ShowTooltipsLabel"] = "Afficher les infobulles",
         ["ShowFollowUpSuggestionsLabel"] = "Afficher les suggestions de suivi",
+        ["SharedWorkerLabel"] = "Partager le processus en arrière-plan entre les instances de Visual Studio",
+        ["SharedWorkerDescription"] = "Les conversations et les autorisations restent séparées. Redémarrez Visual Studio pour appliquer la modification.",
         ["UseAiFollowUpSuggestionsLabel"] = "Utiliser l’IA pour les suggestions de suivi",
         ["UseAiFollowUpSuggestionsDescription"] = "Générer des suggestions avec le modèle Codex sélectionné. Utilise des requêtes supplémentaires au modèle.",
         ["ShowFollowUpSuggestionsDescription"] = "Suggérer un prochain message modifiable après une réponse terminée.",
@@ -1566,6 +1574,8 @@ public sealed class LocalizationService
         ["EnableDiagnosticLoggingLabel"] = "Diagnoseprotokolle aktivieren",
         ["ShowTooltipsLabel"] = "Tooltips anzeigen",
         ["ShowFollowUpSuggestionsLabel"] = "Folgevorschläge anzeigen",
+        ["SharedWorkerLabel"] = "Hintergrundprozess zwischen Visual-Studio-Instanzen teilen",
+        ["SharedWorkerDescription"] = "Chats und Zugriffsrechte bleiben getrennt. Änderungen gelten nach dem Neustart von Visual Studio.",
         ["UseAiFollowUpSuggestionsLabel"] = "KI für Folgevorschläge verwenden",
         ["UseAiFollowUpSuggestionsDescription"] = "Vorschläge mit dem ausgewählten Codex-Modell erzeugen. Verwendet zusätzliche Modellanfragen.",
         ["ShowFollowUpSuggestionsDescription"] = "Nach einer abgeschlossenen Antwort einen bearbeitbaren Nachrichtenvorschlag anzeigen.",
@@ -1889,6 +1899,8 @@ public sealed class LocalizationService
     public string ReviewDeliveryLabel => Get("ReviewDeliveryLabel");
     public string OpenOnStartupLabel => Get("OpenOnStartupLabel");
     public string AutoCompactLongConversationsLabel => Get("AutoCompactLongConversationsLabel");
+    public string SharedWorkerLabel => Get("SharedWorkerLabel");
+    public string SharedWorkerDescription => Get("SharedWorkerDescription");
     public string UseAiFollowUpSuggestionsLabel => Get("UseAiFollowUpSuggestionsLabel");
     public string UseAiFollowUpSuggestionsDescription => Get("UseAiFollowUpSuggestionsDescription");
     public string ShowFollowUpSuggestionsLabel => Get("ShowFollowUpSuggestionsLabel");

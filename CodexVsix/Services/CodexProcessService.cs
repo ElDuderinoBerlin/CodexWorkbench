@@ -66,6 +66,8 @@ public sealed class CodexProcessService : IDisposable
     private readonly CodexDiagnosticLogger _diagnostics;
 
     private Process? _serverProcess;
+    private SharedWorkerConnection? _sharedWorker;
+    private bool? _sharing;
     private StreamWriter? _serverInput;
     private bool _serverIsSupervised;
     private TaskCompletionSource<bool>? _initializedTcs;
@@ -210,6 +212,23 @@ public sealed class CodexProcessService : IDisposable
             var cli = BuildStartInfo(executable, arguments, root);
             var worker = CodexWorkerProcess.CreateStartInfo(root, CodexWorkerProcess.FollowUpSuggestionMode);
             if (worker is null) return null;
+            var request = new JObject
+            {
+                ["fileName"] = cli.FileName,
+                ["arguments"] = cli.Arguments,
+                ["workingDirectory"] = root,
+                ["environment"] = JObject.FromObject(ReadEnvironmentVariables(settings.EnvironmentVariables)),
+                ["prompt"] = prompt
+            }.ToString(Formatting.None);
+            if (_sharing == true)
+            {
+                using var pipe = await SharedWorkerConnection.OpenAsync(worker.FileName, BuildServerConfigKey(settings),
+                    CodexWorkerProcess.FollowUpSuggestionMode, budget.Token).ConfigureAwait(false);
+                using var cancel = budget.Token.Register(pipe.Dispose);
+                await pipe.Input.WriteLineAsync(request).ConfigureAwait(false);
+                var result = await pipe.Output.ReadLineAsync().ConfigureAwait(false);
+                return result == null ? null : JsonConvert.DeserializeObject<string>(result);
+            }
             worker.RedirectStandardError = true;
             using var child = Process.Start(worker);
             if (child is null) return null;
@@ -217,13 +236,7 @@ public sealed class CodexProcessService : IDisposable
             {
                 using var input = new StreamWriter(child.StandardInput.BaseStream, new UTF8Encoding(false), 1024, true) { AutoFlush = true };
                 var errors = child.StandardError.ReadToEndAsync();
-                await input.WriteLineAsync(new JObject
-                {
-                    ["fileName"] = cli.FileName,
-                    ["arguments"] = cli.Arguments,
-                    ["environment"] = JObject.FromObject(ReadEnvironmentVariables(settings.EnvironmentVariables)),
-                    ["prompt"] = prompt
-                }.ToString(Formatting.None)).ConfigureAwait(false);
+                await input.WriteLineAsync(request).ConfigureAwait(false);
 
                 var response = child.StandardOutput.ReadLineAsync();
                 var stopped = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -245,7 +258,7 @@ public sealed class CodexProcessService : IDisposable
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException
-            or System.ComponentModel.Win32Exception or JsonException or OperationCanceledException)
+            or System.ComponentModel.Win32Exception or JsonException or OperationCanceledException or TimeoutException)
         {
             return null;
         }
@@ -1151,7 +1164,7 @@ public sealed class CodexProcessService : IDisposable
             {
                 await EnsureExecutableAvailableAsync(settings, userInitiated: false, cancellationToken).ConfigureAwait(false);
                 cancellationToken.ThrowIfCancellationRequested();
-                StartServerProcess(settings, workingDirectory);
+                await StartServerProcessAsync(settings, workingDirectory, cancellationToken).ConfigureAwait(false);
                 await InitializeServerAsync(cancellationToken).ConfigureAwait(false);
                 lock (_syncRoot) _lastServerStartError = string.Empty;
             }
@@ -1198,7 +1211,7 @@ public sealed class CodexProcessService : IDisposable
         lock (_syncRoot)
         {
             _initializedTcs?.TrySetResult(true);
-            if (_disposed || _serverInput is null) return;
+            if (_disposed || _serverInput is null || _sharedWorker != null) return;
             _rateLimitPolling = new CancellationTokenSource();
             var generation = _serverGeneration;
             _ = PollRateLimitsAsync(
@@ -1363,7 +1376,7 @@ public sealed class CodexProcessService : IDisposable
         }
     }
 
-    private void StartServerProcess(CodexExtensionSettings settings, string workingDirectory)
+    private async Task StartServerProcessAsync(CodexExtensionSettings settings, string workingDirectory, CancellationToken cancellationToken)
     {
         var executablePath = CodexExecutableResolver.ResolveExecutableLocation(settings.CodexExecutablePath, settings.EnvironmentVariables);
         if (string.IsNullOrWhiteSpace(executablePath))
@@ -1389,17 +1402,54 @@ public sealed class CodexProcessService : IDisposable
             foreach (var variable in overrides) launchInfo.EnvironmentVariables[variable.Key] = variable.Value;
         }
 
+        var configuration = NewtonsoftJsonCompatibility.Serialize(new JObject
+        {
+            ["fileName"] = serverInfo.FileName,
+            ["arguments"] = serverInfo.Arguments,
+            ["environment"] = JObject.FromObject(overrides)
+        }, Formatting.None);
+        SharedWorkerConnection? shared = null;
+        if ((_sharing ??= settings.UseSharedWorker) && workerInfo != null)
+        {
+            try
+            {
+                shared = await SharedWorkerConnection.OpenAsync(workerInfo.FileName, BuildServerConfigKey(settings),
+                    CodexWorkerProcess.AppServerMode, cancellationToken).ConfigureAwait(false);
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                timeout.CancelAfter(TimeSpan.FromSeconds(18));
+                using var stop = timeout.Token.Register(shared.Dispose);
+                await shared.Input.WriteLineAsync(configuration).ConfigureAwait(false);
+                if (await shared.Output.ReadLineAsync().ConfigureAwait(false) != "ready")
+                    throw new IOException("No shared endpoint.");
+                timeout.Token.ThrowIfCancellationRequested();
+            }
+            catch (Exception ex) when (ex is IOException or TimeoutException or UnauthorizedAccessException
+                or InvalidOperationException or OperationCanceledException or System.ComponentModel.Win32Exception)
+            {
+                shared?.Dispose();
+                shared = null;
+                cancellationToken.ThrowIfCancellationRequested();
+                // Older CLIs may only support stdio. No chat request has been sent yet.
+                _diagnostics.Write("appserver.private-fallback", new JObject { ["errorType"] = ex.GetType().Name });
+            }
+        }
+
         Process process;
         int processId;
         long generation;
+        StreamWriter input;
         lock (_syncRoot)
         {
-            if (_disposed) throw new ObjectDisposedException(nameof(CodexProcessService));
+            if (_disposed)
+            {
+                shared?.Dispose();
+                throw new ObjectDisposedException(nameof(CodexProcessService));
+            }
             generation = ++_serverGeneration;
-            process = new Process { StartInfo = launchInfo };
+            process = shared?.Worker ?? new Process { StartInfo = launchInfo };
             try
             {
-                process.Start();
+                if (shared is null) process.Start();
                 processId = process.Id;
             }
             catch
@@ -1409,23 +1459,17 @@ public sealed class CodexProcessService : IDisposable
             }
 
             _serverProcess = process;
+            _sharedWorker = shared;
             _serverIsSupervised = workerInfo is not null;
             _serverExecutablePath = executablePath;
-            _serverInput = new StreamWriter(process.StandardInput.BaseStream, new UTF8Encoding(false), 1024, false)
+            _serverInput = shared?.Input ?? new StreamWriter(process.StandardInput.BaseStream, new UTF8Encoding(false), 1024, false)
             {
                 AutoFlush = true,
                 NewLine = "\n"
             };
-            if (workerInfo is not null)
-            {
-                _serverInput.WriteLine(NewtonsoftJsonCompatibility.Serialize(new JObject
-                {
-                    ["fileName"] = serverInfo.FileName,
-                    ["arguments"] = serverInfo.Arguments,
-                    ["environment"] = JObject.FromObject(overrides)
-                }, Formatting.None));
-            }
+            input = _serverInput;
         }
+        if (workerInfo is not null && shared is null) await input.WriteLineAsync(configuration).ConfigureAwait(false);
 
         _diagnostics.Write(
             "appserver.process.started",
@@ -1434,18 +1478,20 @@ public sealed class CodexProcessService : IDisposable
                 ["generation"] = generation,
                 ["processId"] = processId,
                 ["executable"] = Path.GetFileName(executablePath),
+                ["shared"] = shared != null,
                 ["supervised"] = workerInfo is not null
             });
 
-        _ = Task.Run(() => ReadStdoutLoopAsync(process, generation));
-        _ = Task.Run(() => ReadStderrLoopAsync(process, generation));
+        var output = shared?.Output ?? process.StandardOutput;
+        _ = Task.Run(() => ReadStdoutLoopAsync(process, output, generation));
+        if (shared is null) _ = Task.Run(() => ReadStderrLoopAsync(process, generation));
     }
 
-    private async Task ReadStdoutLoopAsync(Process process, long generation)
+    private async Task ReadStdoutLoopAsync(Process process, StreamReader output, long generation)
     {
         try
         {
-            while (await process.StandardOutput.ReadLineAsync().ConfigureAwait(false) is { } line)
+            while (await output.ReadLineAsync().ConfigureAwait(false) is { } line)
             {
                 if (string.IsNullOrWhiteSpace(line))
                 {
@@ -4931,6 +4977,7 @@ public sealed class CodexProcessService : IDisposable
         ActiveTurnState? turnState;
         StreamWriter? input;
         bool supervised;
+        SharedWorkerConnection? shared;
 
         lock (_syncRoot)
         {
@@ -4952,6 +4999,8 @@ public sealed class CodexProcessService : IDisposable
             turnState = _activeTurn;
             input = _serverInput;
             supervised = _serverIsSupervised;
+            shared = _sharedWorker;
+            _sharedWorker = null;
             _threadId = null;
             _threadConfigKey = null;
             _threadLoaded = false;
@@ -4984,7 +5033,7 @@ public sealed class CodexProcessService : IDisposable
         }
         finally
         {
-            StopServerProcess(process, input, supervised);
+            StopServerProcess(process, input, supervised, shared);
         }
     }
 
@@ -4993,6 +5042,7 @@ public sealed class CodexProcessService : IDisposable
         Process? process;
         StreamWriter? input;
         bool supervised;
+        SharedWorkerConnection? shared;
         List<TaskCompletionSource<JToken?>> pendingRequests;
 
         lock (_syncRoot)
@@ -5001,6 +5051,8 @@ public sealed class CodexProcessService : IDisposable
             process = _serverProcess;
             input = _serverInput;
             supervised = _serverIsSupervised;
+            shared = _sharedWorker;
+            _sharedWorker = null;
             pendingRequests = _pendingRequests.Values.Select(request => request.Completion).ToList();
             _pendingRequests.Clear();
             _serverProcess = null;
@@ -5028,11 +5080,17 @@ public sealed class CodexProcessService : IDisposable
             pendingRequest.TrySetException(new InvalidOperationException(GetLocalization().AppServerClosedUnexpectedly));
         }
 
-        StopServerProcess(process, input, supervised);
+        StopServerProcess(process, input, supervised, shared);
     }
 
-    private static void StopServerProcess(Process? process, StreamWriter? input, bool supervised)
+    private static void StopServerProcess(Process? process, StreamWriter? input, bool supervised, SharedWorkerConnection? shared)
     {
+        if (shared != null)
+        {
+            shared.Dispose();
+            return;
+        }
+
         try
         {
             input?.Dispose();

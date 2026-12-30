@@ -274,6 +274,8 @@ while ($line = [Console]::ReadLine()) {
 ");
         return new CodexExtensionSettings
         {
+            // This fixture emulates the legacy single-client stdio protocol.
+            UseSharedWorker = false,
             CodexExecutablePath = executable,
             WorkingDirectory = workspace,
             EnvironmentVariables = "CODEX_VSIX_TEST_SCENARIO=" + scenario

@@ -227,6 +227,17 @@ internal sealed class CodexOfficialWebViewBridge : IDisposable
                 PostFollowUpSuggestionsSettingsState();
                 return;
 
+            case "shared-worker-settings-request":
+            case "shared-worker-settings-set":
+                if ((string?)message["type"] == "shared-worker-settings-set" && message["enabled"]?.Type == JTokenType.Boolean)
+                    _viewModel.SharedWorkerEnabled = message["enabled"]!.Value<bool>();
+                Post(new JObject
+                {
+                    ["type"] = "shared-worker-settings-state",
+                    ["enabled"] = _viewModel.SharedWorkerEnabled
+                });
+                return;
+
             case "ai-follow-up-suggestions-settings-request":
                 PostAiFollowUpSuggestionsState();
                 return;

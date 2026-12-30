@@ -11,6 +11,7 @@
     let suggestionsEnabled = suggestionsMeta?.getAttribute('content') !== 'false';
     const aiSuggestionsMeta = document.querySelector('meta[name="codex-ai-follow-up-suggestions-enabled"]');
     let aiSuggestionsEnabled = aiSuggestionsMeta?.getAttribute('content') !== 'false';
+    let sharedWorkerEnabled = true;
     let mountScheduled = false;
     let observer = null;
 
@@ -22,6 +23,8 @@
                 label: 'Habilitar logs de diagnóstico',
                 tooltipLabel: 'Mostrar dicas',
                 suggestionsLabel: 'Mostrar sugestões de continuidade',
+                sharedWorkerLabel: 'Compartilhar o processo em segundo plano entre instâncias do Visual Studio',
+                sharedWorkerDescription: 'Mantém os chats e as permissões separados. Reinicie o Visual Studio para aplicar a alteração.',
                 aiSuggestionsLabel: 'Usar IA para sugestões de continuidade',
                 aiSuggestionsDescription: 'Gerar sugestões com o modelo Codex selecionado. Usa solicitações adicionais ao modelo.',
                 suggestionsDescription: 'Sugerir uma próxima mensagem editável após uma resposta concluída.',
@@ -36,6 +39,8 @@
                 label: 'Habilitar registros de diagnóstico',
                 tooltipLabel: 'Mostrar información sobre herramientas',
                 suggestionsLabel: 'Mostrar sugerencias de seguimiento',
+                sharedWorkerLabel: 'Compartir el proceso en segundo plano entre instancias de Visual Studio',
+                sharedWorkerDescription: 'Los chats y los permisos permanecen separados. Reinicia Visual Studio para aplicar el cambio.',
                 aiSuggestionsLabel: 'Usar IA para sugerencias de seguimiento',
                 aiSuggestionsDescription: 'Generar sugerencias con el modelo Codex seleccionado. Usa solicitudes adicionales al modelo.',
                 suggestionsDescription: 'Sugerir un próximo mensaje editable tras completar una respuesta.',
@@ -49,6 +54,8 @@
                 group: 'Visual Studio',
                 tooltipLabel: 'Afficher les infobulles',
                 suggestionsLabel: 'Afficher les suggestions de suivi',
+                sharedWorkerLabel: 'Partager le processus en arrière-plan entre les instances de Visual Studio',
+                sharedWorkerDescription: 'Les conversations et les autorisations restent séparées. Redémarrez Visual Studio pour appliquer la modification.',
                 aiSuggestionsLabel: 'Utiliser l’IA pour les suggestions de suivi',
                 aiSuggestionsDescription: 'Générer des suggestions avec le modèle Codex sélectionné. Utilise des requêtes supplémentaires au modèle.',
                 suggestionsDescription: 'Suggérer un prochain message modifiable après une réponse terminée.',
@@ -63,6 +70,8 @@
                 group: 'Visual Studio',
                 tooltipLabel: 'Tooltips anzeigen',
                 suggestionsLabel: 'Folgevorschläge anzeigen',
+                sharedWorkerLabel: 'Hintergrundprozess zwischen Visual-Studio-Instanzen teilen',
+                sharedWorkerDescription: 'Chats und Zugriffsrechte bleiben getrennt. Änderungen gelten nach dem Neustart von Visual Studio.',
                 aiSuggestionsLabel: 'KI für Folgevorschläge verwenden',
                 aiSuggestionsDescription: 'Vorschläge mit dem ausgewählten Codex-Modell erzeugen. Verwendet zusätzliche Modellanfragen.',
                 suggestionsDescription: 'Nach einer abgeschlossenen Antwort einen bearbeitbaren Nachrichtenvorschlag anzeigen.',
@@ -76,6 +85,8 @@
             group: 'Visual Studio',
             tooltipLabel: 'Show tooltips',
             suggestionsLabel: 'Show follow-up suggestions',
+            sharedWorkerLabel: 'Share background process across Visual Studio instances',
+            sharedWorkerDescription: 'Chats and permissions stay separate. Restart Visual Studio to apply changes.',
             aiSuggestionsLabel: 'Use AI for follow-up suggestions',
             aiSuggestionsDescription: 'Generate suggestions with the selected Codex model. Uses additional model requests.',
             suggestionsDescription: 'Suggest an editable next message after a completed response.',
@@ -176,6 +187,8 @@
             suggestionsMeta.setAttribute('content', String(suggestionsEnabled));
             window.dispatchEvent(new Event('codex-follow-up-suggestions-changed'));
         }
+        const sharedRow = document.getElementById('codex-vs-shared-worker-toggle');
+        if (sharedRow) sharedRow.setAttribute('aria-checked', String(sharedWorkerEnabled));
         const aiRow = document.getElementById('codex-vs-ai-follow-up-suggestions-toggle');
         if (aiRow) aiRow.setAttribute('aria-checked', aiSuggestionsEnabled ? 'true' : 'false');
         if (aiSuggestionsMeta && aiSuggestionsMeta.getAttribute('content') !== String(aiSuggestionsEnabled)) {
@@ -270,6 +283,14 @@
             }
         ));
         group.appendChild(createSwitch(
+            'codex-vs-shared-worker-toggle', localized.sharedWorkerLabel, localized.sharedWorkerDescription, sharedWorkerEnabled,
+            function () {
+                sharedWorkerEnabled = !sharedWorkerEnabled;
+                updateSwitch();
+                post({ type: 'shared-worker-settings-set', enabled: sharedWorkerEnabled });
+            }
+        ));
+        group.appendChild(createSwitch(
             'codex-vs-diagnostics-toggle', localized.label, localized.description, enabled,
             function () {
                 enabled = !enabled;
@@ -279,6 +300,7 @@
         ));
         section.append(heading, group);
         anchor.insertAdjacentElement('afterend', section);
+        post({ type: 'shared-worker-settings-request' });
         post({ type: 'diagnostic-settings-request' });
         post({ type: 'tooltip-settings-request' });
         post({ type: 'follow-up-suggestions-settings-request' });
@@ -319,6 +341,9 @@
         } else if (message.type === 'follow-up-suggestions-settings-state') {
             suggestionsEnabled = message.enabled !== false;
             updateSwitch();
+        } else if (message.type === 'shared-worker-settings-state') {
+            sharedWorkerEnabled = message.enabled !== false;
+            updateSwitch();
         } else if (message.type === 'ai-follow-up-suggestions-settings-state') {
             aiSuggestionsEnabled = message.enabled !== false;
             updateSwitch();
@@ -331,6 +356,7 @@
     installStyles();
     updateSwitch();
     updateObserverForRoute();
+    post({ type: 'shared-worker-settings-request' });
     post({ type: 'diagnostic-settings-request' });
     post({ type: 'tooltip-settings-request' });
     post({ type: 'follow-up-suggestions-settings-request' });

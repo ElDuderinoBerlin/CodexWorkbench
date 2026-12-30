@@ -44,5 +44,6 @@ public sealed class CodexExtensionSettings
 
     public bool ShowFollowUpSuggestions { get; set; } = true;
 
+    public bool UseSharedWorker { get; set; } = true;
     public bool UseAiFollowUpSuggestions { get; set; } = true;
 }

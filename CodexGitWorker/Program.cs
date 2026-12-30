@@ -4,6 +4,7 @@ using CodexGitWorker;
 
 Console.OutputEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
 
+if (args is ["shared", var pipeName]) return await SharedWorkerHost.RunAsync(pipeName);
 if (args is ["app-server"]) return await AppServerProcess.RunAsync();
 if (args is ["follow-up-suggestion"]) return await CodexGitWorkerSuggestion.RunAsync();
 if (args.Length != 0) return 2;

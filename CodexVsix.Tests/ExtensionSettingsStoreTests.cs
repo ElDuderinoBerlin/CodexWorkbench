@@ -43,6 +43,20 @@ public sealed class ExtensionSettingsStoreTests
     }
 
     [Fact]
+    public void SharedWorkerIsEnabledForExistingSettingsAndCanBeDisabled()
+    {
+        using var temp = new TemporaryDirectory();
+        var file = Path.Combine(temp.Path, "settings.json");
+        File.WriteAllText(file, "{}");
+        var store = new ExtensionSettingsStore(file);
+        var settings = store.Load();
+        Assert.True(settings.UseSharedWorker);
+        settings.UseSharedWorker = false;
+        store.Save(settings);
+        Assert.False(new ExtensionSettingsStore(file).Load().UseSharedWorker);
+    }
+
+    [Fact]
     public void FollowUpSuggestionsDefaultToEnabledAndPersistAcrossLoads()
     {
         using var temp = new TemporaryDirectory();

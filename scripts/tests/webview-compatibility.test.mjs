@@ -791,6 +791,13 @@ test('tooltip and suggestion settings follow persisted state and localized switc
     assert.equal(suggestions.attributes['aria-checked'], 'true');
     assert.equal(context.getFollowUpSuggestionsEnabled(), true);
     assert.equal(updates, 2);
+    const sharing = elements.get('codex-vs-shared-worker-toggle');
+    assert.match(sharing.attributes['aria-label'], /Visual Studio|Visual-Studio/);
+    assert.equal(sharing.attributes['aria-checked'], 'true');
+    sharing.click();
+    assert.ok(messages.some(message => message.type === 'shared-worker-settings-set' && message.enabled === false));
+    listeners['codex-host-message']({ detail: { type: 'shared-worker-settings-state', enabled: true } });
+    assert.equal(sharing.attributes['aria-checked'], 'true');
     const aiRow = elements.get('codex-vs-ai-follow-up-suggestions-toggle');
     assert.equal(aiRow.attributes['aria-label'], aiLabel);
     assert.equal(context.getAiFollowUpSuggestionsEnabled(), true);

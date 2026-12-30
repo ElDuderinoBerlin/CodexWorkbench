@@ -11,8 +11,13 @@ internal static class CodexGitWorkerSuggestion
 
     internal static async Task<int> RunAsync()
     {
-        using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         using var input = new StreamReader(Console.OpenStandardInput(), Utf8);
+        return await ServeAsync(input, Console.Out);
+    }
+
+    internal static async Task<int> ServeAsync(StreamReader input, TextWriter output)
+    {
+        using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         try
         {
             var line = await input.ReadLineAsync(budget.Token);
@@ -23,7 +28,7 @@ internal static class CodexGitWorkerSuggestion
             var settings = new ProcessStartInfo(launch.FileName)
             {
                 Arguments = launch.Arguments ?? string.Empty,
-                WorkingDirectory = Environment.CurrentDirectory,
+                WorkingDirectory = launch.WorkingDirectory ?? Environment.CurrentDirectory,
                 UseShellExecute = false,
                 CreateNoWindow = true,
                 RedirectStandardInput = true,
@@ -58,7 +63,7 @@ internal static class CodexGitWorkerSuggestion
                 await completion;
                 var text = await response;
                 if (child.ExitCode != 0 || string.IsNullOrWhiteSpace(text)) return 1;
-                Console.WriteLine(JsonSerializer.Serialize(text));
+                await output.WriteLineAsync(JsonSerializer.Serialize(text));
                 return 0;
             }
             finally
@@ -101,5 +106,5 @@ internal static class CodexGitWorkerSuggestion
         return text;
     }
 
-    private sealed record SuggestionLaunch(string FileName, string? Arguments, string Prompt, Dictionary<string, string>? Environment);
+    private sealed record SuggestionLaunch(string FileName, string? Arguments, string Prompt, Dictionary<string, string>? Environment, string? WorkingDirectory = null);
 }

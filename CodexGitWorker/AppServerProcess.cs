@@ -92,5 +92,5 @@ internal static class AppServerProcess
             await output.WriteLineAsync(line.AsMemory(), cancellationToken);
     }
 
-    private sealed record ServerLaunch(string FileName, string? Arguments, Dictionary<string, string>? Environment);
+    internal sealed record ServerLaunch(string FileName, string? Arguments, Dictionary<string, string>? Environment);
 }

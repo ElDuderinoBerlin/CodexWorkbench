@@ -1159,6 +1159,18 @@ public sealed class CodexToolWindowViewModel : INotifyPropertyChanged, IDisposab
         }
     }
 
+    public bool SharedWorkerEnabled
+    {
+        get => Settings.UseSharedWorker;
+        set
+        {
+            if (Settings.UseSharedWorker == value) return;
+            Settings.UseSharedWorker = value;
+            SaveSettings();
+            OnPropertyChanged();
+        }
+    }
+
     public bool AiFollowUpSuggestionsEnabled
     {
         get => Settings.UseAiFollowUpSuggestions;

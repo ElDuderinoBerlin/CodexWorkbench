@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.68 - 2026-12-30
+
+- Share the background worker and compatible Codex App Server across Visual Studio instances by default.
+- Keep a dedicated connection per window, coordinate quota checks and allow opting out in General settings.
+
 ## 1.3.67 - 2026-12-30
 
 - Attach the file from a Visual Studio document tab directly to the current Codex draft from the tab's context menu.
