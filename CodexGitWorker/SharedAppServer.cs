@@ -91,7 +91,11 @@ internal sealed class SharedAppServer : IDisposable
         {
             var requests = SendRequestsAsync();
             var replies = ReceiveAsync();
-            try { await await Task.WhenAny(requests, replies); }
+            try
+            {
+                if (await Task.WhenAny(requests, replies) == requests) await FinishTurnsAsync(replies);
+                await await Task.WhenAny(requests, replies);
+            }
             finally
             {
                 hub.clients.TryRemove(this, out _);
@@ -106,6 +110,7 @@ internal sealed class SharedAppServer : IDisposable
         {
             while (await input.ReadLineAsync(closed.Token) is { } line)
             {
+                NoteTurnRequest(line);
                 await SendAsync(line);
                 if (line.Contains("\"initialized\"", StringComparison.Ordinal))
                 {
@@ -126,8 +131,105 @@ internal sealed class SharedAppServer : IDisposable
         internal async Task WriteAsync(string line)
         {
             await writes.WaitAsync(closed.Token);
-            try { await output.WriteLineAsync(line.AsMemory(), closed.Token); }
+            try { if (!leaving) await output.WriteLineAsync(line.AsMemory(), closed.Token); }
+            catch (IOException) { leaving = true; } // Keep reading until this client's turns have ended.
             finally { writes.Release(); }
+        }
+
+        // The app server outlives this connection. Turns started here must not keep
+        // running unseen after Stop dropped the pipe or Visual Studio closed.
+        private const string InterruptPrefix = "workbench-interrupt-";
+        private readonly object turns = new();
+        private readonly Dictionary<string, string> starting = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, string> running = new(StringComparer.Ordinal);
+        private readonly TaskCompletionSource idle = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private volatile bool leaving;
+
+        private void NoteTurnRequest(string line)
+        {
+            if (!line.Contains("\"turn/start\"", StringComparison.Ordinal) &&
+                !line.Contains("\"review/start\"", StringComparison.Ordinal)) return;
+            using var json = JsonDocument.Parse(line, new JsonDocumentOptions { MaxDepth = 512 });
+            var root = json.RootElement;
+            if (Text(root, "method") is not ("turn/start" or "review/start") || !root.TryGetProperty("id", out var id) ||
+                !root.TryGetProperty("params", out var args) || Text(args, "threadId") is not { } thread) return;
+            lock (turns) starting[id.GetRawText()] = thread;
+        }
+
+        // Returns the interrupt for a turn that only received its id after the client had left.
+        private string? NoteTurnReply(string message)
+        {
+            lock (turns)
+            {
+                if (starting.Count == 0 && running.Count == 0) return null;
+            }
+            // Streaming notifications are frequent and never end a turn.
+            if (message.Contains("\"method\"", StringComparison.Ordinal) &&
+                !message.Contains("\"turn/completed\"", StringComparison.Ordinal)) return null;
+            using var json = JsonDocument.Parse(message, new JsonDocumentOptions { MaxDepth = 512 });
+            var root = json.RootElement;
+            if (Text(root, "method") is { } method)
+            {
+                if (method == "turn/completed" && root.TryGetProperty("params", out var args) &&
+                    args.TryGetProperty("turn", out var ended) && Text(ended, "id") is { } completed)
+                {
+                    lock (turns)
+                    {
+                        running.Remove(completed);
+                        SignalIdle();
+                    }
+                }
+                return null;
+            }
+
+            if (!root.TryGetProperty("id", out var id)) return null;
+            lock (turns)
+            {
+                if (!starting.Remove(id.GetRawText(), out var thread)) return null;
+                var started = default(string);
+                if (root.TryGetProperty("result", out var result) && result.ValueKind == JsonValueKind.Object)
+                {
+                    thread = Text(result, "reviewThreadId") ?? thread;
+                    if (result.TryGetProperty("turn", out var turn)) started = Text(turn, "id");
+                }
+                if (started != null) running[started] = thread;
+                SignalIdle();
+                return started != null && leaving ? Interrupt(started, thread) : null;
+            }
+        }
+
+        private void SignalIdle()
+        {
+            if (leaving && starting.Count == 0 && running.Count == 0) idle.TrySetResult();
+        }
+
+        private static string Interrupt(string turnId, string threadId) => JsonSerializer.Serialize(new
+        {
+            id = InterruptPrefix + turnId, method = "turn/interrupt", @params = new { threadId, turnId }
+        });
+
+        private static string? Text(JsonElement obj, string key) =>
+            obj.ValueKind == JsonValueKind.Object && obj.TryGetProperty(key, out var value) &&
+            value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+        private async Task FinishTurnsAsync(Task replies)
+        {
+            string[] interrupts;
+            lock (turns)
+            {
+                leaving = true;
+                interrupts = running.Select(turn => Interrupt(turn.Key, turn.Value)).ToArray();
+                SignalIdle();
+            }
+            foreach (var interrupt in interrupts) await SendAsync(interrupt);
+            if (await Task.WhenAny(idle.Task, replies, Task.Delay(TimeSpan.FromSeconds(5))) == idle.Task) return;
+
+            // The server ignored the interrupt. Without another client it can be replaced,
+            // as a dedicated worker would do. Never take down turns of other windows.
+            hub.clients.TryRemove(this, out _);
+            await Startup.WaitAsync();
+            try { if (ReferenceEquals(current, hub) && hub.clients.IsEmpty) Stop(); }
+            finally { Startup.Release(); }
         }
 
         // Codex broadcasts thread lifecycle events to every socket, even for
@@ -195,6 +297,12 @@ internal sealed class SharedAppServer : IDisposable
                             hub.BroadcastLimits(result);
                         continue;
                     }
+                }
+                if (NoteTurnReply(text) is { } interrupt) await SendAsync(interrupt);
+                if (text.Contains(InterruptPrefix, StringComparison.Ordinal))
+                {
+                    using var json = JsonDocument.Parse(text, new JsonDocumentOptions { MaxDepth = 512 });
+                    if (Text(json.RootElement, "id")?.StartsWith(InterruptPrefix, StringComparison.Ordinal) == true) continue;
                 }
                 if (ShouldRelay(text)) await WriteAsync(text);
             }

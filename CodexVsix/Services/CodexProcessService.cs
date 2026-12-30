@@ -426,7 +426,11 @@ public sealed class CodexProcessService : IDisposable
         {
             if (!_shutdown.IsCancellationRequested && !turnState.Completion.Task.IsCompleted)
             {
+                bool shared;
+                lock (_syncRoot) shared = _sharedWorker is not null && _serverGeneration == generation;
+                // A dedicated server ends here. The shared worker interrupts the turn after the pipe closes.
                 RestartServer(clearConfig: false, expectedGeneration: generation);
+                if (shared) turnState.OnError(GetLocalization().StopUnconfirmedMessage + Environment.NewLine);
             }
 
             turnState.TrySetResult(1);
