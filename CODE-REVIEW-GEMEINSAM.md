@@ -2,7 +2,7 @@
 
 30. Dezember 2026 · Codex Workbench 1.3.68 (`6d68a0a`) · Claude Workbench 1.1.73 (`8a180f3`)
 
-**Stand 30. Dezember 2026: Alle 15 Befunde sind umgesetzt** (1 × P1, 7 × P2, 7 × P3), je Befund und Add-in ein Commit. Enthalten in Codex Workbench 1.3.69 und Claude Workbench 1.1.84. Offene Kästchen sind Prüfungen unter Windows und Entscheidungen.
+**Stand 30. Dezember 2026: Alle 15 Befunde sind umgesetzt** (1 × P1, 7 × P2, 7 × P3), je Befund und Add-in ein Commit. Enthalten in Codex Workbench 1.3.69 und Claude Workbench 1.1.85. Offene Kästchen sind Prüfungen unter Windows und Entscheidungen.
 
 **So wird abgehakt:** `- [ ]` durch `- [x] ✅` ersetzen. In der Übersicht steht ✅, sobald ein Befund umgesetzt und committet ist.
 
@@ -41,7 +41,9 @@ P1 betrifft den Kernablauf, P2 konkrete Fehlfunktionen oder Datenverlust, P3 Ran
 - [x] ✅ Claude: `Test-Composer.mjs` bestanden.
 - [x] ✅ JavaScript-Syntax aller 16 projekteigenen WebView-Skripte geprüft.
 - [x] ✅ Quellcode beider Worker fehlerfrei gebaut, 0 Warnungen. `WorkerJob` war dabei durch einen leeren Ersatz ausgetauscht, weil er Windows-APIs nutzt.
-- [ ] .NET-Tests, VSIX-Build und Paketprüfung unter Windows ausführen. In diesem Review nicht gelaufen.
+- [x] ✅ Codex 1.3.69 unter Windows: .NET-Tests, 6 Worker-Tests, VSIX-Build und Paketprüfung bestanden.
+- [x] ✅ Claude 1.1.85 unter Windows: VSIX-Build und 12 Worker-Tests bestanden.
+- [ ] Claude 1.1.85: Ausgabe von `Test-VsixPackage.ps1` und `Test-Worker.ps1` bestätigen.
 
 ## Phase 1 · Geteilter Hintergrundprozess
 
@@ -279,7 +281,7 @@ Codex nutzt im geteilten Modus außerdem den WebSocket-Transport der CLI. OpenAI
 [Protokolltest](CodexVsix.Tests/CodexProcessServiceProtocolTests.cs#L278) · [Codex-CI](.github/workflows/ci.yml#L46) · [Claude-CI](../claude-visual-studio-extension/.github/workflows/build.yml#L43)
 
 - [x] ✅ Simulierte CLI für beide Projekte anlegen und die Fälle aus R23, R24, R25, R27, R28 und R31 in der CI prüfen.
-- [ ] Entscheiden, ob der geteilte Modus in Codex Standard bleibt. R23 ist behoben, die Voreinstellung ist unverändert.
+- [ ] Entscheiden, ob der geteilte Modus in Codex Standard bleibt. Zum Testen bleibt er vorerst eingeschaltet.
 - [x] ✅ Prüfung des Rückfalls auf den eigenen Server nach einem CLI-Update im README beschreiben.
 
 **Umgesetzt** in Codex `b9f21f2` · Claude `c511566`.
@@ -307,7 +309,7 @@ Neun geprüfte Dateien sind nach Ersetzen des Produktnamens identisch, darunter 
 | Claude, Worker | ✅ 12 Tests bestanden, mehrfach wiederholt |
 | Claude, `Test-Account.cs` und `Test-Quota.cs` | ✅ bestanden |
 | WebView-Tests beider Projekte | ✅ bestanden |
-| Code mit WPF- und Visual-Studio-Typen | ⏳ nur auf neue Compilerfehler geprüft, nicht gebaut |
+| Code mit WPF- und Visual-Studio-Typen | ✅ beide VSIX-Pakete unter Windows gebaut |
 
 Befehle für Developer PowerShell, PowerShell 7.4 oder neuer:
 
@@ -327,4 +329,5 @@ D:\Application-Development\claude-visual-studio-extension\scripts\Test-SharedWor
 - [ ] Zwei Visual-Studio-Instanzen mit derselben Projektmappe: Senden, Stop und Schließen in beiden Erweiterungen geprüft.
 - [ ] Offene manuelle Punkte aus dem [bisherigen Review](CODE-REVIEW.md) erledigt: Keep, Undo und Redo im regulären Visual Studio, Vergleich nach Stop, gemischter Drop aus Bild und Quelltext.
 - [x] ✅ Changelog von Codex ergänzt und Version erhöht.
-- [ ] Beide VSIX-Pakete gebaut, installiert und geprüft.
+- [x] ✅ Beide VSIX-Pakete gebaut und in den jeweiligen `artifacts`-Ordner gelegt.
+- [ ] Beide VSIX-Pakete installiert und in Visual Studio geprüft.
