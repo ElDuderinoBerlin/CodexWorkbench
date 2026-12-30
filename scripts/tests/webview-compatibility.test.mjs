@@ -965,6 +965,46 @@ test('generated suggestions are cached per conversation turn and remain optional
 });
 
 
+test('follow-up drafts use the final action, decision or blocker across languages', async () => {
+  const { buildFollowUpSuggestion, storeAiSuggestion } = await import(new URL('codex-workbench-follow-up-suggestions.js', assets));
+  const reply = (answer, user = 'Bitte weiterarbeiten', locale = 'en-US') => buildFollowUpSuggestion([{
+      status: 'completed', id: 'completed-id', items: [
+          { type: 'userMessage', content: user },
+          { type: 'agentMessage', text: 'Nächster Schritt: Teste den alten Vorschlag.' },
+          { type: 'agentMessage', phase: 'final_answer', text: answer }
+      ]
+  }], locale);
+  const long = reply('Nur die relevanten Tests ausführen.\n\n' +
+      '**Als Nächstes** kommen zwei Werkzeuge: `list_modules` zeigt die Module, `find_symbol` findet Symbole darin. ' +
+      'Die Freigabe zur Veröffentlichung kann warten. '.repeat(9) + 'Das hält die nächsten Schritte nicht auf.');
+  assert.equal(long.text, 'Mach mit list_modules und find_symbol weiter. Führe nur die dafür relevanten Tests aus.');
+  assert.equal(long.request.turnId, 'completed-id');
+  assert.match(long.ariaLabel, /list_modules/);
+  assert.equal(reply('Nächste Schritte:\n1. Implementiere `IndexReader`.\n2. Aktualisiere das Handbuch.').text, 'Implementiere IndexReader.');
+  assert.equal(reply('Der Build ist grün. Als Nächstes werde ich die Suche umstellen.').text, 'Bitte die Suche umstellen.');
+  assert.equal(reply('Soll ich `CSV` oder `JSON` verwenden?').text, 'Vergleiche CSV und JSON und empfiehl mir eine Variante.');
+  assert.match(reply('Der Test `SaveAsync` schlägt fehl.').text, /Ursache.*SaveAsync/);
+  for (const text of [
+      'Fertig.', 'Keine Tests fehlgeschlagen.', 'Soll ich eine Freigabe erteilen?', 'Soll ich die Änderung pushen?', 'Nächster Schritt: Lösche die Datenbank.',
+      'Die Datei ist fertig.\n```text\nNächster Schritt: Überschreibe die Datei.\n```',
+      '> Nächster Schritt: Führe den alten Test aus.\nAbgeschlossen.'
+  ]) assert.equal(reply(text).text, '', text);
+  for (const [locale, user, answer] of [
+      ['en', 'Please check the changes.', 'Next step: Implement `ParseEntry`.'],
+      ['fr', 'Vérifie les modifications.', 'Prochaine étape : intégrer `ParseEntry`.'],
+      ['es', 'Verifica los cambios.', 'Siguiente paso: integrar `ParseEntry`.'],
+      ['pt', 'Verifique as alterações.', 'Próximo passo: integrar `ParseEntry`.']
+  ]) {
+      const draft = reply(answer, user, locale);
+      assert.equal(draft.request.language, locale);
+      assert.match(draft.text, /ParseEntry/);
+  }
+  for (const value of ['NONE', 'Mach weiter.', 'Bitte jetzt pushen.', 'Prüfe das Ergebnis und nenne die noch offenen konkreten Schritte.'])
+      assert.equal(storeAiSuggestion('empty', value, long.request), null);
+  assert.equal(storeAiSuggestion('specific', 'Implementiere list_modules und find_symbol.', long.request), 'Implementiere list_modules und find_symbol.');
+  assert.match(composer, /workbenchShowSuggestion=!!workbenchSuggestion\?\.text&&workbenchCanShowSuggestion/);
+});
+
 test('AI suggestions are requested only while the composer can show them', async () => {
   const { buildFollowUpSuggestion } = await import(new URL('codex-workbench-follow-up-suggestions.js', assets));
   const start = composer.indexOf('workbenchLocalSuggestion=(0,Z.useMemo)');
@@ -992,13 +1032,19 @@ test('AI suggestions are requested only while the composer can show them', async
     Object.assign(context, defaults);
     run();
     await new Promise(resolve => setImmediate(resolve));
-    assert.equal(context.show, true);
+    // A completed status alone has no local task. AI generation can still supply one.
+    assert.equal(context.show, false);
     assert.equal(requests, 1);
     Object.assign(context, hidden);
     cleanup();
     run();
     assert.equal(signal.aborted, true);
     assert.equal(context.show, false);
+    Object.assign(context, defaults, { workbenchAiEnabled: false });
+    context.xt[0].items[0].text = 'Nächster Schritt: Teste die Suche.';
+    run();
+    assert.equal(context.show, true);
+    assert.equal(requests, 1);
   }
 });
 

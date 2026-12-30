@@ -30,6 +30,26 @@ public sealed class CodexAiFollowUpSuggestionTests
     }
 
     [Fact]
+    public void PromptIncludesOnlyTheTwoLatestBoundedExchanges()
+    {
+        var prompt = CodexAiFollowUpSuggestion.BuildPrompt(new JObject
+        {
+            ["assistantText"] = "Next step is to implement Search.",
+            ["recentTurns"] = new JArray(
+                new JObject { ["user"] = "Old topic" },
+                new JObject { ["user"] = "Only targeted tests." },
+                new JObject { ["user"] = new string('u', 800), ["assistant"] = new string('a', 1000) + "Search is next." })
+        });
+        Assert.NotNull(prompt);
+        Assert.DoesNotContain("Old topic", prompt);
+        Assert.Contains("Only targeted tests.", prompt);
+        Assert.Contains("Search is next.", prompt);
+        Assert.DoesNotContain(new string('u', 701), prompt);
+        Assert.DoesNotContain(new string('a', 901), prompt);
+        Assert.Contains("return exactly NONE", prompt);
+    }
+
+    [Fact]
     public void PromptUsesUiLanguageOnlyWhenConversationLanguageIsUnclear()
     {
         var prompt = CodexAiFollowUpSuggestion.BuildPrompt(new JObject

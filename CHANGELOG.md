@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.66 - 2026-12-30
+
+- Suggest the next task, a comparison of options, or a specific investigation based on the latest reply.
+- Keep the regular chat placeholder when no useful suggestion is available.
+
 ## 1.3.65 - 2026-12-28
 
 - Send long pasted text directly with chat messages and queued follow-ups.

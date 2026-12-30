@@ -66,7 +66,7 @@ This VSIX connects the locally installed Codex CLI to Visual Studio 2022 and 202
 
 - **Automatic follow-up queue.** In Queue mode (the default), pending messages are submitted sequentially after the current turn finishes, even when it finishes without an assistant text response. Steer remains available for immediate input during a running turn.
 
-- **Contextual follow-up suggestions.** Automatically display a proposed next step as semi-transparent grey text after a completed response. Accept with **Tab** and edit it before sending. The selected Codex model can generate a context-aware suggestion. Suggestions follow the conversation language independently of the Visual Studio interface language, with a localized alternative if the generated suggestion is clearly in a different language. Since 1.3.50, automatically generated attachment headings are excluded from language detection.
+- **Contextual follow-up suggestions.** Suggest a specific next action, a comparison of options, or an investigation of a reported failure. Accept with **Tab** and edit it before sending. The selected Codex model can generate a context-aware suggestion. Suggestions follow the conversation language independently of the Visual Studio interface language, with a localized alternative if the generated suggestion is clearly in a different language. Since 1.3.50, automatically generated attachment headings are excluded from language detection.
 
 - **Clickable file references.** Open file links from chat directly in the Visual Studio editor, including conversation-relative paths and line/column positions.
 - **Context usage.** Hover over or focus the context indicator next to the model selector to see live context window statistics.
@@ -157,8 +157,8 @@ Codex Workbench refreshes account limits every five minutes while the app server
 
 ### Follow-up suggestions
 
-- A suggestion appears automatically while the chat composer is empty. Press **Tab** to insert the proposed text, or start typing to enter your own message.
-- AI suggestions use a bounded conversation excerpt and the selected Codex model in an ephemeral, read-only CLI invocation. Local suggestions remain available immediately and serve as the fallback when the model is unavailable or a custom provider or profile is active. The AI request uses the built-in Codex provider and existing CLI authentication.
+- Suggestions appear in the empty composer. If no useful follow-up is available, the normal placeholder stays visible. Press **Tab** to insert the proposed text, or start typing to enter your own message.
+- AI suggestions use the latest exchange, short excerpts of up to two earlier exchanges, and the selected Codex model in an ephemeral, read-only CLI invocation. Local suggestions remain available immediately and serve as the fallback when the model is unavailable or a custom provider or profile is active. The AI request uses the built-in Codex provider and existing CLI authentication.
 - **Settings → General → Visual Studio → Use AI for follow-up suggestions** is enabled by default and can be disabled to avoid additional model requests. Suggestions support English, German, French, Spanish, and Portuguese.
 - **Settings → General → Visual Studio → Show follow-up suggestions** controls visibility. It is enabled by default and the preference is saved.
 
