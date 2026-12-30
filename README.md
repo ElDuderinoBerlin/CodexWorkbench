@@ -197,6 +197,8 @@ msbuild CodexVsix/CodexVsix.csproj /t:Rebuild /m:1 /p:Configuration=Release /p:B
 
 After a Release build of the solution, run `node --test scripts/tests/shared-worker.test.mjs`. It starts the built worker with a simulated CLI and checks interruption, late replies, unresponsive servers and isolation between windows. CI runs the same test.
 
+Some files are copies shared with Claude Workbench. `node scripts/Test-SharedSources.mjs` reports copies that changed on one side only. Check out both repositories side by side, apply the change to both and run the script with `--update`.
+
 The shared server uses the WebSocket transport of the Codex CLI, which OpenAI describes as [experimental and unsupported](https://learn.chatgpt.com/docs/app-server.md). Check the fallback after a CLI update by comparing the worker process IDs with sharing turned on and off.
 
 After a solution build, run `pwsh -NoProfile -File ./scripts/Test-SharedWorker.ps1 -Configuration Release` in PowerShell 7.4 or newer with a WebSocket-capable Codex CLI on PATH. The test runs two clients in both modes, checks their process IDs and verifies that the surviving client still receives responses when its peer disconnects. It also starts two ephemeral threads in a temporary Codex home and checks that each client receives only its own start notification. The test sends no model prompt.

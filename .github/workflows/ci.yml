@@ -45,6 +45,9 @@ jobs:
         shell: pwsh
         run: dotnet test CodexVs2026Extension.sln -c Release --no-restore -p:BuildVsixPackage=false -- xUnit.ShadowCopy=false
 
+      - name: Compare files shared with Claude Workbench
+        run: node scripts/Test-SharedSources.mjs
+
       - name: Test the shared worker with a simulated CLI
         run: node --test scripts/tests/shared-worker.test.mjs
 

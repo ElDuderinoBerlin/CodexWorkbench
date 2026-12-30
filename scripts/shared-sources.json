@@ -1,0 +1,17 @@
+{
+  "CodexGitWorker/WorkerJob.cs": "7144319643c038ebcfbf97f9926a12ea7bd7e5f065e63ee06035e6eb51c6bcff",
+  "CodexGitWorker/WorktreeDiff.cs": "c5b30a3f44f44edc1aa305bfcb91840d85051f94ab0d4a8a842a867e1a918910",
+  "CodexVsix/Services/CodexDiffArtifactController.cs": "eafae27295357395f99c281172db9557d2dd4cf415b9de636013df4e1013fc67",
+  "CodexVsix/Services/CodexGitWorkerClient.cs": "f736a516773fa8457f7f83bf6ef629936fc08b795e818f8b56676b05714a01e5",
+  "CodexVsix/Services/CodexQueuedFollowUpSendLocks.cs": "caae061c69056c8e8148bbee9fe2c77ad852931a824a691141d4ab84fece84f5",
+  "CodexVsix/Services/CodexVisualStudioTheme.cs": "d2b8e972e6ed99da479a6e233b419f6058727ef9a251c27ad7e1872856ea75a7",
+  "CodexVsix/Services/SharedWorkerConnection.cs": "5730f2f592b9860c6a7aeb4d765cbc4a4b6f1c5fa10013b0d81d7b6d01557a0b",
+  "CodexVsix/Services/ShellFiles.cs": "1e101d9228d1fddf468f4c720fa3989823bec2d9d87b98f84da6e30065661144",
+  "CodexVsix/UI/ChatSpelling.cs": "73c8186d7050dd20b62c41972559150600b486390e84ca4dab1653ae64cbaa76",
+  "CodexVsix/UI/CodexFileDrop.cs": "88d557d204ed7e163638a77e18ab9f47ef360c8525c56f4f9e4fcf502c461d80",
+  "CodexVsix/UI/CodexNativeDropTarget.cs": "6ce374056ac2c7734712487c3fce07249a67a07175960f5a5bc0db54cbda2935",
+  "CodexVsix/UI/CodexWebview/codex-acquire-vscode-api-shim.js": "90a34c8f3c39a60b3b24fe13cb07370806e8bdb284710c1a203ab80ffcb4951d",
+  "CodexVsix/UI/CodexWebview/codex-visual-studio-history-guard.js": "f3664c41175fd4fc673980ee9af6b80e9e3b12d974d7aa01c626733e535843ff",
+  "CodexVsix/UI/CodexWebview/workbench-paste.js": "5903598b9bc392d7d2a2a40d1222944ac60bef2cc88f75ea8aec939b169f5378",
+  "CodexVsix/UI/CodexWebview/workbench-spelling.js": "d6043c1a2375fa173a1474183e5e2b22d7fcd662ebba91f6954e5caa88e3ed49"
+}

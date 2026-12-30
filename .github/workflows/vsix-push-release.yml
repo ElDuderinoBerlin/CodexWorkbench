@@ -38,6 +38,8 @@ jobs:
           node --test scripts/tests/webview-compatibility.test.mjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node scripts/Test-WebViewHistoryGuard.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/Test-SharedSources.mjs
 
       - name: Build VSIX
         run: >-
