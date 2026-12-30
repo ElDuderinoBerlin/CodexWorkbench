@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.69 - 2026-12-30
+
+- Interrupt running requests in the shared App Server when their window closes or Stop is not confirmed.
+- Use separate workers for windows with different proxy, provider or model environment variables.
+- Allow two minutes for inline edits and explain timeouts, unsupported profiles and CLI errors separately.
+- Translate the comparison window, inline edit and command messages into all interface languages.
+- Delete temporary Git snapshots and shell pages, including those left behind by earlier versions.
+
 ## 1.3.68 - 2026-12-30
 
 - Share the background worker and compatible Codex App Server across Visual Studio instances by default.
