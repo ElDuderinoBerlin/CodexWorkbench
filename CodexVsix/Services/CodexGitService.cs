@@ -1297,26 +1297,26 @@ internal sealed class CodexGitService
     internal async Task<string?> ApplyFileReviewAsync(string directory, CodexDiffArtifactController.FileDiff file,
         bool reverse, Func<string, Task<bool>> hasUnsavedChanges, CancellationToken cancellationToken)
     {
-        if (file.Patch is null || !Directory.Exists(directory)) return "This change cannot be applied from this comparison.";
+        if (file.Patch is null || !Directory.Exists(directory)) return new LocalizationService().DiffPatchUnavailable;
         var root = await ResolveGitRootAsync(directory, cancellationToken).ConfigureAwait(false) ?? directory;
         var path = Path.Combine(root, file.Path.Replace('/', Path.DirectorySeparatorChar));
-        if (!File.Exists(path)) return "The file is no longer available.";
+        if (!File.Exists(path)) return new LocalizationService().DiffFileMissing;
 
         for (string? item = path; item is not null && !string.Equals(item, root, StringComparison.OrdinalIgnoreCase);
             item = Path.GetDirectoryName(item))
         {
             if ((File.GetAttributes(item) & FileAttributes.ReparsePoint) != 0)
-                return "Patch actions are unavailable for linked files.";
+                return new LocalizationService().DiffLinkedFile;
         }
 
-        if (await hasUnsavedChanges(path).ConfigureAwait(false)) return "Save the file before applying a patch action.";
+        if (await hasUnsavedChanges(path).ConfigureAwait(false)) return new LocalizationService().DiffSaveFirst;
         var sections = file.ExpectedSections(reverse, cancellationToken).ToArray();
         if (sections.Length == 0 || sections.Any(section => !MatchesReviewBlock(path, section.Line, section.Text)))
-            return "The displayed changes no longer match the file at their expected locations.";
+            return new LocalizationService().DiffMismatch;
         var result = await ApplyPatchAsync(new JObject { ["patch"] = file.Patch }, root, cancellationToken,
             reviewPath: file.Path, reviewFileUsesCrlf: FirstLineUsesCrlf(path), reverse: reverse).ConfigureAwait(false);
         if (result["success"]?.Value<bool>() == true) return null;
-        return "The displayed patch could not be applied. The file may have changed since this comparison opened.";
+        return new LocalizationService().DiffPatchFailed;
     }
 
     private static bool MatchesReviewBlock(string path, int line, string text)

@@ -123,7 +123,7 @@ internal sealed class CodexIdeCommands
         await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(_package.DisposalToken);
         var viewModel = CodexViewModelHost.GetOrCreate();
         if (!CodexInlineEdit.TryOpen(viewModel, _package.DisposalToken))
-            ShowMessage("Select a single editable passage of up to 6,000 characters or place the caret on a non-empty line.");
+            ShowMessage(viewModel.Localization.InlineEditSelectionMessage);
     }
 
     private async Task ExecuteContextActionAsync(CodexContextAction action)
@@ -164,7 +164,7 @@ internal sealed class CodexIdeCommands
         var appended = await CodexOfficialWebViewHostRegistry.TryAppendComposerAsync(draft);
         await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(_package.DisposalToken);
         if (appended is null) viewModel.AppendComposerContextFromIdeCommand(draft);
-        else if (!appended.Value) ShowMessage("Open an editable Codex conversation and try again.");
+        else if (!appended.Value) ShowMessage(viewModel.Localization.ComposerUnavailableMessage);
     }
 
     private async Task ExecuteReviewSelectionAsync()
@@ -226,10 +226,11 @@ internal sealed class CodexIdeCommands
     private async Task ExecuteAttachTextAsync()
     {
         await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(_package.DisposalToken);
+        var labels = new LocalizationService();
         var picker = new OpenFileDialog
         {
-            Title = "Attach a text file to Codex",
-            Filter = "Text files|*.txt;*.log;*.md;*.json;*.csv"
+            Title = labels.AttachTextTitle,
+            Filter = labels.TextFilesLabel + "|*.txt;*.log;*.md;*.json;*.csv"
         };
         if (picker.ShowDialog() != true) return;
 
@@ -245,12 +246,12 @@ internal sealed class CodexIdeCommands
                 + BuildFencedCode(attachment.Name, preview.SelectedText, preserveWhitespace: true);
             var appended = await CodexOfficialWebViewHostRegistry.TryAppendComposerAsync(draft);
             if (appended is null) viewModel.AppendComposerContextFromIdeCommand(draft);
-            else if (!appended.Value) ShowMessage("Open an editable Codex conversation and try attaching the file again.");
+            else if (!appended.Value) ShowMessage(viewModel.Localization.AttachDocumentTabError);
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or System.Text.DecoderFallbackException)
         {
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(_package.DisposalToken);
-            ShowMessage("Could not read the text attachment. " + ex.Message);
+            ShowMessage(labels.AttachTextError + " " + ex.Message);
         }
     }
 

@@ -40,7 +40,7 @@ internal sealed class CodexInlineEdit
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 6) };
     private readonly Button _generate = new() { MinWidth = 86 };
     private readonly Button _apply = new() { MinWidth = 86, IsEnabled = false };
-    private readonly bool _german;
+    private readonly LocalizationService _labels;
 
     internal static bool TryOpen(CodexToolWindowViewModel model, CancellationToken token)
     {
@@ -70,7 +70,7 @@ internal sealed class CodexInlineEdit
         _editor = editor;
         _model = model;
         _lifetime = CancellationTokenSource.CreateLinkedTokenSource(token);
-        _german = model.Localization.Culture.TwoLetterISOLanguageName == "de";
+        _labels = model.Localization;
         _popup = new Popup
         {
             PlacementTarget = view.VisualElement,
@@ -85,7 +85,7 @@ internal sealed class CodexInlineEdit
     private FrameworkElement BuildContent()
     {
         var panel = new StackPanel { Width = 480, Margin = new Thickness(12) };
-        var label = new TextBlock { Text = Text("Codex · Was soll geändert werden?", "Codex · What should change?") };
+        var label = new TextBlock { Text = _labels.InlineEditTitle };
         panel.Children.Add(label);
         _instruction.SetResourceReference(FrameworkElement.StyleProperty, VsResourceKeys.TextBoxStyleKey);
         _instruction.Margin = new Thickness(0, 6, 0, 0);
@@ -100,9 +100,9 @@ internal sealed class CodexInlineEdit
         panel.Children.Add(_instruction);
         panel.Children.Add(_preview);
         panel.Children.Add(_status);
-        _generate.Content = Text("Vorschau", "Preview");
-        _apply.Content = Text("Übernehmen", "Apply");
-        var cancel = new Button { Content = Text("Abbrechen", "Cancel"), MinWidth = 86 };
+        _generate.Content = _labels.InlineEditPreviewButton;
+        _apply.Content = _labels.InlineEditApplyButton;
+        var cancel = new Button { Content = _labels.InlineEditCancelButton, MinWidth = 86 };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         foreach (var button in new[] { _generate, _apply, cancel })
         {
@@ -133,8 +133,6 @@ internal sealed class CodexInlineEdit
         return border;
     }
 
-    private string Text(string german, string english) => _german ? german : english;
-
     private void Open()
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -158,7 +156,7 @@ internal sealed class CodexInlineEdit
         if (!_popup.IsOpen || !_generate.IsEnabled || string.IsNullOrWhiteSpace(_instruction.Text)) return;
         _generate.IsEnabled = _instruction.IsEnabled = _apply.IsEnabled = false;
         _preview.Visibility = Visibility.Collapsed;
-        _status.Text = Text("Codex erstellt die Vorschau …", "Codex is preparing the preview…");
+        _status.Text = _labels.InlineEditGenerating;
         var input = new JObject { ["instruction"] = _instruction.Text, ["selection"] = _target.GetText() };
         var prompt = "Rewrite only the selected source text according to the instruction. Return only the replacement, "
             + "preserving indentation and whitespace. No explanation, Markdown fences, tools or file access. "
@@ -171,13 +169,12 @@ internal sealed class CodexInlineEdit
         _generate.IsEnabled = _instruction.IsEnabled = true;
         if (response.Text is not { Length: <= 12000 } replacement)
         {
-            var labels = _model.Localization;
             _status.Text = response.Failure switch
             {
-                IsolatedPromptFailure.None => labels.InlineEditTooLong,
-                IsolatedPromptFailure.Timeout => labels.InlineEditTimeout,
-                IsolatedPromptFailure.ProviderUnsupported => labels.InlineEditProviderUnsupported,
-                _ => labels.InlineEditFailed
+                IsolatedPromptFailure.None => _labels.InlineEditTooLong,
+                IsolatedPromptFailure.Timeout => _labels.InlineEditTimeout,
+                IsolatedPromptFailure.ProviderUnsupported => _labels.InlineEditProviderUnsupported,
+                _ => _labels.InlineEditFailed
             };
             return;
         }
@@ -186,7 +183,7 @@ internal sealed class CodexInlineEdit
         _preview.Text = replacement.Replace("\r\n", "\n").Replace("\n", newline);
         _preview.Visibility = Visibility.Visible;
         _apply.IsEnabled = true;
-        _status.Text = Text("Vorschau prüfen und übernehmen.", "Review the replacement before applying.");
+        _status.Text = _labels.InlineEditReview;
     }
 
     private void Apply()
@@ -194,7 +191,7 @@ internal sealed class CodexInlineEdit
         ThreadHelper.ThrowIfNotOnUIThread();
         if (_view.IsClosed || _view.TextSnapshot != _target.Snapshot || _view.TextBuffer.IsReadOnly(_target.Span))
         {
-            _status.Text = Text("Der Text wurde geändert. Starte die Bearbeitung erneut.", "The text changed. Start the edit again.");
+            _status.Text = _labels.InlineEditTextChanged;
             _apply.IsEnabled = false;
             return;
         }
@@ -202,6 +199,6 @@ internal sealed class CodexInlineEdit
         if (_editor.InsertText(_preview.Text))
             _popup.IsOpen = false;
         else
-            _status.Text = Text("Die Änderung konnte nicht übernommen werden.", "Could not apply the replacement.");
+            _status.Text = _labels.InlineEditApplyFailed;
     }
 }
