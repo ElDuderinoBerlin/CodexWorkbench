@@ -21,16 +21,6 @@ internal sealed class CodexIdeCommands
     private CodexIdeCommands(AsyncPackage package, OleMenuCommandService commandService)
     {
         _package = package;
-        var tab = new OleMenuCommand((_, _) =>
-            package.JoinableTaskFactory.RunAsync(AttachDocumentTabAsync).FileAndForget("CodexVsix/AttachDocumentTab"),
-            new CommandID(new Guid(GuidList.CommandSetString), PackageIds.AttachDocumentTabCommand));
-        tab.BeforeQueryStatus += (_, _) =>
-        {
-            ThreadHelper.ThrowIfNotOnUIThread();
-            tab.Text = new LocalizationService().AttachDocumentTabLabel;
-            tab.Enabled = SolutionContextService.GetDocumentTabPath() is not null;
-        };
-        commandService.AddCommand(tab);
         AddCommand(commandService, PackageIds.OpenSidebarCommand, ExecuteOpenSidebarAsync);
         AddCommand(commandService, PackageIds.NewCodexAgentCommand, ExecuteNewAgentAsync);
         AddCommand(commandService, PackageIds.AddSelectionToThreadCommand, ExecuteAddSelectionAsync);
@@ -85,23 +75,6 @@ internal sealed class CodexIdeCommands
         {
             viewModel.StartNewAgentFromIdeCommand();
         }
-    }
-
-    private async Task AttachDocumentTabAsync()
-    {
-        await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(_package.DisposalToken);
-        var path = SolutionContextService.GetDocumentTabPath();
-        if (path is null)
-        {
-            ShowMessage(new LocalizationService().SelectFileOrOpenFileMessage);
-            return;
-        }
-
-        var viewModel = await ShowCodexAsync();
-        var attached = await CodexOfficialWebViewHostRegistry.TryAttachDocumentAsync(path);
-        await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(_package.DisposalToken);
-        if (attached is null) await viewModel.AddAttachmentAsync(path);
-        else if (!attached.Value) ShowMessage(viewModel.Localization.AttachDocumentTabError);
     }
 
     private async Task ExecuteAddSelectionAsync()
@@ -246,7 +219,7 @@ internal sealed class CodexIdeCommands
                 + BuildFencedCode(attachment.Name, preview.SelectedText, preserveWhitespace: true);
             var appended = await CodexOfficialWebViewHostRegistry.TryAppendComposerAsync(draft);
             if (appended is null) viewModel.AppendComposerContextFromIdeCommand(draft);
-            else if (!appended.Value) ShowMessage(viewModel.Localization.AttachDocumentTabError);
+            else if (!appended.Value) ShowMessage(viewModel.Localization.AttachFileToDraftError);
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or System.Text.DecoderFallbackException)
         {

@@ -2029,7 +2029,7 @@ public sealed class CodexToolWindowViewModel : INotifyPropertyChanged, IDisposab
 
     private void AddAttachment() => AddAttachmentAsync().FileAndForget("CodexVsix/AddAttachment");
 
-    internal async Task AddAttachmentAsync(string? documentPath = null)
+    private async Task AddAttachmentAsync()
     {
         await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
         if (_isPreparingAttachment) return;
@@ -2039,23 +2039,14 @@ public sealed class CodexToolWindowViewModel : INotifyPropertyChanged, IDisposab
         var conversationVersion = CaptureConversationStateVersion();
         try
         {
-            string[] paths;
-            if (documentPath is null)
+            var dialog = new OpenFileDialog
             {
-                var dialog = new OpenFileDialog
-                {
-                    Filter = _localization.AllFilesFilter,
-                    Multiselect = true
-                };
-                if (dialog.ShowDialog() != true) return;
-                paths = dialog.FileNames;
-            }
-            else
-            {
-                paths = new[] { documentPath };
-            }
+                Filter = _localization.AllFilesFilter,
+                Multiselect = true
+            };
+            if (dialog.ShowDialog() != true) return;
 
-            foreach (var fileName in paths)
+            foreach (var fileName in dialog.FileNames)
             {
                 if (IsImageFile(fileName))
                 {

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.70 - 2026-12-30
+
+- Remove the file attachment command from document tabs. Editor and Solution Explorer actions remain available.
+
 ## 1.3.69 - 2026-12-30
 
 - Interrupt running requests in the shared App Server when their window closes or Stop is not confirmed.

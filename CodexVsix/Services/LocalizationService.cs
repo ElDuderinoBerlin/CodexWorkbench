@@ -103,7 +103,6 @@ public sealed class LocalizationService
         ["ClearPromptHistoryButton"] = "Clear local prompt history",
         ["PromptHistoryTruncationNotice"] = "[Prompt truncated in local history to keep Visual Studio responsive.]",
         ["SelectCodeOrOpenFileMessage"] = "Select code in the editor or open a file before adding context to Codex.",
-        ["AttachDocumentTabLabel"] = "Attach File to Codex",
         ["InlineEditTimeout"] = "Codex did not answer in time. Shorten the selection or try again.",
         ["InlineEditProviderUnsupported"] = "Inline editing uses the built-in OpenAI provider. It is not available with a Codex profile or a custom provider.",
         ["InlineEditFailed"] = "Codex returned no preview. Check the model and sign-in.",
@@ -144,7 +143,7 @@ public sealed class LocalizationService
         ["InlineEditTextChanged"] = "The text changed. Start the edit again.",
         ["InlineEditApplyFailed"] = "Could not apply the replacement.",
         ["StopUnconfirmedMessage"] = "Codex did not confirm Stop. The request is being interrupted in the background. Check running commands before you continue.",
-        ["AttachDocumentTabError"] = "Open an editable Codex chat and try attaching the file again.",
+        ["AttachFileToDraftError"] = "Open an editable Codex chat and try attaching the file again.",
         ["SelectFileOrOpenFileMessage"] = "Select a file in Solution Explorer or open a file before adding it to Codex.",
         ["SelectCodeForReviewMessage"] = "Select code in the editor before starting a Codex review.",
         ["OpenFileOrSelectTodoMessage"] = "Open a file or select a TODO before asking Codex to implement it.",
@@ -556,7 +555,6 @@ public sealed class LocalizationService
         ["ClearPromptHistoryButton"] = "Limpar histórico local de prompts",
         ["PromptHistoryTruncationNotice"] = "[Prompt truncado no histórico local para manter o Visual Studio responsivo.]",
         ["SelectCodeOrOpenFileMessage"] = "Selecione código no editor ou abra um arquivo antes de adicionar contexto ao Codex.",
-        ["AttachDocumentTabLabel"] = "Anexar arquivo ao Codex",
         ["InlineEditTimeout"] = "O Codex não respondeu a tempo. Reduza a seleção ou tente novamente.",
         ["InlineEditProviderUnsupported"] = "A edição inline usa o provedor OpenAI integrado. Ela não está disponível com um perfil do Codex ou um provedor personalizado.",
         ["InlineEditFailed"] = "O Codex não retornou uma prévia. Verifique o modelo e o login.",
@@ -597,7 +595,7 @@ public sealed class LocalizationService
         ["InlineEditTextChanged"] = "O texto mudou. Inicie a edição novamente.",
         ["InlineEditApplyFailed"] = "Não foi possível aplicar a substituição.",
         ["StopUnconfirmedMessage"] = "O Codex não confirmou a parada. A solicitação está sendo interrompida em segundo plano. Verifique os comandos em execução antes de continuar.",
-        ["AttachDocumentTabError"] = "Abra um chat editável do Codex e tente anexar o arquivo novamente.",
+        ["AttachFileToDraftError"] = "Abra um chat editável do Codex e tente anexar o arquivo novamente.",
         ["SelectFileOrOpenFileMessage"] = "Selecione um arquivo no Gerenciador de Soluções ou abra um arquivo antes de adicioná-lo ao Codex.",
         ["SelectCodeForReviewMessage"] = "Selecione código no editor antes de iniciar uma revisão com o Codex.",
         ["OpenFileOrSelectTodoMessage"] = "Abra um arquivo ou selecione um TODO antes de pedir ao Codex para implementá-lo.",
@@ -951,7 +949,6 @@ public sealed class LocalizationService
         ["ClearPromptHistoryButton"] = "Borrar historial local de prompts",
         ["PromptHistoryTruncationNotice"] = "[Prompt truncado en el historial local para mantener Visual Studio ágil.]",
         ["SelectCodeOrOpenFileMessage"] = "Selecciona código en el editor o abre un archivo antes de añadir contexto a Codex.",
-        ["AttachDocumentTabLabel"] = "Adjuntar archivo a Codex",
         ["InlineEditTimeout"] = "Codex no respondió a tiempo. Reduce la selección o inténtalo de nuevo.",
         ["InlineEditProviderUnsupported"] = "La edición en línea usa el proveedor OpenAI integrado. No está disponible con un perfil de Codex ni con un proveedor personalizado.",
         ["InlineEditFailed"] = "Codex no devolvió una vista previa. Comprueba el modelo y el inicio de sesión.",
@@ -992,7 +989,7 @@ public sealed class LocalizationService
         ["InlineEditTextChanged"] = "El texto ha cambiado. Inicia la edición de nuevo.",
         ["InlineEditApplyFailed"] = "No se pudo aplicar el reemplazo.",
         ["StopUnconfirmedMessage"] = "Codex no confirmó la detención. La solicitud se interrumpe en segundo plano. Comprueba los comandos en ejecución antes de continuar.",
-        ["AttachDocumentTabError"] = "Abre un chat editable de Codex y vuelve a adjuntar el archivo.",
+        ["AttachFileToDraftError"] = "Abre un chat editable de Codex y vuelve a adjuntar el archivo.",
         ["SelectFileOrOpenFileMessage"] = "Selecciona un archivo en el Explorador de soluciones o abre uno antes de añadirlo a Codex.",
         ["SelectCodeForReviewMessage"] = "Selecciona código en el editor antes de iniciar una revisión con Codex.",
         ["OpenFileOrSelectTodoMessage"] = "Abre un archivo o selecciona un TODO antes de pedirle a Codex que lo implemente.",
@@ -1350,7 +1347,6 @@ public sealed class LocalizationService
         ["ClearPromptHistoryButton"] = "Effacer l’historique local des prompts",
         ["PromptHistoryTruncationNotice"] = "[Prompt tronqué dans l’historique local pour préserver la réactivité de Visual Studio.]",
         ["SelectCodeOrOpenFileMessage"] = "Sélectionnez du code dans l’éditeur ou ouvrez un fichier avant d’ajouter du contexte à Codex.",
-        ["AttachDocumentTabLabel"] = "Joindre le fichier à Codex",
         ["InlineEditTimeout"] = "Codex n'a pas répondu à temps. Réduisez la sélection ou réessayez.",
         ["InlineEditProviderUnsupported"] = "La modification en ligne utilise le fournisseur OpenAI intégré. Elle n'est pas disponible avec un profil Codex ou un fournisseur personnalisé.",
         ["InlineEditFailed"] = "Codex n'a renvoyé aucun aperçu. Vérifiez le modèle et la connexion.",
@@ -1391,7 +1387,7 @@ public sealed class LocalizationService
         ["InlineEditTextChanged"] = "Le texte a changé. Recommencez la modification.",
         ["InlineEditApplyFailed"] = "Impossible d’appliquer le remplacement.",
         ["StopUnconfirmedMessage"] = "Codex n'a pas confirmé l'arrêt. La demande est interrompue en arrière-plan. Vérifiez les commandes en cours avant de continuer.",
-        ["AttachDocumentTabError"] = "Ouvrez une conversation modifiable dans Codex et réessayez de joindre le fichier.",
+        ["AttachFileToDraftError"] = "Ouvrez une conversation modifiable dans Codex et réessayez de joindre le fichier.",
         ["SelectFileOrOpenFileMessage"] = "Sélectionnez un fichier dans l’Explorateur de solutions ou ouvrez-en un avant de l’ajouter à Codex.",
         ["SelectCodeForReviewMessage"] = "Sélectionnez du code dans l’éditeur avant de lancer une révision avec Codex.",
         ["OpenFileOrSelectTodoMessage"] = "Ouvrez un fichier ou sélectionnez un TODO avant de demander à Codex de l’implémenter.",
@@ -1749,7 +1745,6 @@ public sealed class LocalizationService
         ["ClearPromptHistoryButton"] = "Lokalen Prompt-Verlauf löschen",
         ["PromptHistoryTruncationNotice"] = "[Prompt im lokalen Verlauf gekürzt, damit Visual Studio reaktionsfähig bleibt.]",
         ["SelectCodeOrOpenFileMessage"] = "Wählen Sie Code im Editor aus oder öffnen Sie eine Datei, bevor Sie Codex Kontext hinzufügen.",
-        ["AttachDocumentTabLabel"] = "Datei an Codex anhängen",
         ["InlineEditTimeout"] = "Codex hat nicht rechtzeitig geantwortet. Verkleinern Sie die Auswahl oder versuchen Sie es erneut.",
         ["InlineEditProviderUnsupported"] = "Die Inline-Bearbeitung nutzt den integrierten OpenAI-Anbieter. Mit einem Codex-Profil oder eigenem Anbieter ist sie nicht verfügbar.",
         ["InlineEditFailed"] = "Codex hat keine Vorschau geliefert. Prüfen Sie Modell und Anmeldung.",
@@ -1790,7 +1785,7 @@ public sealed class LocalizationService
         ["InlineEditTextChanged"] = "Der Text wurde geändert. Starten Sie die Bearbeitung erneut.",
         ["InlineEditApplyFailed"] = "Die Änderung konnte nicht übernommen werden.",
         ["StopUnconfirmedMessage"] = "Codex hat Stop nicht bestätigt. Die Anfrage wird im Hintergrund abgebrochen. Prüfen Sie laufende Befehle, bevor Sie fortfahren.",
-        ["AttachDocumentTabError"] = "Öffnen Sie einen bearbeitbaren Codex-Chat und hängen Sie die Datei erneut an.",
+        ["AttachFileToDraftError"] = "Öffnen Sie einen bearbeitbaren Codex-Chat und hängen Sie die Datei erneut an.",
         ["SelectFileOrOpenFileMessage"] = "Wählen Sie im Projektmappen-Explorer eine Datei aus oder öffnen Sie eine, bevor Sie sie Codex hinzufügen.",
         ["SelectCodeForReviewMessage"] = "Wählen Sie Code im Editor aus, bevor Sie eine Codex-Überprüfung starten.",
         ["OpenFileOrSelectTodoMessage"] = "Öffnen Sie eine Datei oder wählen Sie ein TODO aus, bevor Codex es implementieren soll.",
@@ -2117,7 +2112,6 @@ public sealed class LocalizationService
     public string ClearPromptHistoryButton => Get("ClearPromptHistoryButton");
     public string PromptHistoryTruncationNotice => Get("PromptHistoryTruncationNotice");
     public string SelectCodeOrOpenFileMessage => Get("SelectCodeOrOpenFileMessage");
-    public string AttachDocumentTabLabel => Get("AttachDocumentTabLabel");
     public string StopUnconfirmedMessage => Get("StopUnconfirmedMessage");
     public string DiffKeepButton => Get("DiffKeepButton");
     public string DiffKeepFileTooltip => Get("DiffKeepFileTooltip");
@@ -2158,7 +2152,7 @@ public sealed class LocalizationService
     public string InlineEditProviderUnsupported => Get("InlineEditProviderUnsupported");
     public string InlineEditFailed => Get("InlineEditFailed");
     public string InlineEditTooLong => Get("InlineEditTooLong");
-    public string AttachDocumentTabError => Get("AttachDocumentTabError");
+    public string AttachFileToDraftError => Get("AttachFileToDraftError");
     public string SelectFileOrOpenFileMessage => Get("SelectFileOrOpenFileMessage");
     public string SelectCodeForReviewMessage => Get("SelectCodeForReviewMessage");
     public string OpenFileOrSelectTodoMessage => Get("OpenFileOrSelectTodoMessage");
