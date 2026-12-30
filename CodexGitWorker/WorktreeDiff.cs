@@ -6,7 +6,8 @@ namespace CodexGitWorker;
 internal sealed class WorktreeDiff(string root) : IDisposable
 {
     private const int MaxOutputCharacters = 4 * 1024 * 1024;
-    private readonly string _scratch = Path.Combine(Path.GetTempPath(), "CodexVsix-turn-" + Guid.NewGuid().ToString("N"));
+    private const string ScratchPrefix = "CodexVsix-turn-";
+    private readonly string _scratch = Path.Combine(Path.GetTempPath(), ScratchPrefix + Guid.NewGuid().ToString("N"));
     private Dictionary<string, string>? _environment;
     private string? _head;
     private string? _before;
@@ -104,9 +105,34 @@ internal sealed class WorktreeDiff(string root) : IDisposable
 
     public void Dispose()
     {
+        DeleteScratch(_scratch);
         try
         {
-            if (Directory.Exists(_scratch)) Directory.Delete(_scratch, recursive: true);
+            // An aborted worker or an older version may have left copies of source files behind.
+            var budget = Stopwatch.StartNew();
+            foreach (var abandoned in Directory.EnumerateDirectories(Path.GetTempPath(), ScratchPrefix + "*"))
+            {
+                if (budget.Elapsed > TimeSpan.FromSeconds(3)) break;
+                if (Directory.GetLastWriteTimeUtc(abandoned) < DateTime.UtcNow.AddDays(-1)) DeleteScratch(abandoned);
+            }
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+    }
+
+    private static void DeleteScratch(string directory)
+    {
+        try
+        {
+            if (!Directory.Exists(directory)) return;
+            // Git marks its loose objects read-only, which prevents deletion on Windows.
+            foreach (var file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
+            {
+                var attributes = File.GetAttributes(file);
+                if ((attributes & FileAttributes.ReadOnly) != 0)
+                    File.SetAttributes(file, attributes & ~FileAttributes.ReadOnly);
+            }
+            Directory.Delete(directory, recursive: true);
         }
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
