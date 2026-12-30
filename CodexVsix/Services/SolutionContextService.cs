@@ -121,6 +121,20 @@ public sealed class SolutionContextService
             sections.Where(section => !string.IsNullOrWhiteSpace(section)));
     }
 
+    // Capture the tab's frame before showing the chat changes the shell selection.
+    // The usual editor helper can fall back to a previously active file.
+    internal static string? GetDocumentTabPath()
+    {
+        ThreadHelper.ThrowIfNotOnUIThread();
+        if (Package.GetGlobalService(typeof(SVsShellMonitorSelection)) is not IVsMonitorSelection selection ||
+            ErrorHandler.Failed(selection.GetCurrentElementValue((uint)VSConstants.VSSELELEMID.SEID_WindowFrame, out var current)) ||
+            current is not IVsWindowFrame frame ||
+            ErrorHandler.Failed(frame.GetProperty((int)__VSFPROPID.VSFPROPID_pszMkDocument, out var document)))
+            return null;
+
+        return document is string path && Path.IsPathRooted(path) && File.Exists(path) ? path : null;
+    }
+
     public string? GetActiveDocumentPath()
     {
         ThreadHelper.ThrowIfNotOnUIThread();

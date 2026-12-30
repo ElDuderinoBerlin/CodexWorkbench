@@ -19,4 +19,5 @@ internal static class PackageIds
     public const int ReviewChangesCommand = 0x010E;
     public const int SuggestCommitCommand = 0x010F;
     public const int WritePullRequestCommand = 0x0110;
+    public const int AttachDocumentTabCommand = 0x0111;
 }

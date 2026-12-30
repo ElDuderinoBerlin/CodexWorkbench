@@ -37,6 +37,17 @@
     </Groups>
 
     <Buttons>
+      <Button guid="guidCodexCommandSet" id="AttachDocumentTabCommand" priority="0x01A0" type="Button">
+        <Parent guid="guidSHLMainMenu" id="IDG_VS_EZ_DOCWINDOWPATHOPS" />
+        <Icon guid="guidImages" id="bmpPic1" />
+        <CommandFlag>TextChanges</CommandFlag>
+        <Strings>
+          <ButtonText>Attach File to Codex</ButtonText>
+          <CommandName>CodexForVisualStudio.AttachDocumentTab</CommandName>
+          <CanonicalName>CodexForVisualStudio.AttachDocumentTab</CanonicalName>
+          <LocCanonicalName>CodexForVisualStudio.AttachDocumentTab</LocCanonicalName>
+        </Strings>
+      </Button>
       <Button guid="guidCodexCommandSet" id="ShowCodexToolWindowCommand" priority="0x0100" type="Button">
         <Parent guid="guidCodexCommandSet" id="MyMenuGroup" />
         <Icon guid="guidImages" id="bmpPic1" />
@@ -254,6 +265,7 @@
       <IDSymbol name="ReviewChangesCommand" value="0x010E" />
       <IDSymbol name="SuggestCommitCommand" value="0x010F" />
       <IDSymbol name="WritePullRequestCommand" value="0x0110" />
+      <IDSymbol name="AttachDocumentTabCommand" value="0x0111" />
     </GuidSymbol>
     <GuidSymbol name="guidImages" value="{7BC2A5B9-7BC4-44AD-BF73-4D8C4634D7A7}">
       <IDSymbol name="bmpPic1" value="1" />

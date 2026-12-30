@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.67 - 2026-12-30
+
+- Attach the file from a Visual Studio document tab directly to the current Codex draft from the tab's context menu.
+
 ## 1.3.66 - 2026-12-30
 
 - Suggest the next task, a comparison of options, or a specific investigation based on the latest reply.

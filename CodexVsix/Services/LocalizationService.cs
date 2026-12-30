@@ -101,6 +101,8 @@ public sealed class LocalizationService
         ["ClearPromptHistoryButton"] = "Clear local prompt history",
         ["PromptHistoryTruncationNotice"] = "[Prompt truncated in local history to keep Visual Studio responsive.]",
         ["SelectCodeOrOpenFileMessage"] = "Select code in the editor or open a file before adding context to Codex.",
+        ["AttachDocumentTabLabel"] = "Attach File to Codex",
+        ["AttachDocumentTabError"] = "Open an editable Codex chat and try attaching the file again.",
         ["SelectFileOrOpenFileMessage"] = "Select a file in Solution Explorer or open a file before adding it to Codex.",
         ["SelectCodeForReviewMessage"] = "Select code in the editor before starting a Codex review.",
         ["OpenFileOrSelectTodoMessage"] = "Open a file or select a TODO before asking Codex to implement it.",
@@ -510,6 +512,8 @@ public sealed class LocalizationService
         ["ClearPromptHistoryButton"] = "Limpar histórico local de prompts",
         ["PromptHistoryTruncationNotice"] = "[Prompt truncado no histórico local para manter o Visual Studio responsivo.]",
         ["SelectCodeOrOpenFileMessage"] = "Selecione código no editor ou abra um arquivo antes de adicionar contexto ao Codex.",
+        ["AttachDocumentTabLabel"] = "Anexar arquivo ao Codex",
+        ["AttachDocumentTabError"] = "Abra um chat editável do Codex e tente anexar o arquivo novamente.",
         ["SelectFileOrOpenFileMessage"] = "Selecione um arquivo no Gerenciador de Soluções ou abra um arquivo antes de adicioná-lo ao Codex.",
         ["SelectCodeForReviewMessage"] = "Selecione código no editor antes de iniciar uma revisão com o Codex.",
         ["OpenFileOrSelectTodoMessage"] = "Abra um arquivo ou selecione um TODO antes de pedir ao Codex para implementá-lo.",
@@ -861,6 +865,8 @@ public sealed class LocalizationService
         ["ClearPromptHistoryButton"] = "Borrar historial local de prompts",
         ["PromptHistoryTruncationNotice"] = "[Prompt truncado en el historial local para mantener Visual Studio ágil.]",
         ["SelectCodeOrOpenFileMessage"] = "Selecciona código en el editor o abre un archivo antes de añadir contexto a Codex.",
+        ["AttachDocumentTabLabel"] = "Adjuntar archivo a Codex",
+        ["AttachDocumentTabError"] = "Abre un chat editable de Codex y vuelve a adjuntar el archivo.",
         ["SelectFileOrOpenFileMessage"] = "Selecciona un archivo en el Explorador de soluciones o abre uno antes de añadirlo a Codex.",
         ["SelectCodeForReviewMessage"] = "Selecciona código en el editor antes de iniciar una revisión con Codex.",
         ["OpenFileOrSelectTodoMessage"] = "Abre un archivo o selecciona un TODO antes de pedirle a Codex que lo implemente.",
@@ -1216,6 +1222,8 @@ public sealed class LocalizationService
         ["ClearPromptHistoryButton"] = "Effacer l’historique local des prompts",
         ["PromptHistoryTruncationNotice"] = "[Prompt tronqué dans l’historique local pour préserver la réactivité de Visual Studio.]",
         ["SelectCodeOrOpenFileMessage"] = "Sélectionnez du code dans l’éditeur ou ouvrez un fichier avant d’ajouter du contexte à Codex.",
+        ["AttachDocumentTabLabel"] = "Joindre le fichier à Codex",
+        ["AttachDocumentTabError"] = "Ouvrez une conversation modifiable dans Codex et réessayez de joindre le fichier.",
         ["SelectFileOrOpenFileMessage"] = "Sélectionnez un fichier dans l’Explorateur de solutions ou ouvrez-en un avant de l’ajouter à Codex.",
         ["SelectCodeForReviewMessage"] = "Sélectionnez du code dans l’éditeur avant de lancer une révision avec Codex.",
         ["OpenFileOrSelectTodoMessage"] = "Ouvrez un fichier ou sélectionnez un TODO avant de demander à Codex de l’implémenter.",
@@ -1571,6 +1579,8 @@ public sealed class LocalizationService
         ["ClearPromptHistoryButton"] = "Lokalen Prompt-Verlauf löschen",
         ["PromptHistoryTruncationNotice"] = "[Prompt im lokalen Verlauf gekürzt, damit Visual Studio reaktionsfähig bleibt.]",
         ["SelectCodeOrOpenFileMessage"] = "Wählen Sie Code im Editor aus oder öffnen Sie eine Datei, bevor Sie Codex Kontext hinzufügen.",
+        ["AttachDocumentTabLabel"] = "Datei an Codex anhängen",
+        ["AttachDocumentTabError"] = "Öffnen Sie einen bearbeitbaren Codex-Chat und hängen Sie die Datei erneut an.",
         ["SelectFileOrOpenFileMessage"] = "Wählen Sie im Projektmappen-Explorer eine Datei aus oder öffnen Sie eine, bevor Sie sie Codex hinzufügen.",
         ["SelectCodeForReviewMessage"] = "Wählen Sie Code im Editor aus, bevor Sie eine Codex-Überprüfung starten.",
         ["OpenFileOrSelectTodoMessage"] = "Öffnen Sie eine Datei oder wählen Sie ein TODO aus, bevor Codex es implementieren soll.",
@@ -1895,6 +1905,8 @@ public sealed class LocalizationService
     public string ClearPromptHistoryButton => Get("ClearPromptHistoryButton");
     public string PromptHistoryTruncationNotice => Get("PromptHistoryTruncationNotice");
     public string SelectCodeOrOpenFileMessage => Get("SelectCodeOrOpenFileMessage");
+    public string AttachDocumentTabLabel => Get("AttachDocumentTabLabel");
+    public string AttachDocumentTabError => Get("AttachDocumentTabError");
     public string SelectFileOrOpenFileMessage => Get("SelectFileOrOpenFileMessage");
     public string SelectCodeForReviewMessage => Get("SelectCodeForReviewMessage");
     public string OpenFileOrSelectTodoMessage => Get("OpenFileOrSelectTodoMessage");

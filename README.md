@@ -34,6 +34,8 @@ This VSIX connects the locally installed Codex CLI to Visual Studio 2022 and 202
 
 - **Restore the last chat (since 1.3.57).** Codex Workbench restores the last local chat for the active solution or folder, including when you switch solutions. If the chat is missing or archived, Workbench opens the most recently updated conversation in that workspace. Clearing the chat or opening a workspace with no history opens a fresh draft.
 
+- **Document tabs.** Right-click a saved document tab and choose **Attach File to Codex** to add the file on disk to the current draft. Your text and other attachments stay in place until you send. Save pending edits first to include them.
+
 - **Editor and Solution Explorer actions (since 1.3.53).** Right-click a file, folder, project or solution and open **Codex Workbench**. Choose **Add to Codex**, **Explain**, **Write Unit Tests**, **Review**, **Review Changes**, **Suggest Commit Message** or **Write Pull Request Description**. The same menu is available in the code editor. Each action appends an editable draft to the chat for you to send.
 
 - **Inline editing (since 1.3.53).** Select up to 6,000 characters in the editor or place the caret on a non-empty line. Press **Alt+7** or choose **Edit with Codex Inline**. Enter an instruction, preview the proposed replacement and choose **Apply** to insert it. The preview uses the configured default model through the built-in OpenAI provider. **Alt+K** adds the selected code to the chat draft.

@@ -863,6 +863,24 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
         NavigateTo("/", focusComposer: true);
     }
 
+    internal async Task<bool> AttachDocumentAsync(string path)
+    {
+        await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(_lifetimeCts.Token);
+        const string hasComposer = """
+            [...document.querySelectorAll('[data-codex-composer="true"][contenteditable="true"]')]
+                .some(editor => editor.getClientRects().length > 0)
+            """;
+        // The WebView ready signal can precede mounting the restored chat's composer.
+        for (var attempt = 0; attempt < 150 && !_disposed && !_isSettingsSurface; attempt++)
+        {
+            if (_ready && !_recovering && WebView.CoreWebView2 is { } core &&
+                await core.ExecuteScriptAsync(hasComposer) == "true" && core == WebView.CoreWebView2)
+                return AttachDroppedPaths(new[] { path });
+            await Task.Delay(100, _lifetimeCts.Token);
+        }
+        return false;
+    }
+
     internal async Task<bool> AppendComposerAsync(string text)
     {
         await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(_lifetimeCts.Token);
@@ -1426,14 +1444,20 @@ internal static class CodexOfficialWebViewHostRegistry
         return true;
     }
 
-    internal static async Task<bool?> TryAppendComposerAsync(string text)
+    internal static Task<bool?> TryAppendComposerAsync(string text)
+        => TryEditComposerAsync(host => host.AppendComposerAsync(text));
+
+    internal static Task<bool?> TryAttachDocumentAsync(string path)
+        => TryEditComposerAsync(host => host.AttachDocumentAsync(path));
+
+    private static async Task<bool?> TryEditComposerAsync(Func<CodexOfficialWebViewHost, Task<bool>> edit)
     {
         await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
         if (!TryGet(out var host))
             return CodexRendererCoordinator.Shared.CurrentRenderer == CodexRendererKind.ClassicWpf ? (bool?)null : false;
         try
         {
-            return await host.AppendComposerAsync(text);
+            return await edit(host);
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException or OperationCanceledException)
         {
