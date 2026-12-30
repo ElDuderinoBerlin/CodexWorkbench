@@ -367,6 +367,8 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
             var shellFileName = "shell-" + _webviewId + ".html";
             var shellPath = Path.Combine(shellDirectory, shellFileName);
             WriteShell(shellPath, resourceRoot);
+            Task.Run(() => ShellFiles.Delete(shellDirectory, "shell-*.html", ShellFiles.Abandoned))
+                .FileAndForget("CodexVsix/ShellCleanup");
 
             webView.CoreWebView2.SetVirtualHostNameToFolderMapping(
                 CodexOfficialWebViewShell.AssetHostName,
@@ -1366,6 +1368,8 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
         }
 
         UnsubscribeAndDispose(_webViewControl);
+        foreach (CodexOfficialWebViewProfileKind profile in Enum.GetValues(typeof(CodexOfficialWebViewProfileKind)))
+            ShellFiles.Delete(Path.Combine(ResolveUserDataDirectory(profile), "shell"), "shell-" + _webviewId + ".html", TimeSpan.Zero);
     }
 }
 
