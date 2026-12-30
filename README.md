@@ -76,7 +76,7 @@ This VSIX connects the locally installed Codex CLI to Visual Studio 2022 and 202
 - **Native inline diff.** Deleted lines appear in red and added lines in green. For shell changes in a Git worktree, the host compares file contents before and after the Codex turn, including when the app server confirms that **Stop** interrupted it. **Keep** preserves the current contents and advances to the next file. **Keep All** finishes the review. **Undo** reverses the displayed patch for the selected file. **Redo** reapplies it in the same view. Existing local edits are included in the baseline.
 - **Review individual blocks.** When a file has several separate changes, choose a block by line number and use **Keep**, **Undo**, or **Redo** for that block. Undo and Redo verify the block at its expected location before applying it.
 - **Attach text with a preview.** Choose **View → Attach Text File to Codex** for TXT, LOG, Markdown, JSON, or CSV. Review up to the first 128 Ki characters and add the whole file or a selection of up to 16 Ki characters to the current chat draft. The content is sent when you submit the draft.
-- **Separate .NET 11 process.** The bundled worker starts and supervises the local Codex App Server, relays JSON-RPC messages and errors over local standard streams, and stops the process tree when the host closes the input stream. A separate invocation of the same worker creates Git snapshots using a temporary index and object store. Another isolated invocation supervises AI follow-up suggestion requests.
+- **Shared background process.** Compatible Visual Studio instances can use one Codex App Server. Each window has its own connection and can start or interrupt requests independently. See [Architecture](#architecture) for the setting and fallback behavior.
 - **Runtime diagnostics.** Open **View → Codex Runtime Diagnostics** to see the VSIX and worker versions, the active worker PID, the CLI path, and the most recent startup failure.
 - **Less work for large changes.** The diff viewer loads the selected file on demand and coalesces live updates. Git review search fetches patches for multiple files in a single call. The `@` search retains only the best 30 matches as it scans.
 - **More responsive chat.** Local history loads in batches. Identical WebView settings leave the settings file untouched. The classic image picker prepares attachments in the background and reuses their data if the files remain unchanged before sending.
@@ -109,18 +109,32 @@ For `/model` or `/status`, type `/` and choose the command from the Codex menu. 
 
 ## Architecture
 
+**Settings → General → Visual Studio → Share background process across Visual Studio instances** is on by default. Turn it off and restart Visual Studio to use a dedicated worker in each instance. Restart any other open instances to apply the change there too. You can set this separately in Codex Workbench and Claude Workbench.
+
 ```mermaid
 flowchart LR
-    Host["Visual Studio · VSSDK host · .NET Framework 4.7.2"]
-    ServerWorker[".NET 11 worker · App Server supervision"]
-    Server["Local Codex CLI · app-server"]
-    GitWorker[".NET 11 worker · Git snapshots"]
-    Git["Git worktree"]
-    Host <-->|JSON-RPC| ServerWorker
-    ServerWorker <-->|Standard streams| Server
-    Host -->|Before-and-after comparison| GitWorker
-    GitWorker --> Git
+    A["Visual Studio A · WebView2 and VSIX"]
+    B["Visual Studio B · WebView2 and VSIX"]
+    Worker["CodexGitWorker.exe · shared .NET 11 worker"]
+    A <-->|Named pipe A| Worker
+    B <-->|Named pipe B| Worker
+    Server["Codex CLI · app-server"]
+    Worker <-->|Authenticated loopback WebSockets| Server
+    Worker --> Suggestion["Isolated Codex CLI suggestion"]
+    A --> Snapshot["Temporary Git snapshot worker"]
 ```
+
+Each Visual Studio process keeps its own editor context, chat view, approval dialogs and native diff view. The first compatible instance starts a self-contained .NET 11 worker on Windows x64. Each instance connects over a separate named pipe restricted to the current Windows user. Different Windows sessions, elevation levels, installation paths and CLI environments can result in separate workers.
+
+### Codex App Server
+
+The worker shares one Codex App Server across connections with matching CLI, profile, arguments and environment settings. The server listens on a dynamically assigned loopback port and authenticates each WebSocket with a random token. Each pipe has its own WebSocket, JSON-RPC request IDs and approval routing. The worker filters chat lifecycle events by thread so starting a chat in one solution does not open it in another. If the CLI cannot start an authenticated listener, the extension falls back to a dedicated server over standard streams before sending the request.
+
+The worker makes one scheduled usage request every five minutes and distributes the result to connected windows. AI follow-up suggestions run in isolated, read-only CLI invocations. Git comparisons still use separate short-lived workers with a temporary index and object store.
+
+### Lifetime and recovery
+
+Closing one instance disconnects its pipe. Other windows can continue working. The worker exits 60 seconds after the last client disconnects. If the worker exits unexpectedly, the next request reconnects. Interrupted requests are never resubmitted automatically. To verify sharing, open **View → Codex Runtime Diagnostics** in two instances and compare their worker process IDs.
 
 The VSSDK host manages the WebView, editor context, native diff view, and approval dialogs. The VSIX ships a self-contained worker for Windows x64 with its own .NET 11 runtime. The local Codex CLI controls runtime version, sign-in, and provider configuration. [Microsoft Learn on Visual Studio extensibility models](https://learn.microsoft.com/en-us/visualstudio/extensibility/visualstudio-extensibility/how-it-works/models/extensibility-models?view=visualstudio)
 
@@ -180,6 +194,8 @@ node scripts/Test-WebViewHistoryGuard.cjs
 msbuild CodexVsix/CodexVsix.csproj /t:Rebuild /m:1 /p:Configuration=Release /p:BuildVsixPackage=true
 ./scripts/Test-VsixPackage.ps1 -VsixPath CodexVsix/CodexVsix.vsix -TestGitWorker -TestAppServerWorker
 ```
+
+After a solution build, run `pwsh -NoProfile -File ./scripts/Test-SharedWorker.ps1 -Configuration Release` in PowerShell 7.4 or newer with a WebSocket-capable Codex CLI on PATH. The test runs two clients in both modes, checks their process IDs and verifies that the surviving client still receives responses when its peer disconnects. It also starts two ephemeral threads in a temporary Codex home and checks that each client receives only its own start notification. The test sends no model prompt.
 
 The [push workflow](.github/workflows/vsix-push-release.yml) builds and verifies the VSIX on each branch push, then attaches it to a GitHub prerelease. The [publishing checklist](VEROEFFENTLICHUNG.md) covers versioning, signing, and uploading to the Visual Studio Marketplace.
 
