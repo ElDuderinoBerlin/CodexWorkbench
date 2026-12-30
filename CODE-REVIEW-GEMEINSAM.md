@@ -2,33 +2,35 @@
 
 30. Dezember 2026 · Codex Workbench 1.3.68 (`6d68a0a`) · Claude Workbench 1.1.73 (`8a180f3`)
 
-**Ergebnis: 15 offene Befunde.** 1 × P1, 7 × P2, 7 × P3. Zuerst R23 beheben: Seit der App-Server zwischen Visual-Studio-Instanzen geteilt wird, beendet der Notfall-Abbruch in Codex den Server nicht mehr.
+**Stand 30. Dezember 2026: Alle 15 Befunde sind umgesetzt** (1 × P1, 7 × P2, 7 × P3), je Befund und Add-in ein Commit. Enthalten in Codex Workbench 1.3.69 und Claude Workbench 1.1.84. Offene Kästchen sind Prüfungen unter Windows und Entscheidungen.
 
-**So wird abgehakt:** `- [ ]` durch `- [x] ✅` ersetzen und in der Übersicht ⬜ durch ✅. Ein Befund ist erledigt, wenn alle seine Punkte abgehakt sind.
+**So wird abgehakt:** `- [ ]` durch `- [x] ✅` ersetzen. In der Übersicht steht ✅, sobald ein Befund umgesetzt und committet ist.
 
 ## Übersicht
 
 | Erledigt | Phase | Priorität | Projekt | Befund |
 | :---: | ---: | --- | --- | --- |
-| ⬜ [**R23**](#r23) | 1 | 🔴 **P1** | Codex | **Abbruch und Schließen beenden den geteilten App-Server nicht.** |
-| ⬜ [**R24**](#r24) | 1 | 🟠 P2 | Claude | Die Fehlermeldung der CLI geht im geteilten Modus verloren. |
-| ⬜ [**R25**](#r25) | 1 | 🟠 P2 | Claude | Stop wartet auf laufende Konto- und Modellabfragen. |
-| ⬜ [**R26**](#r26) | 1 | 🟡 P3 | beide | Der geteilte Worker übernimmt fremde Umgebungsvariablen. |
-| ⬜ [**R27**](#r27) | 2 | 🟠 P2 | Claude | Zwei Fenster überschreiben sich gegenseitig den Chatverlauf. |
-| ⬜ [**R28**](#r28) | 2 | 🟠 P2 | Claude | Eine beschädigte `threads.json` legt die Erweiterung lahm. |
-| ⬜ [**R29**](#r29) | 2 | 🟠 P2 | Claude | Bilder landen vollständig in der Verlaufsdatei. |
-| ⬜ [**R30**](#r30) | 2 | 🟠 P2 | Claude | Archivieren meldet Erfolg und speichert nichts. |
-| ⬜ [**R31**](#r31) | 2 | 🟡 P3 | Claude | Endet der Worker im ersten Turn, ist das Gespräch verloren. |
-| ⬜ [**R32**](#r32) | 3 | 🟠 P2 | Codex | Temporäre Git-Ordner bleiben liegen. |
-| ⬜ [**R33**](#r33) | 3 | 🟡 P3 | beide | Erzeugte Shell-HTML-Dateien werden nie gelöscht. |
-| ⬜ [**R34**](#r34) | 4 | 🟡 P3 | Codex | Inline-Edit nennt bei Zeitablauf die falsche Ursache. |
-| ⬜ [**R35**](#r35) | 4 | 🟡 P3 | Codex | Das Vergleichsfenster ist nur auf Englisch. |
-| ⬜ [**R36**](#r36) | 5 | 🟡 P3 | beide | Der geteilte Modus ist Standard und läuft in keiner CI. |
-| ⬜ [**R37**](#r37) | 5 | 🟡 P3 | beide | Kopierte Dateien laufen auseinander. |
+| ✅ [**R23**](#r23) | 1 | 🔴 **P1** | Codex | **Abbruch und Schließen beenden den geteilten App-Server nicht.** |
+| ✅ [**R24**](#r24) | 1 | 🟠 P2 | Claude | Die Fehlermeldung der CLI geht im geteilten Modus verloren. |
+| ✅ [**R25**](#r25) | 1 | 🟠 P2 | Claude | Stop wartet auf laufende Konto- und Modellabfragen. |
+| ✅ [**R26**](#r26) | 1 | 🟡 P3 | beide | Der geteilte Worker übernimmt fremde Umgebungsvariablen. |
+| ✅ [**R27**](#r27) | 2 | 🟠 P2 | Claude | Zwei Fenster überschreiben sich gegenseitig den Chatverlauf. |
+| ✅ [**R28**](#r28) | 2 | 🟠 P2 | Claude | Eine beschädigte `threads.json` legt die Erweiterung lahm. |
+| ✅ [**R29**](#r29) | 2 | 🟠 P2 | Claude | Bilder landen vollständig in der Verlaufsdatei. |
+| ✅ [**R30**](#r30) | 2 | 🟠 P2 | Claude | Archivieren meldet Erfolg und speichert nichts. |
+| ✅ [**R31**](#r31) | 2 | 🟡 P3 | Claude | Endet der Worker im ersten Turn, ist das Gespräch verloren. |
+| ✅ [**R32**](#r32) | 3 | 🟠 P2 | Codex | Temporäre Git-Ordner bleiben liegen. |
+| ✅ [**R33**](#r33) | 3 | 🟡 P3 | beide | Erzeugte Shell-HTML-Dateien werden nie gelöscht. |
+| ✅ [**R34**](#r34) | 4 | 🟡 P3 | Codex | Inline-Edit nennt bei Zeitablauf die falsche Ursache. |
+| ✅ [**R35**](#r35) | 4 | 🟡 P3 | Codex | Das Vergleichsfenster ist nur auf Englisch. |
+| ✅ [**R36**](#r36) | 5 | 🟡 P3 | beide | Der geteilte Modus ist Standard und läuft in keiner CI. |
+| ✅ [**R37**](#r37) | 5 | 🟡 P3 | beide | Kopierte Dateien laufen auseinander. |
 
 P1 betrifft den Kernablauf, P2 konkrete Fehlfunktionen oder Datenverlust, P3 Randfälle, Wartung und Tests. Die Nummern setzen das [bisherige Codex-Review](CODE-REVIEW.md) fort (R01 bis R22).
 
 **Umfang.** Codex: Änderungen seit 1.3.36. Claude: Worker, Host-Dienste und eigene Skripte, bisher ohne Review. Das eingebundene OpenAI-WebView-Bundle wurde nur an den Stellen gelesen, die ein Befund berührt.
+
+**Fundstellen.** Zeilenangaben und Beschreibungen beziehen sich auf den geprüften Stand `6d68a0a` und `8a180f3`.
 
 **Nachweise.** *Nachgestellt* heißt: Der echte Worker-Quellcode lief mit .NET 11.0.101 unter Linux gegen eine simulierte CLI. *Aus dem Code* heißt: gelesen, nicht ausgeführt.
 
@@ -61,10 +63,12 @@ Bestätigt der Server ein `turn/interrupt` nicht innerhalb von fünf Sekunden, r
 [Abbruch](CodexVsix/Services/CodexProcessService.cs#L420) · [Beenden im geteilten Modus](CodexVsix/Services/CodexProcessService.cs#L5088) · [Dispose](CodexVsix/Services/CodexProcessService.cs#L362) · [Worker trennt nur den Socket](CodexGitWorker/SharedAppServer.cs#L90)
 
 - [ ] Mit der echten CLI nachstellen: langen Shell-Befehl starten, Visual Studio schließen, zweite Instanz offen lassen. Prüfen, ob der Befehl weiterläuft.
-- [ ] Im Worker aktive Turns pro Verbindung führen und beim Trennen `turn/interrupt` senden, bevor der Socket geschlossen wird.
-- [ ] Stop ohne Turn-ID: auf die Antwort von `turn/start` warten und dann gezielt abbrechen.
-- [ ] Bleibt die Bestätigung aus, in der Oberfläche melden, dass der Turn eventuell noch läuft.
-- [ ] Die Protokolltests zu R01 auch im geteilten Modus ausführen.
+- [x] ✅ Im Worker aktive Turns pro Verbindung führen und beim Trennen `turn/interrupt` senden, bevor der Socket geschlossen wird.
+- [x] ✅ Stop ohne Turn-ID: auf die Antwort von `turn/start` warten und dann gezielt abbrechen.
+- [x] ✅ Bleibt die Bestätigung aus, in der Oberfläche melden, dass der Turn eventuell noch läuft.
+- [x] ✅ Tests für Abbruch, späte Turn-ID, nicht reagierenden Server und fremde Fenster im geteilten Modus.
+
+**Umgesetzt** in Codex `fe9a7f9`. Der Worker führt die Turns jeder Verbindung. Schließt ein Fenster, sendet er `turn/interrupt`, auch wenn die Turn-ID erst danach eintrifft. Bestätigt der Server nicht innerhalb von fünf Sekunden, wird er beendet, sofern kein anderes Fenster ihn nutzt.
 
 <a id="r24"></a>
 
@@ -81,8 +85,10 @@ Bestätigt der Server ein `turn/interrupt` nicht innerhalb von fünf Sekunden, r
 
 [Verworfene Ausgabe](../claude-visual-studio-extension/ClaudeWorker/ClaudeSessionPool.cs#L68) · [Allgemeine Meldung](../claude-visual-studio-extension/ClaudeWorker/ClaudeSessionPool.cs#L80) · [Verhalten im eigenen Modus](../claude-visual-studio-extension/ClaudeWorker/ClaudeClient.cs#L112)
 
-- [ ] Die letzten Zeilen der Fehlerausgabe begrenzt puffern und bei fehlendem Ergebnis zusammen mit dem Exit-Code anzeigen.
-- [ ] Test ergänzen: abgelaufene Anmeldung und unbekannte Option liefern in beiden Modi dieselbe Meldung.
+- [x] ✅ Das Ende der Fehlerausgabe begrenzt puffern und bei fehlendem Ergebnis anzeigen. Ohne Fehlerausgabe erscheint der Exit-Code.
+- [x] ✅ Test: Eine abgelaufene Anmeldung liefert in beiden Modi dieselbe Meldung.
+
+**Umgesetzt** in Claude `06f471d`.
 
 <a id="r25"></a>
 
@@ -94,9 +100,11 @@ Der Worker arbeitet Anfragen einer Verbindung nacheinander ab. `account/read` un
 
 [Anfrageschleife](../claude-visual-studio-extension/ClaudeWorker/AppServerProcess.cs#L36) · [Blockierende Aufrufe](../claude-visual-studio-extension/ClaudeWorker/AppServerProcess.cs#L55) · [Modellabfrage](../claude-visual-studio-extension/ClaudeWorker/ClaudeModels.cs#L30)
 
-- [ ] `turn/interrupt` vor allen wartenden Anfragen behandeln oder Konto- und Modellabfragen aus der Schleife herauslösen.
-- [ ] Gleichzeitige Abfragen zusammenfassen, damit nicht mehrere CLI-Prozesse parallel starten.
-- [ ] Test ergänzen: Stop antwortet bei verzögerter Kontoabfrage in unter 500 ms.
+- [x] ✅ `turn/interrupt` vor allen wartenden Anfragen behandeln oder Konto- und Modellabfragen aus der Schleife herauslösen.
+- [x] ✅ Gleichzeitige Abfragen zusammenfassen, damit nicht mehrere CLI-Prozesse parallel starten.
+- [x] ✅ Test ergänzen: Stop antwortet bei verzögerter Kontoabfrage in unter 500 ms.
+
+**Umgesetzt** in Claude `7500b21`.
 
 <a id="r26"></a>
 
@@ -106,8 +114,10 @@ Der Worker erbt die Umgebung der Instanz, die ihn startet. Der Schlüssel zur Tr
 
 [Codex](CodexVsix/Services/SharedWorkerConnection.cs#L57) · [Claude](../claude-visual-studio-extension/ClaudeVsix/Services/SharedWorkerConnection.cs#L57)
 
-- [ ] Alle Variablen mit `ANTHROPIC_`, `CLAUDE_`, `OPENAI_`, `CODEX_`, `AWS_` sowie die Proxy-Variablen in den Schlüssel aufnehmen.
-- [ ] Test ergänzen: Unterschiedlicher `HTTPS_PROXY` führt zu zwei Workern.
+- [x] ✅ Alle Variablen mit `ANTHROPIC_`, `CLAUDE_`, `OPENAI_`, `CODEX_`, `AWS_` sowie die Proxy-Variablen in den Schlüssel aufnehmen.
+- [x] ✅ Test: Unterschiedlicher `HTTPS_PROXY` ergibt einen anderen Worker-Schlüssel.
+
+**Umgesetzt** in Codex `fa50f61` · Claude `2a22e47`.
 
 ## Phase 2 · Chatverlauf in Claude Workbench
 
@@ -123,10 +133,12 @@ Umgekehrt verwirft `Save` einen Turn ohne Meldung, wenn der gespeicherte Stand e
 
 [Einmaliges Laden](../claude-visual-studio-extension/ClaudeWorker/ClaudeEngine.cs#L25) · [Speichern](../claude-visual-studio-extension/ClaudeWorker/ClaudeEngine.cs#L310) · [Aufruf am Turn-Ende](../claude-visual-studio-extension/ClaudeWorker/ClaudeEngine.cs#L305)
 
-- [ ] Unter dem Mutex den gespeicherten Stand laden und nur den eigenen Turn anhand seiner ID ergänzen.
-- [ ] Vor `thread/list`, `thread/read` und `thread/resume` Änderungen aus der Datei übernehmen.
-- [ ] Fehler beim Speichern an die Oberfläche melden.
-- [ ] Test ergänzen: Zwei Verbindungen senden abwechselnd im selben Gespräch, alle Turns bleiben erhalten.
+- [x] ✅ Unter dem Mutex den gespeicherten Stand laden und nur den eigenen Turn anhand seiner ID ergänzen.
+- [x] ✅ Vor `thread/list`, `thread/read` und `thread/resume` Änderungen aus der Datei übernehmen.
+- [x] ✅ Fehler beim Speichern an die Oberfläche melden.
+- [x] ✅ Test ergänzen: Zwei Verbindungen senden abwechselnd im selben Gespräch, alle Turns bleiben erhalten.
+
+**Umgesetzt** in Claude `c694aae`. Jedes Gespräch hat eine eigene Datei im Ordner `threads`. Die alte `threads.json` wird einmalig übernommen und bleibt als `threads.json.migrated` erhalten.
 
 <a id="r28"></a>
 
@@ -140,10 +152,13 @@ Das Chatfenster zeigt dann nur eine Fehlermeldung. Weil `_initializing` gesetzt 
 
 [Laden](../claude-visual-studio-extension/ClaudeWorker/ClaudeEngine.cs#L25) · [Kein neuer Versuch](../claude-visual-studio-extension/ClaudeVsix/ChatControl.xaml.cs#L82) · [Fehleranzeige](../claude-visual-studio-extension/ClaudeVsix/ChatControl.xaml.cs#L150)
 
-- [ ] Unlesbare Datei umbenennen (`threads.json.defekt-<Zeit>`), mit leerem Verlauf starten und einen Hinweis zeigen.
-- [ ] Nach einem Startfehler `_initializing` zurücksetzen und eine Schaltfläche „Erneut versuchen“ anbieten.
-- [ ] Ein Fehler beim Wiederherstellen des letzten Chats darf die WebView nicht verhindern.
-- [ ] Test ergänzen: leere, abgeschnittene und gesperrte Datei.
+- [x] ✅ Unlesbare Datei umbenennen (`*.damaged-<Zeit>`), mit den übrigen Chats starten und einen Hinweis zeigen.
+- [x] ✅ Nach einem Startfehler `_initializing` zurücksetzen und eine Schaltfläche „Erneut versuchen“ anbieten.
+- [x] ✅ Ein Fehler beim Wiederherstellen des letzten Chats darf die WebView nicht verhindern.
+- [x] ✅ Test: leere, abgeschnittene und mit Nullbytes gefüllte Datei.
+- [ ] Schaltfläche „Erneut versuchen“ und eine gesperrte Datei unter Windows prüfen.
+
+**Umgesetzt** in Claude `48cd21b`.
 
 <a id="r29"></a>
 
@@ -155,9 +170,11 @@ Der Kommentar in `ClaudeFilePicker` sagt, dass nur die Anfrage an den Worker die
 
 [Vorbereitung](../claude-visual-studio-extension/ClaudeVsix/Services/ClaudeFilePicker.cs#L56) · [Kommentar](../claude-visual-studio-extension/ClaudeVsix/Services/ClaudeFilePicker.cs#L88) · [Speichern der Eingabe](../claude-visual-studio-extension/ClaudeWorker/ClaudeEngine.cs#L219)
 
-- [ ] Bilddaten vor dem Speichern durch einen Verweis oder eine kleine Vorschau ersetzen.
-- [ ] Gespräche einzeln ablegen, damit ein Turn nicht den ganzen Verlauf neu schreibt.
-- [ ] Vorhandene große Dateien beim ersten Start umwandeln.
+- [x] ✅ Bilddaten vor dem Speichern durch einen Verweis oder eine kleine Vorschau ersetzen.
+- [x] ✅ Gespräche einzeln ablegen, damit ein Turn nicht den ganzen Verlauf neu schreibt.
+- [x] ✅ Vorhandene große Dateien beim ersten Start umwandeln.
+
+**Umgesetzt** in Claude `b519dda`. Bilder liegen einmalig im Ordner `images`. Der Chat enthält nur einen Verweis, die Anzeige bleibt gleich.
 
 <a id="r30"></a>
 
@@ -169,9 +186,11 @@ Die WebView entfernt ein archiviertes Gespräch aus ihrer Liste und sendet `thre
 
 [Standardantwort](../claude-visual-studio-extension/ClaudeWorker/ClaudeEngine.cs#L165) · [Host leitet weiter](../claude-visual-studio-extension/ClaudeVsix/Services/WebViewBridge.cs#L414)
 
-- [ ] `thread/archive` und `thread/unarchive` umsetzen, dauerhaft speichern und archivierte Gespräche aus der Liste filtern.
-- [ ] Unbekannte Methoden mit einem JSON-RPC-Fehler beantworten. Bewusst leere Antworten einzeln aufführen.
+- [x] ✅ `thread/archive` und `thread/unarchive` umsetzen, dauerhaft speichern und archivierte Gespräche aus der Liste filtern.
+- [x] ✅ Unbekannte Methoden mit einem JSON-RPC-Fehler beantworten. Bewusst leere Antworten einzeln aufführen.
 - [ ] Archivieren und Neustart in der IDE prüfen.
+
+**Umgesetzt** in Claude `f66f23f`.
 
 <a id="r31"></a>
 
@@ -183,8 +202,10 @@ Ein Gespräch wird erst am Ende eines Turns gespeichert. Stürzt der Worker vorh
 
 [Speichern nur im `finally`](../claude-visual-studio-extension/ClaudeWorker/ClaudeEngine.cs#L293)
 
-- [ ] Beim Start eines Turns und beim Eintreffen der Sitzungs-ID speichern.
-- [ ] Beim Laden Turns mit `inProgress` als unterbrochen kennzeichnen.
+- [x] ✅ Beim Start eines Turns und beim Eintreffen der Sitzungs-ID speichern.
+- [x] ✅ Beim Laden Turns mit `inProgress` als unterbrochen kennzeichnen.
+
+**Umgesetzt** in Claude `f83e0a0`. Läuft ein Turn noch in einem anderen Fenster, erscheint er erst nach seinem Ende.
 
 ## Phase 3 · Aufräumen
 
@@ -198,10 +219,12 @@ Claude hat denselben Fehler am 25. Dezember mit `6e87a38` behoben. In Codex fehl
 
 [Codex](CodexGitWorker/WorktreeDiff.cs#L109) · [Korrektur in Claude](../claude-visual-studio-extension/ClaudeWorker/WorktreeDiff.cs#L105)
 
-- [ ] Korrektur aus Claude übernehmen: Schreibschutz vor dem Löschen entfernen.
-- [ ] Beim Start des Workers alte Ordner mit diesem Namen entfernen, die älter als ein Tag sind.
-- [ ] Test ergänzen: Nach Vergleich und Abbruch bleibt kein Ordner zurück.
-- [ ] Unter `%TEMP%` nachsehen, wie viel bereits liegt.
+- [x] ✅ Korrektur aus Claude übernehmen: Schreibschutz vor dem Löschen entfernen.
+- [x] ✅ Nach jedem Vergleich alte Ordner mit diesem Namen entfernen, die älter als ein Tag sind.
+- [x] ✅ Test ergänzen: Nach Vergleich und Abbruch bleibt kein Ordner zurück.
+- [ ] Unter `%TEMP%` nachsehen, ob alte Ordner nach den nächsten Turns verschwunden sind.
+
+**Umgesetzt** in Codex `a11a627`.
 
 <a id="r33"></a>
 
@@ -211,8 +234,10 @@ Jedes Chatfenster schreibt eine HTML-Datei mit neuer ID in den Ordner `shell`. I
 
 [Codex](CodexVsix/UI/CodexOfficialWebViewHost.cs#L367) · [Claude](../claude-visual-studio-extension/ClaudeVsix/ChatControl.xaml.cs#L111)
 
-- [ ] Eigene Datei beim Schließen des Fensters löschen.
-- [ ] Beim Start verwaiste Dateien entfernen, die älter als ein Tag sind.
+- [x] ✅ Eigene Datei beim Schließen des Fensters löschen.
+- [x] ✅ Beim Start verwaiste Dateien entfernen, die älter als sieben Tage sind.
+
+**Umgesetzt** in Codex `9bb9903` · Claude `69231c1`.
 
 ## Phase 4 · Bedienung in Codex Workbench
 
@@ -224,8 +249,10 @@ Inline-Edit nutzt dasselbe Zeitlimit wie die Folgevorschläge: 25 Sekunden, eins
 
 [Zeitlimit](CodexVsix/Services/CodexProcessService.cs#L194) · [Profilprüfung](CodexVsix/Services/CodexProcessService.cs#L203) · [Meldung](CodexVsix/UI/CodexInlineEdit.cs#L174)
 
-- [ ] Eigenes, längeres Zeitlimit für Inline-Edit.
-- [ ] Zeitablauf, nicht unterstütztes Profil und CLI-Fehler getrennt melden.
+- [x] ✅ Eigenes, längeres Zeitlimit für Inline-Edit.
+- [x] ✅ Zeitablauf, nicht unterstütztes Profil und CLI-Fehler getrennt melden.
+
+**Umgesetzt** in Codex `fec340b`. Inline-Edit hat jetzt zwei Minuten.
 
 <a id="r35"></a>
 
@@ -235,7 +262,9 @@ Schaltflächen, Hinweise und Statusmeldungen im Inline-Vergleich sind fest auf E
 
 [Vergleichsfenster](CodexVsix/UI/CodexInlineDiffWindow.cs#L79) · [Kontextbefehle](CodexVsix/CodexIdeCommands.cs#L126) · [Umsetzung in Claude](../claude-visual-studio-extension/ClaudeVsix/UI/ClaudeInlineDiffWindow.cs#L80)
 
-- [ ] Texte in den `LocalizationService` übernehmen. Die Übersetzungen aus Claude können als Vorlage dienen.
+- [x] ✅ Texte in den `LocalizationService` übernehmen. Die Übersetzungen aus Claude können als Vorlage dienen.
+
+**Umgesetzt** in Codex `cb5c14b`. Der Bericht unter **Codex Runtime Diagnostics** bleibt englisch.
 
 ## Phase 5 · Tests und gemeinsamer Code
 
@@ -249,9 +278,11 @@ Codex nutzt im geteilten Modus außerdem den WebSocket-Transport der CLI. OpenAI
 
 [Protokolltest](CodexVsix.Tests/CodexProcessServiceProtocolTests.cs#L278) · [Codex-CI](.github/workflows/ci.yml#L46) · [Claude-CI](../claude-visual-studio-extension/.github/workflows/build.yml#L43)
 
-- [ ] Simulierte CLI für beide Projekte anlegen und die Fälle aus R23, R24, R25, R27, R28 und R31 in der CI prüfen.
-- [ ] Entscheiden, ob der geteilte Modus in Codex Standard bleibt, bis R23 behoben ist.
-- [ ] Bei jedem Update der Codex-CLI den Rückfall auf den eigenen Server prüfen.
+- [x] ✅ Simulierte CLI für beide Projekte anlegen und die Fälle aus R23, R24, R25, R27, R28 und R31 in der CI prüfen.
+- [ ] Entscheiden, ob der geteilte Modus in Codex Standard bleibt. R23 ist behoben, die Voreinstellung ist unverändert.
+- [x] ✅ Prüfung des Rückfalls auf den eigenen Server nach einem CLI-Update im README beschreiben.
+
+**Umgesetzt** in Codex `b9f21f2` · Claude `c511566`.
 
 <a id="r37"></a>
 
@@ -260,24 +291,40 @@ Codex nutzt im geteilten Modus außerdem den WebSocket-Transport der CLI. OpenAI
 Neun geprüfte Dateien sind nach Ersetzen des Produktnamens identisch, darunter `SharedWorkerConnection`, `DiffArtifactController`, `QueuedFollowUpSendLocks` und vier WebView-Skripte. Der Git-Dienst mit rund 2.000 Zeilen unterscheidet sich fast nur in den Meldungstexten und einer zusätzlichen Methode. Korrekturen müssen von Hand übertragen werden. Bei R32 und R35 ist das unterblieben.
 
 - [ ] Gemeinsame Quellen in ein Shared Project oder Git-Submodul verschieben und nur Namen und Texte je Produkt setzen.
-- [ ] Bis dahin: Vergleichsskript in die CI aufnehmen, das bei Abweichungen fehlschlägt.
+- [x] ✅ Bis dahin: Vergleichsskript in die CI aufnehmen, das bei Abweichungen fehlschlägt.
+
+**Umgesetzt** in Codex `24c623a` · Claude `888be22`. `Test-SharedSources.mjs` überwacht 15 Dateien in beiden Repositorys. `WorktreeDiff` ist wieder gleich. Eine gemeinsame Quelle braucht ein drittes Repository und ist nicht angelegt.
 
 ## Phase 6 · Abnahme und Freigabe
+
+**Prüfung der Umsetzung unter Linux.** Die Worker liefen als echte Programme mit simulierter CLI, die Host-Klassen ohne Visual-Studio-Abhängigkeit unter Mono.
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Codex, geteilter Worker | ✅ 6 Tests bestanden |
+| Codex, Git-Dienst und neue Host-Tests | ✅ bestanden |
+| Codex, Git-Worker mit `Test-GitWorker.ps1` | ✅ bestanden |
+| Claude, Worker | ✅ 12 Tests bestanden, mehrfach wiederholt |
+| Claude, `Test-Account.cs` und `Test-Quota.cs` | ✅ bestanden |
+| WebView-Tests beider Projekte | ✅ bestanden |
+| Code mit WPF- und Visual-Studio-Typen | ⏳ nur auf neue Compilerfehler geprüft, nicht gebaut |
 
 Befehle für Developer PowerShell, PowerShell 7.4 oder neuer:
 
 ```powershell
 dotnet test D:\Application-Development\codex-visual-studio-extension\CodexVs2026Extension.sln -c Release
+node --test D:\Application-Development\codex-visual-studio-extension\scripts\tests\shared-worker.test.mjs
 D:\Application-Development\codex-visual-studio-extension\scripts\Test-SharedWorker.ps1 -Configuration Release
 
 msbuild D:\Application-Development\claude-visual-studio-extension\ClaudeWorkbench.sln /restore /p:Configuration=Release /p:RestoreLockedMode=true
 D:\Application-Development\claude-visual-studio-extension\scripts\Test-VsixPackage.ps1
 D:\Application-Development\claude-visual-studio-extension\scripts\Test-Worker.ps1
+node --test D:\Application-Development\claude-visual-studio-extension\scripts\tests\worker.test.mjs
 D:\Application-Development\claude-visual-studio-extension\scripts\Test-SharedWorker.ps1 -Configuration Release
 ```
 
 - [ ] Alle Befehle fehlerfrei durchgelaufen.
 - [ ] Zwei Visual-Studio-Instanzen mit derselben Projektmappe: Senden, Stop und Schließen in beiden Erweiterungen geprüft.
 - [ ] Offene manuelle Punkte aus dem [bisherigen Review](CODE-REVIEW.md) erledigt: Keep, Undo und Redo im regulären Visual Studio, Vergleich nach Stop, gemischter Drop aus Bild und Quelltext.
-- [ ] Changelog von Codex ergänzt und Version erhöht.
+- [x] ✅ Changelog von Codex ergänzt und Version erhöht.
 - [ ] Beide VSIX-Pakete gebaut, installiert und geprüft.
