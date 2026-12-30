@@ -24,6 +24,7 @@ internal static class CodexGitWorkerSuggestion
             var launch = line is null ? null : JsonSerializer.Deserialize<SuggestionLaunch>(line, JsonSerializerOptions.Web);
             if (launch is null || string.IsNullOrWhiteSpace(launch.FileName) || string.IsNullOrWhiteSpace(launch.Prompt))
                 return 1;
+            if (launch.TimeoutSeconds is > 0 and <= 300) budget.CancelAfter(TimeSpan.FromSeconds(launch.TimeoutSeconds.Value));
 
             var settings = new ProcessStartInfo(launch.FileName)
             {
@@ -106,5 +107,6 @@ internal static class CodexGitWorkerSuggestion
         return text;
     }
 
-    private sealed record SuggestionLaunch(string FileName, string? Arguments, string Prompt, Dictionary<string, string>? Environment, string? WorkingDirectory = null);
+    private sealed record SuggestionLaunch(string FileName, string? Arguments, string Prompt, Dictionary<string, string>? Environment, string? WorkingDirectory = null,
+        int? TimeoutSeconds = null);
 }

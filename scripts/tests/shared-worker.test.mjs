@@ -72,8 +72,20 @@ async function start(t, environment = {}) {
         return { request, send, lines, close: () => socket.destroy() };
     }
 
+    async function open(mode, request) {
+        let socket;
+        await until(() => new Promise(done => {
+            socket = net.connect(pipe);
+            socket.once('connect', () => done(true));
+            socket.once('error', () => done(false));
+        }), 'The worker did not open its pipe');
+        socket.on('error', () => { });
+        socket.write(mode + '\n' + JSON.stringify(request) + '\n');
+        return new Promise(done => { let text = ''; socket.on('data', data => text += data); socket.on('close', () => done(text)); });
+    }
+
     const alive = () => { try { process.kill(pid(), 0); return true; } catch { return false; } };
-    return { connect, log, alive };
+    return { connect, open, log, alive };
 }
 
 test('Closing a client interrupts its turn and leaves other clients running', async t => {
@@ -120,6 +132,17 @@ test('An unresponsive turn never takes down another window', async t => {
     await wait(6000);
     assert.ok(host.alive());
     assert.ok((await second.request('config/read')).result);
+});
+
+test('An isolated prompt uses the timeout of its request', async t => {
+    const host = await start(t);
+    const prompt = (script, timeoutSeconds) => host.open('follow-up-suggestion',
+        { fileName: process.execPath, arguments: '-e "' + script + '"', prompt: 'x', environment: {}, timeoutSeconds });
+    const begin = Date.now();
+    assert.equal((await prompt('setTimeout(()=>{},20000)', 1)).trim(), '');
+    assert.ok(Date.now() - begin < 8000, 'The short timeout was ignored');
+    const answer = "console.log(JSON.stringify({type:'item.completed',item:{type:'agent_message',text:'done'}}))";
+    assert.match(await prompt(answer, 30), /"done"/);
 });
 
 test('A finished turn is not interrupted', async t => {

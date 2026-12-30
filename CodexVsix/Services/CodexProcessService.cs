@@ -182,16 +182,16 @@ public sealed class CodexProcessService : IDisposable
             && !string.Equals(threadProvider, "openai", StringComparison.OrdinalIgnoreCase)) return null;
 
         var response = await RunIsolatedPromptAsync(settings, prompt, values["model"]?.Value<string>(),
-            values["cwd"]?.Value<string>(), cancellationToken).ConfigureAwait(false);
-        return CodexAiFollowUpSuggestion.NormalizeResponse(response);
+            values["cwd"]?.Value<string>(), TimeSpan.FromSeconds(25), cancellationToken).ConfigureAwait(false);
+        return CodexAiFollowUpSuggestion.NormalizeResponse(response.Text);
     }
 
     [SuppressMessage("Usage", "VSTHRD003:Avoid awaiting foreign Tasks", Justification = "The isolated worker exchanges data through redirected process streams.")]
-    internal async Task<string?> RunIsolatedPromptAsync(CodexExtensionSettings settings, string prompt,
-        string? model, string? workingDirectory, CancellationToken cancellationToken)
+    internal async Task<IsolatedPromptResult> RunIsolatedPromptAsync(CodexExtensionSettings settings, string prompt,
+        string? model, string? workingDirectory, TimeSpan timeout, CancellationToken cancellationToken)
     {
         using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _shutdown.Token);
-        budget.CancelAfter(TimeSpan.FromSeconds(25));
+        budget.CancelAfter(timeout);
         var root = Path.Combine(Path.GetTempPath(), "CodexWorkbench-Suggestion-" + Guid.NewGuid().ToString("N"));
         try
         {
@@ -200,25 +200,28 @@ public sealed class CodexProcessService : IDisposable
                 ["includeLayers"] = false,
                 ["cwd"] = workingDirectory ?? ResolveWorkingDirectory(settings.WorkingDirectory)
             }, budget.Token).ConfigureAwait(false);
-            if (!CodexAiFollowUpSuggestion.UsesBuiltInProvider(config, settings.Profile)) return null;
+            if (!CodexAiFollowUpSuggestion.UsesBuiltInProvider(config, settings.Profile))
+                return IsolatedPromptResult.Fail(IsolatedPromptFailure.ProviderUnsupported);
 
             var executable = CodexExecutableResolver.ResolveExecutableLocation(settings.CodexExecutablePath, settings.EnvironmentVariables);
-            if (string.IsNullOrWhiteSpace(executable)) return null;
+            if (string.IsNullOrWhiteSpace(executable)) return IsolatedPromptResult.Fail(IsolatedPromptFailure.Failed);
 
             Directory.CreateDirectory(root);
             model ??= settings.DefaultModel;
-            if (!CodexAiFollowUpSuggestion.IsSupportedModelArgument(model)) return null;
+            if (!CodexAiFollowUpSuggestion.IsSupportedModelArgument(model)) return IsolatedPromptResult.Fail(IsolatedPromptFailure.Failed);
             var arguments = CodexAiFollowUpSuggestion.CreateArguments(model);
             var cli = BuildStartInfo(executable, arguments, root);
             var worker = CodexWorkerProcess.CreateStartInfo(root, CodexWorkerProcess.FollowUpSuggestionMode);
-            if (worker is null) return null;
+            if (worker is null) return IsolatedPromptResult.Fail(IsolatedPromptFailure.Failed);
             var request = new JObject
             {
                 ["fileName"] = cli.FileName,
                 ["arguments"] = cli.Arguments,
                 ["workingDirectory"] = root,
                 ["environment"] = JObject.FromObject(ReadEnvironmentVariables(settings.EnvironmentVariables)),
-                ["prompt"] = prompt
+                ["prompt"] = prompt,
+                // The host reports the timeout. The worker only limits an abandoned request.
+                ["timeoutSeconds"] = (int)timeout.TotalSeconds + 5
             }.ToString(Formatting.None);
             if (_sharing == true)
             {
@@ -227,11 +230,12 @@ public sealed class CodexProcessService : IDisposable
                 using var cancel = budget.Token.Register(pipe.Dispose);
                 await pipe.Input.WriteLineAsync(request).ConfigureAwait(false);
                 var result = await pipe.Output.ReadLineAsync().ConfigureAwait(false);
-                return result == null ? null : JsonConvert.DeserializeObject<string>(result);
+                budget.Token.ThrowIfCancellationRequested();
+                return IsolatedPromptResult.Success(result == null ? null : JsonConvert.DeserializeObject<string>(result));
             }
             worker.RedirectStandardError = true;
             using var child = Process.Start(worker);
-            if (child is null) return null;
+            if (child is null) return IsolatedPromptResult.Fail(IsolatedPromptFailure.Failed);
             try
             {
                 using var input = new StreamWriter(child.StandardInput.BaseStream, new UTF8Encoding(false), 1024, true) { AutoFlush = true };
@@ -243,12 +247,12 @@ public sealed class CodexProcessService : IDisposable
                 using (budget.Token.Register(() => stopped.TrySetResult(true)))
                 {
                     if (await Task.WhenAny(response, stopped.Task).ConfigureAwait(false) != response)
-                        return null;
+                        return IsolatedPromptResult.Fail(IsolatedPromptFailure.Timeout);
                 }
                 var line = await response.ConfigureAwait(false);
-                if (line is null) return null;
+                if (line is null) return IsolatedPromptResult.Fail(IsolatedPromptFailure.Failed);
                 await errors.ConfigureAwait(false);
-                return JsonConvert.DeserializeObject<string>(line);
+                return IsolatedPromptResult.Success(JsonConvert.DeserializeObject<string>(line));
             }
             finally
             {
@@ -260,7 +264,8 @@ public sealed class CodexProcessService : IDisposable
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException
             or System.ComponentModel.Win32Exception or JsonException or OperationCanceledException or TimeoutException)
         {
-            return null;
+            var expired = budget.IsCancellationRequested && !cancellationToken.IsCancellationRequested && !_shutdown.IsCancellationRequested;
+            return IsolatedPromptResult.Fail(expired ? IsolatedPromptFailure.Timeout : IsolatedPromptFailure.Failed);
         }
         finally
         {
