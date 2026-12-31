@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.77 - 2026-12-31
+
+- Prepare change reviews faster in large repositories. Git now reads only changed files instead of the whole worktree before each request.
+- Open long conversations without blocking the Visual Studio interface while messages are converted.
+- Restore the last conversation on startup even if the model list responds slowly.
+- Reload the conversation list once per burst of status changes.
+
 ## 1.3.76 - 2026-12-31
 
 - Document the shared worker CPU budget, scheduling defaults and their scope.

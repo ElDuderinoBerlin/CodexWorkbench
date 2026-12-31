@@ -25,6 +25,11 @@
 | ✅ [**R35**](#r35) | 4 | 🟡 P3 | Codex | Das Vergleichsfenster ist nur auf Englisch. |
 | ✅ [**R36**](#r36) | 5 | 🟡 P3 | beide | Der geteilte Modus ist Standard und läuft in keiner CI. |
 | ✅ [**R37**](#r37) | 5 | 🟡 P3 | beide | Kopierte Dateien laufen auseinander. |
+| ✅ [**R38**](#r38) | 7 | 🟠 P2 | beide | Vor jeder Anfrage mit Schreibrecht liest Git das ganze Projekt neu ein. |
+| ✅ [**R39**](#r39) | 7 | 🟠 P2 | Claude | Jedes Fenster lädt alle Chats vollständig. |
+| ✅ [**R40**](#r40) | 7 | 🟡 P3 | beide | Antworten gehen doppelt an die Chat-Ansicht. |
+| ✅ [**R41**](#r41) | 7 | 🟡 P3 | beide | Beim Start warten unabhängige Schritte aufeinander. |
+| ✅ [**R42**](#r42) | 7 | 🟡 P3 | Codex | Jede Statusmeldung lädt die Threadliste neu. |
 
 P1 betrifft den Kernablauf, P2 konkrete Fehlfunktionen oder Datenverlust, P3 Randfälle, Wartung und Tests. Die Nummern setzen das [bisherige Codex-Review](CODE-REVIEW.md) fort (R01 bis R22).
 
@@ -331,3 +336,73 @@ D:\Application-Development\claude-visual-studio-extension\scripts\Test-SharedWor
 - [x] ✅ Changelog von Codex ergänzt und Version erhöht.
 - [x] ✅ Beide VSIX-Pakete gebaut und in den jeweiligen `artifacts`-Ordner gelegt.
 - [ ] Beide VSIX-Pakete installiert und in Visual Studio geprüft.
+
+## Phase 7 · Performance
+
+Stand 31. Dezember 2026, geprüft an Codex Workbench 1.3.76 (`49398df`) und Claude Workbench 1.1.94 (`b129856`). Gemessen unter Linux mit 2 Kernen, Median aus mehreren Läufen. Unter Windows weichen die absoluten Werte ab.
+
+| Messung | Vorher | Nachher |
+| --- | ---: | ---: |
+| Git-Snapshot vor der Anfrage, 20.000 Dateien (324 MB), einige geändert | 944 ms | 177 ms |
+| Vergleich nach der Anfrage, dasselbe Projekt | 914 ms | 162 ms |
+| Claude-Worker bis zur Chatliste, 300 Chats (34 MB) | 575 ms | 169 ms |
+| Speicher des Claude-Workers mit einem Fenster, 300 Chats | 187 MB | 55 MB |
+| Öffnen eines Chats mit 20 Anfragen | 9 ms | 19 ms |
+| Codex: Umwandlung einer langen Unterhaltung im UI-Thread | 29 ms | entfällt |
+
+<a id="r38"></a>
+
+### R38 · P2 · beide · Vor jeder Anfrage mit Schreibrecht liest Git das ganze Projekt neu ein
+
+`WorktreeDiff` legte einen leeren Index an. Git musste deshalb jede Datei lesen und prüfen, sobald eine Datei geändert war. Die Anfrage wartet darauf. Nach vier Sekunden fällt der Vergleich ganz aus.
+
+- [x] ✅ Mit einer Kopie des vorhandenen Index arbeiten und unabhängige Git-Abfragen gleichzeitig starten.
+- [x] ✅ Alten und neuen Worker in 20 Git-Zuständen verglichen, darunter Konflikt, Sparse Checkout, Worktree und Projekt ohne Commit: gleiche Diffs.
+
+**Umgesetzt** in Codex `db66299` · Claude `898eb31`. Dateien mit `skip-worktree` oder `assume-unchanged` gelten jetzt wie bei `git status` als unverändert.
+
+<a id="r39"></a>
+
+### R39 · P2 · Claude · Jedes Fenster lädt alle Chats vollständig
+
+Für die Liste reichen Titel, Ordner und Zeit. Geladen wurde der gesamte Inhalt aller Chats, im geteilten Worker einmal je Fenster.
+
+- [x] ✅ Beim Auflisten nur die Kopfdaten lesen und den Inhalt erst beim Öffnen laden.
+
+**Umgesetzt** in Claude `1a60e18`, mit neuem Test für Änderungen aus einem zweiten Fenster. Eine beschädigte Datei kann nur noch ein Fenster ersetzen, das den Chat geöffnet hat. Die beschädigte Datei bleibt als Kopie erhalten.
+
+<a id="r40"></a>
+
+### R40 · P3 · beide · Antworten gehen doppelt an die Chat-Ansicht
+
+Jede Antwort enthielt den Inhalt in `message` und noch einmal in `response`. Die Oberfläche liest nur `message`. Codex wandelte die Nachrichten außerdem im UI-Thread in Text um.
+
+- [x] ✅ Zweite Kopie entfernen und in Codex im aufrufenden Hintergrund-Thread umwandeln.
+
+**Umgesetzt** in Codex `a536f13` · Claude `f0d4729`.
+
+<a id="r41"></a>
+
+### R41 · P3 · beide · Beim Start warten unabhängige Schritte aufeinander
+
+Claude startete den Browser erst nach Worker und Chatliste. Codex fragte die Modelle vor den Threads ab. Dauerte das länger als drei Sekunden, öffnete sich ein leerer Chat statt des letzten.
+
+- [x] ✅ Schritte gleichzeitig starten.
+- [ ] Start in Visual Studio prüfen: letzter Chat erscheint, auch nach Wechsel der Projektmappe während des Ladens.
+
+**Umgesetzt** in Codex `42b135b` · Claude `828448a`. Nicht gemessen, weil dafür Visual Studio nötig ist.
+
+<a id="r42"></a>
+
+### R42 · P3 · Codex · Jede Statusmeldung lädt die Threadliste neu
+
+Jede Anfrage ändert den Status ihres Threads mehrmals. Jedes Mal wurden bis zu 200 Threads abgefragt und deren Sitzungsdateien gelesen.
+
+- [x] ✅ Meldungen innerhalb von 0,4 Sekunden zusammenfassen und gelesene Titel merken.
+
+**Umgesetzt** in Codex `48ab9a0`. Das Lesen selbst ist mit 12 ms für 200 Dateien günstig. Gespart werden vor allem Abfragen und Aktualisierungen der Oberfläche.
+
+### Offen
+
+- [ ] Beide Projekte unter Windows bauen und die Befehle aus Phase 6 ausführen. Dabei laufen auch die neuen Tests für R42.
+- [ ] CPU-Budget von 30 % im Alltag beobachten. Es begrenzt auch die Codex- und Claude-CLI und deren Builds hart. Wirkt eine Antwort mit vielen Werkzeugen zäh, den Wert unter **General** erhöhen.
