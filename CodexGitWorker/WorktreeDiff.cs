@@ -9,13 +9,20 @@ internal sealed class WorktreeDiff(string root) : IDisposable
     private const string ScratchPrefix = "CodexVsix-turn-";
     private readonly string _scratch = Path.Combine(Path.GetTempPath(), ScratchPrefix + Guid.NewGuid().ToString("N"));
     private Dictionary<string, string>? _environment;
+    private string? _userIndex;
     private string? _head;
     private string? _before;
 
     internal async Task<bool> CaptureAsync(CancellationToken cancellationToken)
     {
-        var objectDirectory = (await RunGitAsync(["rev-parse", "--path-format=absolute", "--git-path", "objects"], cancellationToken))?.Trim();
-        if (objectDirectory is null || !Directory.Exists(objectDirectory)) return false;
+        // The chat request waits for this snapshot. Run the independent queries side by side.
+        var head = ReadHeadAsync(cancellationToken);
+        var status = ReadStatusAsync(cancellationToken);
+        var paths = RunGitAsync(["rev-parse", "--path-format=absolute", "--git-path", "objects", "--git-path", "index"], cancellationToken);
+        await Task.WhenAll(head, status, paths);
+        if ((await paths)?.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) is not [var objectDirectory, var index]
+            || !Directory.Exists(objectDirectory)) return false;
+        _userIndex = index;
 
         var temporaryObjects = Path.Combine(_scratch, "objects");
         _environment = new Dictionary<string, string>
@@ -26,15 +33,19 @@ internal sealed class WorktreeDiff(string root) : IDisposable
             ["GIT_ALTERNATE_OBJECT_DIRECTORIES"] = '"' + objectDirectory.Replace('\\', '/') + '"'
         };
 
-        _head = await ReadHeadAsync(cancellationToken);
-        _before = await CaptureTreeAsync(cancellationToken);
+        _head = await head;
+        _before = await CaptureTreeAsync(await status, cancellationToken);
         return _before is not null;
     }
 
     internal async Task<string?> CompareAsync(CancellationToken cancellationToken)
     {
-        if (_before is null || _head != await ReadHeadAsync(cancellationToken)) return null;
-        var after = await CaptureTreeAsync(cancellationToken);
+        if (_before is null) return null;
+        var head = ReadHeadAsync(cancellationToken);
+        var status = ReadStatusAsync(cancellationToken);
+        await Task.WhenAll(head, status);
+        if (_head != await head) return null;
+        var after = await CaptureTreeAsync(await status, cancellationToken);
         if (after is null || after == _before || _head != await ReadHeadAsync(cancellationToken)) return null;
 
         return await RunGitAsync(["-c", "core.quotepath=false", "-c", "core.bigFileThreshold=2m", "diff",
@@ -45,17 +56,38 @@ internal sealed class WorktreeDiff(string root) : IDisposable
     private async Task<string?> ReadHeadAsync(CancellationToken cancellationToken) =>
         (await RunGitAsync(["rev-parse", "--verify", "HEAD"], cancellationToken))?.Trim();
 
-    private async Task<string?> CaptureTreeAsync(CancellationToken cancellationToken)
+    private Task<string?> ReadStatusAsync(CancellationToken cancellationToken) =>
+        RunGitAsync(["status", "--porcelain=v1", "-z", "--untracked-files=normal", "--ignore-submodules=all"], cancellationToken);
+
+    private async Task<string?> CaptureTreeAsync(string? status, CancellationToken cancellationToken)
     {
-        var status = await RunGitAsync(["status", "--porcelain=v1", "-z", "--untracked-files=normal", "--ignore-submodules=all"], cancellationToken);
         if (status is null) return null;
         if (status.Length == 0 && _head is not null) return _head;
 
         // The temporary index and object directory are independent of the user's staging area.
         Directory.CreateDirectory(_environment!["GIT_OBJECT_DIRECTORY"]);
-        if (await RunGitAsync(["read-tree", _head ?? "--empty"], cancellationToken, isolated: true) is null) return null;
+        if (!File.Exists(_environment["GIT_INDEX_FILE"]) && !CopyIndex() &&
+            await RunGitAsync(["read-tree", _head ?? "--empty"], cancellationToken, isolated: true) is null) return null;
         if (await RunGitAsync(["add", "--all", "--", "."], cancellationToken, isolated: true) is null) return null;
         return (await RunGitAsync(["write-tree"], cancellationToken, isolated: true))?.Trim();
+    }
+
+    // The index records size and time of every file. A copy lets Git read only the files that changed.
+    // The copy keeps its write time, which Git needs to recognize files saved in the same moment.
+    private bool CopyIndex()
+    {
+        var copy = _environment!["GIT_INDEX_FILE"];
+        try
+        {
+            if (!File.Exists(_userIndex)) return false;
+            File.Copy(_userIndex, copy, overwrite: true);
+            return true;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            File.Delete(copy);
+            return false;
+        }
     }
 
     private async Task<string?> RunGitAsync(string[] arguments, CancellationToken cancellationToken, bool isolated = false)

@@ -3,7 +3,7 @@
   "CodexVsix/Services/ResourceSettings.cs": "84021b8d35812247fd3e37dcd7f9919b5a24d08f2a5ef9deff7ef2db90e23667",
   "CodexGitWorker/Workbench.Resources.targets": "389ea60a33b25abe95cb675acaf358b0708e76fcfae147f02758dbf8eed1bc68",
   "CodexGitWorker/WorkerJob.cs": "b35ea7ab6301b84971b78045160e69efc66a7bb26fc6390a8a39816920bdc7ed",
-  "CodexGitWorker/WorktreeDiff.cs": "c5b30a3f44f44edc1aa305bfcb91840d85051f94ab0d4a8a842a867e1a918910",
+  "CodexGitWorker/WorktreeDiff.cs": "60c3a71fe67e62bdcdfaf4d1b5494c2a79c8a50525046d208b135dfe16daee71",
   "CodexVsix/Services/CodexDiffArtifactController.cs": "eafae27295357395f99c281172db9557d2dd4cf415b9de636013df4e1013fc67",
   "CodexVsix/Services/CodexGitWorkerClient.cs": "f736a516773fa8457f7f83bf6ef629936fc08b795e818f8b56676b05714a01e5",
   "CodexVsix/Services/CodexQueuedFollowUpSendLocks.cs": "caae061c69056c8e8148bbee9fe2c77ad852931a824a691141d4ab84fece84f5",
