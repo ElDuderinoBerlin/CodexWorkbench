@@ -23,18 +23,18 @@ try {
     }
     $defaults = Send-ResourceField
     if (!$defaults.enabled -or !$defaults.shared -or !$defaults.lowPriority -or $defaults.cpu -ne 30 -or
-        !$defaults.queue -or $defaults.jobs -ne 1 -or $defaults.build -ne 2 -or $defaults.tests -ne 1) { throw "Invalid defaults: $defaults" }
-    foreach ($case in @(@('cpu',1),@('cpu',100),@('cpu',27),@('queue',0),@('jobs',3),@('build',8),@('tests',2),
+        !$defaults.monitor -or !$defaults.queue -or $defaults.jobs -ne 1 -or $defaults.build -ne 2 -or $defaults.tests -ne 1) { throw "Invalid defaults: $defaults" }
+    foreach ($case in @(@('cpu',1),@('cpu',100),@('cpu',27),@('monitor',0),@('queue',0),@('jobs',3),@('build',8),@('tests',2),
                          @('shared',0),@('lowPriority',0),@('enabled',0))) {
         if (!(Send-ResourceField @case).saved) { throw "Valid setting rejected: $case" }
     }
-    foreach ($case in @(@('cpu',101),@('cpu',0),@('cpu','30'),@('queue',2),@('jobs',0),@('jobs',17),@('build',0),@('tests',17),
+    foreach ($case in @(@('cpu',101),@('cpu',0),@('cpu','30'),@('monitor',2),@('queue',2),@('jobs',0),@('jobs',17),@('build',0),@('tests',17),
                          @('shared',2),@('other',1),@('enabled',-1))) {
         if ((Send-ResourceField @case).saved) { throw "Invalid setting accepted: $case" }
     }
     $state = Send-ResourceField
     if ($state.enabled -or $state.shared -or $state.lowPriority -or $state.cpu -ne 27 -or
-        $state.queue -or $state.jobs -ne 3 -or $state.build -ne 8 -or $state.tests -ne 2) { throw "Invalid persisted values: $state" }
+        $state.monitor -or $state.queue -or $state.jobs -ne 3 -or $state.build -ne 8 -or $state.tests -ne 2) { throw "Invalid persisted values: $state" }
     Write-Host "$project resource settings round trip and validation passed."
 } finally {
     $env:WORKBENCH_RESOURCE_PROFILE = $oldProfile

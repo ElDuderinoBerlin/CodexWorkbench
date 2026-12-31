@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const files = [
     ['CodexVsix/Services/ResourceSettingsMessage.cs', 'ClaudeVsix/Services/ResourceSettingsMessage.cs'],
+    ['CodexVsix/Services/ResourceMonitor.cs', 'ClaudeVsix/Services/ResourceMonitor.cs'],
     ['CodexVsix/Services/ResourceSettings.cs', 'ClaudeVsix/Services/ResourceSettings.cs'],
     ['CodexGitWorker/Workbench.Resources.targets', 'ClaudeWorker/Workbench.Resources.targets'],
     ['CodexGitWorker/WorkerJob.cs', 'ClaudeWorker/WorkerJob.cs'],
@@ -22,7 +23,7 @@ const files = [
     ['CodexVsix/UI/ChatWindowRendering.cs', 'ClaudeVsix/UI/ChatWindowRendering.cs'],
     ['CodexVsix/UI/CodexFileDrop.cs', 'ClaudeVsix/UI/ClaudeFileDrop.cs'],
     ['CodexVsix/UI/CodexNativeDropTarget.cs', 'ClaudeVsix/UI/ClaudeNativeDropTarget.cs'],
-    ...['codex-acquire-vscode-api-shim.js', 'codex-visual-studio-history-guard.js', 'workbench-paste.js', 'workbench-spelling.js']
+    ...['codex-acquire-vscode-api-shim.js', 'codex-visual-studio-history-guard.js', 'workbench-paste.js', 'workbench-spelling.js', 'workbench-resources.js']
         .map(name => ['CodexVsix/UI/CodexWebview/' + name, 'ClaudeVsix/UI/Webview/' + name])
 ];
 

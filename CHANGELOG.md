@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.79 - 2026-12-31
+
+- Show live Workbench .NET hosts, CPU, working-set memory, and build queue depth in chat and settings.
+
 ## 1.3.78 - 2026-12-31
 
 - Queue independent MSBuild invocations across both Workbench extensions and default to two parallel build workers.

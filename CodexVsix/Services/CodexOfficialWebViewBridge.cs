@@ -227,6 +227,10 @@ internal sealed class CodexOfficialWebViewBridge : IDisposable
                 PostFollowUpSuggestionsSettingsState();
                 return;
 
+            case "workbench-resource-request":
+                Post(await ResourceMonitor.ReadAsync());
+                return;
+
             case "resource-settings-request":
             case "resource-settings-set":
                 Post(ResourceSettingsMessage.Handle(message));

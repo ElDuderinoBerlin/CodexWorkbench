@@ -19,6 +19,10 @@ internal sealed class ResourceSettings
     internal bool LowPriority { get; private set; } = true;
     internal int Cpu { get; private set; } = 30;
     internal int Build { get; private set; } = 2;
+    internal bool Monitor { get; private set; } = true;
+    internal static string WorkerDirectory => System.IO.Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WorkbenchVS", "workers", Profile);
+    internal static string JobName(string id) => @"Local\WorkbenchMetrics-" + id;
     internal bool Queue { get; private set; } = true;
     internal int Jobs { get; private set; } = 1;
     internal static string QueueDirectory => System.IO.Path.Combine(
@@ -28,7 +32,7 @@ internal sealed class ResourceSettings
 
     internal static bool Valid(string? key, int value) => key switch
     {
-        "enabled" or "queue" or "shared" or "lowPriority" => value is 0 or 1,
+        "enabled" or "monitor" or "queue" or "shared" or "lowPriority" => value is 0 or 1,
         "cpu" => value is >= 1 and <= 100,
         "build" => value is >= 1 and <= 64,
         "tests" or "jobs" => value is >= 1 and <= 16,
@@ -47,6 +51,7 @@ internal sealed class ResourceSettings
             settings.Shared = ReadValue("shared", 1) != 0;
             settings.LowPriority = ReadValue("lowPriority", 1) != 0;
             settings.Cpu = ReadValue("cpu", settings.Cpu);
+            settings.Monitor = ReadValue("monitor", 1) != 0;
             settings.Queue = ReadValue("queue", 1) != 0;
             settings.Jobs = ReadValue("jobs", settings.Jobs);
             settings.Build = ReadValue("build", settings.Build);

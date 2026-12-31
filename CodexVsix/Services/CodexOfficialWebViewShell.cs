@@ -236,6 +236,7 @@ internal static class CodexOfficialWebViewShell
             + "<script>" + shim + "</script>\n"
             + "<script>" + historyGuard + "</script>\n"
             + "<script>" + File.ReadAllText(Path.Combine(resourceRoot, "workbench-commands.js")) + "</script>\n"
+            + "<script>" + File.ReadAllText(Path.Combine(resourceRoot, "workbench-resources.js")) + "</script>\n"
             + "<script>" + File.ReadAllText(Path.Combine(resourceRoot, "workbench-spelling.js")) + "</script>\n"
             + "<script>" + File.ReadAllText(Path.Combine(resourceRoot, "workbench-paste.js")) + "</script>\n"
             + "<script>" + diagnostics + "</script>\n";

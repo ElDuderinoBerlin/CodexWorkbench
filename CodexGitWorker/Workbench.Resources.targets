@@ -77,7 +77,12 @@ public sealed class WorkbenchQueue : Microsoft.Build.Utilities.Task, ICancelable
             var parts = Path.GetFileName(path).Split('.');
             if (parts.Length != 5) continue;
             var id = parts[1] + "." + parts[2];
-            if (!Alive(parts[1], parts[2])) { File.Delete(path); continue; }
+            if (!Alive(parts[1], parts[2]))
+            {
+                // A child node can briefly retain the lease after its owner exits.
+                if (!Held(path)) File.Delete(path);
+                continue;
+            }
             if (parts[3] == "running")
             {
                 // Build-scoped handles also release the queue when the host

@@ -11,6 +11,7 @@ internal static class WorkerJob
     // worker's children, even when both share one Windows CPU quota.
     private static SafeFileHandle? budget;
     private static SafeFileHandle? lifetime;
+    private static FileStream? marker;
     private const uint KillOnClose = 0x2000;
     private const uint LimitPriority = 0x20;
     private const uint BelowNormal = 0x4000;
@@ -58,8 +59,10 @@ internal static class WorkerJob
         // Nest the private cleanup job inside the CPU job. The shared listener
         // owns long-lived CLIs. Private workers already stop their CLIs on EOF.
         var lower = policy.Enabled && policy.LowPriority;
-        if (!sharedWorker && !lower) return;
-        var handle = CreateJobObject(IntPtr.Zero, null);
+        // Random job names keep the process lists separate even if the
+        // outer CPU budget is disabled or cannot be shared.
+        var id = Guid.NewGuid().ToString("N");
+        var handle = CreateJobObject(IntPtr.Zero, ResourceSettings.JobName(id));
         var limits = new Limits
         {
             LimitFlags = (sharedWorker ? KillOnClose : 0) | (lower ? LimitPriority : 0),
@@ -67,7 +70,19 @@ internal static class WorkerJob
         };
         if (!handle.IsInvalid && SetInformationJobObject(handle, 9, ref limits, Marshal.SizeOf<Limits>()) &&
             AssignProcessToJobObject(handle, new IntPtr(-1)))
+        {
             lifetime = handle;
+            try
+            {
+                Directory.CreateDirectory(ResourceSettings.WorkerDirectory);
+                marker = new FileStream(Path.Combine(ResourceSettings.WorkerDirectory, id + ".live"),
+                    FileMode.CreateNew, FileAccess.Write, FileShare.Read | FileShare.Delete, 1, FileOptions.DeleteOnClose);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+            {
+                // Metrics are optional. Never fail a chat if the local directory is unavailable.
+            }
+        }
         else
         {
             Report("worker lifetime/priority");
