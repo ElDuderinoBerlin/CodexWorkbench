@@ -621,8 +621,7 @@ internal sealed class CodexOfficialWebViewBridge : IDisposable
             {
                 ["type"] = "mcp-response",
                 ["hostId"] = hostId,
-                ["message"] = response,
-                ["response"] = response.DeepClone()
+                ["message"] = response
             });
         }
         catch (Exception ex)
@@ -637,8 +636,7 @@ internal sealed class CodexOfficialWebViewBridge : IDisposable
             {
                 ["type"] = "mcp-response",
                 ["hostId"] = hostId,
-                ["message"] = response,
-                ["response"] = response.DeepClone()
+                ["message"] = response
             });
         }
     }

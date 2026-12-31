@@ -66,7 +66,7 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
     private bool _showingDropHint;
     private CodexBrowserDropTargets? _nativeDropTarget;
     private JoinableTask? _zoomWrite;
-    private readonly List<JObject> _queuedMessages = new();
+    private readonly List<string> _queuedMessages = new();
     private readonly HashSet<ulong> _externalNavigationIds = new();
     private readonly CancellationTokenSource _lifetimeCts = new();
     private readonly string _webviewId = Guid.NewGuid().ToString("N");
@@ -769,7 +769,14 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
         _bridge.PostTheme();
     }
 
+    // Long chats are several megabytes of JSON. Serialize them on the calling
+    // thread, which is a background thread for everything the app server sends.
     private void PostMessage(JObject message)
+    {
+        if (!_disposed) PostMessage(message.ToString(Formatting.None));
+    }
+
+    private void PostMessage(string json)
     {
         if (_disposed)
         {
@@ -778,7 +785,7 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
 
         if (!Dispatcher.CheckAccess())
         {
-            PostMessageOnUiThreadAsync((JObject)message.DeepClone())
+            PostMessageOnUiThreadAsync(json)
                 .FileAndForget("CodexVsix/OfficialWebViewPostMessage");
             return;
         }
@@ -790,17 +797,17 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
                 _queuedMessages.RemoveAt(0);
             }
 
-            _queuedMessages.Add((JObject)message.DeepClone());
+            _queuedMessages.Add(json);
             return;
         }
 
-        WebView.CoreWebView2.PostWebMessageAsJson(message.ToString(Formatting.None));
+        WebView.CoreWebView2.PostWebMessageAsJson(json);
     }
 
-    private async Task PostMessageOnUiThreadAsync(JObject message)
+    private async Task PostMessageOnUiThreadAsync(string json)
     {
         await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(_lifetimeCts.Token);
-        PostMessage(message);
+        PostMessage(json);
     }
 
     private void FlushQueuedMessages()
@@ -810,9 +817,9 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
             return;
         }
 
-        foreach (var message in _queuedMessages)
+        foreach (var json in _queuedMessages)
         {
-            WebView.CoreWebView2.PostWebMessageAsJson(message.ToString(Formatting.None));
+            WebView.CoreWebView2.PostWebMessageAsJson(json);
         }
 
         _queuedMessages.Clear();
