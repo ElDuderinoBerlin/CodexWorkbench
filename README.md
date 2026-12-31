@@ -117,7 +117,11 @@ For `/model` or `/status`, type `/` and choose the command from the Codex menu. 
 flowchart LR
     A["Visual Studio A · WebView2 and VSIX"]
     B["Visual Studio B · WebView2 and VSIX"]
-    Worker["CodexGitWorker.exe · shared .NET 11 worker"]
+    subgraph Budget["Shared CPU budget · 30% by default"]
+        Worker["CodexGitWorker.exe · shared .NET 11 worker"]
+        Server
+        Suggestion
+    end
     A <-->|Named pipe A| Worker
     B <-->|Named pipe B| Worker
     Server["Codex CLI · app-server"]
@@ -135,6 +139,25 @@ Each Visual Studio process keeps its own editor context, chat view, approval dia
 The worker shares one Codex App Server across connections with matching CLI, profile, arguments and environment settings. The server listens on a dynamically assigned loopback port and authenticates each WebSocket with a random token. Each pipe has its own WebSocket, JSON-RPC request IDs and approval routing. The worker filters chat lifecycle events by thread so starting a chat in one solution does not open it in another. If the CLI cannot start an authenticated listener, the extension falls back to a dedicated server over standard streams before sending the request.
 
 The worker makes one scheduled usage request every five minutes and distributes the result to connected windows. AI follow-up suggestions run in isolated, read-only CLI invocations. Git comparisons still use separate short-lived workers with a temporary index and object store.
+
+### Performance and resources
+
+Open **Settings → General → Performance and resources** in either Workbench. Both extensions read the same preferences for your Windows account. Restart all Visual Studio instances after changing them so every worker starts with the new policy.
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| Limit background work | On | Turn this off to disable all Workbench resource limits. Your saved values are retained. |
+| CPU limit | **30%** | Choose 1–100% of CPU capacity for the worker group. |
+| Share the CPU limit across workers | On | Codex and Claude share one budget across Visual Studio instances. Turn it off to give each worker its own budget. |
+| Use below-normal priority | On | Give interactive applications priority over background work. |
+| Parallel build workers | 4 | Choose 1–64. Limits the default .NET processor count and concurrent MSBuild compilation slots. |
+| Concurrent UI test runs per solution | 1 | Choose 1–16. WinForms and WPF VSTest projects in the same solution wait for a free slot. Separate solutions can test concurrently. |
+
+**Scope.** The worker and its CLI descendants join a Windows job object. Visual Studio, its WebView and builds you start from the IDE remain outside the group. Sharing the CPU limit works even with separate background processes. Each shared worker has its own cleanup job so stopping one leaves the others running. Windows sessions and elevation levels have separate budgets. If a parent job prevents joining the group, the worker tries a private limit. Windows restrictions can also prevent that fallback.
+
+**Builds and tests.** The worker disables compiler sharing and node reuse for its child processes. It supplies `Workbench.Resources.targets` through the child environment, preserving any explicit `CustomAfterMicrosoftCommonTargets` override. The extra slots apply to MSBuild projects that load those targets. Explicit MSBuild node counts can exceed the default, while the compilation limit still applies. The UI test limit counts test projects, independently of any parallel tests inside a project. Direct test executables and other test runners only inherit the process limits. For a direct project test, the nearest directory containing a `.sln` or `.slnx` identifies the solution. A wait for a slot times out after five minutes.
+
+After a Release build, run `scripts/Test-ResourceSettings.ps1`, `scripts/Test-ResourceLimits.ps1` and `scripts/Test-ResourceSlots.ps1` with PowerShell 7.4 or newer to verify persistence, Windows job membership and parallel scheduling.
 
 ### Lifetime and recovery
 

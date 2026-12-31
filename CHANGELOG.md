@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.76 - 2026-12-31
+
+- Document the shared worker CPU budget, scheduling defaults and their scope.
+
 ## 1.3.75 - 2026-12-31
 
 - Set a shared 30% CPU budget for background workers, lower their priority and coordinate build and UI test concurrency in General settings.
