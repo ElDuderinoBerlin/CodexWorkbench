@@ -419,7 +419,7 @@ internal sealed class CodexOfficialWebViewHost : Grid, IDisposable
         {
             windowed.AllowExternalDrop = false;
             _nativeDropTarget = new CodexBrowserDropTargets(
-                windowed.Handle, CanAcceptNativeDrop, HandleNativeDrop, SetDropHint);
+                windowed.Handle, CanAcceptNativeDrop, HandleNativeDrop, SetDropHint, windowed);
         }
 
         var core = webView.CoreWebView2;

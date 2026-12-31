@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.73 - 2026-12-31
+
+- Pause chat rendering when Visual Studio is minimized and reduce the refresh rate of the progress animation. Requests keep running in the background.
+
 ## 1.3.72 - 2026-12-31
 
 - Choose Send or New line for the Enter key in General settings. Both chat views remember the choice. Ctrl+Enter sends and Shift+Enter inserts a line break.

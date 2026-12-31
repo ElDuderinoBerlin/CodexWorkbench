@@ -16,6 +16,7 @@ const files = [
     ['CodexVsix/Services/SharedWorkerConnection.cs', 'ClaudeVsix/Services/SharedWorkerConnection.cs'],
     ['CodexVsix/Services/ShellFiles.cs', 'ClaudeVsix/Services/ShellFiles.cs'],
     ['CodexVsix/UI/ChatSpelling.cs', 'ClaudeVsix/UI/ChatSpelling.cs'],
+    ['CodexVsix/UI/ChatWindowRendering.cs', 'ClaudeVsix/UI/ChatWindowRendering.cs'],
     ['CodexVsix/UI/CodexFileDrop.cs', 'ClaudeVsix/UI/ClaudeFileDrop.cs'],
     ['CodexVsix/UI/CodexNativeDropTarget.cs', 'ClaudeVsix/UI/ClaudeNativeDropTarget.cs'],
     ...['codex-acquire-vscode-api-shim.js', 'codex-visual-studio-history-guard.js', 'workbench-paste.js', 'workbench-spelling.js']

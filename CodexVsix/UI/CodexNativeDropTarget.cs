@@ -139,12 +139,14 @@ internal sealed class CodexBrowserDropTargets : IDisposable
     private readonly Action<bool> _showHint;
     private readonly Dictionary<IntPtr, CodexNativeDropTarget> _targets = new();
     private readonly DispatcherTimer _timer;
+    private readonly ChatWindowRendering? _rendering;
     private bool _disposed;
 
     public CodexBrowserDropTargets(IntPtr browser, Func<IDataObject, bool> canDrop,
-        Func<IDataObject, bool> drop, Action<bool> showHint)
+        Func<IDataObject, bool> drop, Action<bool> showHint, FrameworkElement? view = null)
     {
         _browser = browser;
+        _rendering = view == null ? null : new ChatWindowRendering(view);
         _canDrop = canDrop;
         _drop = drop;
         _showHint = showHint;
@@ -162,6 +164,8 @@ internal sealed class CodexBrowserDropTargets : IDisposable
     internal void Refresh()
     {
         if (_disposed) return;
+        // Reuse the native window check. No extra timer or global window hook.
+        if (_rendering != null && !_rendering.Refresh(_browser)) return;
         var windows = new HashSet<IntPtr>();
         if (IsWindow(_browser))
         {
@@ -197,6 +201,7 @@ internal sealed class CodexBrowserDropTargets : IDisposable
         _disposed = true;
         _timer.Stop();
         _timer.Tick -= OnRefreshTick;
+        _rendering?.Update(minimized: false);
         foreach (var target in _targets.Values) target.Dispose();
         _targets.Clear();
     }

@@ -126,6 +126,8 @@ flowchart LR
     A --> Snapshot["Temporary Git snapshot worker"]
 ```
 
+Minimizing a Visual Studio window pauses drawing in its chat WebView. The worker keeps processing the request. Restoring the window shows the latest state without resending the message.
+
 Each Visual Studio process keeps its own editor context, chat view, approval dialogs and native diff view. The first compatible instance starts a self-contained .NET 11 worker on Windows x64. Each instance connects over a separate named pipe restricted to the current Windows user. Different Windows sessions, elevation levels, installation paths and CLI environments can result in separate workers.
 
 ### Codex App Server

@@ -14,6 +14,39 @@ namespace CodexVsix.Tests;
 public sealed class CodexNativeDropTargetTests
 {
     [Fact]
+    public async Task MinimizeHidesOnlyTheOwnedSurfaceAndPreservesOtherVisibilityChanges()
+    {
+        var result = new TaskCompletionSource<bool>();
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                var view = new System.Windows.Controls.Border();
+                var rendering = new ChatWindowRendering(view);
+                rendering.Update(true);
+                rendering.Update(true);
+                Assert.Equal(Visibility.Hidden, view.Visibility);
+                rendering.Update(false);
+                Assert.Equal(Visibility.Visible, view.Visibility);
+                view.Visibility = Visibility.Hidden;
+                rendering.Update(true);
+                rendering.Update(false);
+                Assert.Equal(Visibility.Hidden, view.Visibility);
+                view.Visibility = Visibility.Visible;
+                rendering.Update(true);
+                view.Visibility = Visibility.Collapsed;
+                rendering.Update(false);
+                Assert.Equal(Visibility.Collapsed, view.Visibility);
+                result.SetResult(true);
+            }
+            catch (Exception ex) { result.SetException(ex); }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        await result.Task;
+    }
+
+    [Fact]
     public async Task BrowserTargetsRegisterNewDescendantsAndCleanUpOnDisposal()
     {
         var result = new TaskCompletionSource<bool>();

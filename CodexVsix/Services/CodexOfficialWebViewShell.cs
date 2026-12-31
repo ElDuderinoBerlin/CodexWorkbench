@@ -21,6 +21,10 @@ internal static class CodexOfficialWebViewShell
     // and limit the height of the list so the input remains accessible.
     private const string ComposerAttachmentStyles = """
         <style>
+        /* Keep progress legible without repainting at the monitor refresh rate. */
+        #root .loading-shimmer-pure-text, #root .loading-shimmer {
+            animation-timing-function: steps(24, end);
+        }
         #root [data-composer-attachments-row] {
             overflow-x: hidden;
             overflow-y: auto;

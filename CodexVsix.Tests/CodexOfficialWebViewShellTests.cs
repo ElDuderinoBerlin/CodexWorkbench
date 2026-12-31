@@ -37,6 +37,7 @@ public sealed class CodexOfficialWebViewShellTests
             aiFollowUpSuggestionsEnabled: false);
 
         Assert.Contains("https://" + CodexOfficialWebViewShell.AssetHostName + "/webview/assets/", html);
+        Assert.Contains("animation-timing-function: steps(24, end)", html);
         Assert.Contains("window.codexEnterText=", html);
         Assert.Contains("\"ctrlEnter\":\"Nova linha\"", html);
         Assert.Contains("codex-assets-v" + ExtensionInfo.Version.Replace('.', '-') + ".local", html);
