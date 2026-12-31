@@ -127,6 +127,8 @@ flowchart LR
     Server["Codex CLI · app-server"]
     Worker <-->|Authenticated loopback WebSockets| Server
     Worker --> Suggestion["Isolated Codex CLI suggestion"]
+    Server --> Queue["MSBuild queue · shared with Claude"]
+    Queue --> Builds["1 build · 2 compilation slots by default"]
     A --> Snapshot["Temporary Git snapshot worker"]
 ```
 
@@ -142,7 +144,7 @@ The worker makes one scheduled usage request every five minutes and distributes 
 
 ### Performance and resources
 
-Open **Settings → General → Performance and resources** in either Workbench. Both extensions read the same preferences for your Windows account. Restart all Visual Studio instances after changing them so every worker starts with the new policy.
+Open **Settings → General → Performance and resources** in either Workbench. Both extensions read the same preferences for your Windows account. The monitor can be switched on or off immediately. Restart all Visual Studio instances after changing resource limits so every worker starts with the new policy. Existing saved limits take precedence over the defaults.
 
 | Setting | Default | Effect |
 | --- | --- | --- |
@@ -150,14 +152,30 @@ Open **Settings → General → Performance and resources** in either Workbench.
 | CPU limit | **30%** | Choose 1–100% of CPU capacity for the worker group. |
 | Share the CPU limit across workers | On | Codex and Claude share one budget across Visual Studio instances. Turn it off to give each worker its own budget. |
 | Use below-normal priority | On | Give interactive applications priority over background work. |
-| Parallel build workers | 4 | Choose 1–64. Limits the default .NET processor count and concurrent MSBuild compilation slots. |
+| Shared build queue | On | Coordinate Workbench builds across Codex, Claude and all Visual Studio instances for this Windows account. |
+| Concurrent build requests | 1 | Choose 1–16 build invocations. Each solution build uses one place, even with multiple MSBuild nodes. |
+| Parallel build workers | 2 | Choose 1–64. Limits the default .NET processor count and concurrent MSBuild compilation slots. |
 | Concurrent UI test runs per solution | 1 | Choose 1–16. WinForms and WPF VSTest projects in the same solution wait for a free slot. Separate solutions can test concurrently. |
+| Show resource usage in chat | On | Refresh the diagnostic strip every five seconds while visible. This setting also works with resource limits disabled. |
 
 **Scope.** The worker and its CLI descendants join a Windows job object. Visual Studio, its WebView and builds you start from the IDE remain outside the group. Sharing the CPU limit works even with separate background processes. Each shared worker has its own cleanup job so stopping one leaves the others running. Windows sessions and elevation levels have separate budgets. If a parent job prevents joining the group, the worker tries a private limit. Windows restrictions can also prevent that fallback.
 
-**Builds and tests.** The worker disables compiler sharing and node reuse for its child processes. It supplies `Workbench.Resources.targets` through the child environment, preserving any explicit `CustomAfterMicrosoftCommonTargets` override. The extra slots apply to MSBuild projects that load those targets. Explicit MSBuild node counts can exceed the default, while the compilation limit still applies. The UI test limit counts test projects, independently of any parallel tests inside a project. Direct test executables and other test runners only inherit the process limits. For a direct project test, the nearest directory containing a `.sln` or `.slnx` identifies the solution. A wait for a slot times out after five minutes.
+**Build queue.** If Codex and Claude start builds at the same time, the first invocation to reach a supported MSBuild target gets the next available place. Other builds wait in arrival order. Stopping a build releases its place. The queue applies to the build phase. A waiting command can already have a `dotnet.exe` process. Restore-only commands, `--no-build` test runs and projects that skip the imported targets do not join the queue.
 
-After a Release build, run `scripts/Test-ResourceSettings.ps1`, `scripts/Test-ResourceLimits.ps1` and `scripts/Test-ResourceSlots.ps1` with PowerShell 7.4 or newer to verify persistence, Windows job membership and parallel scheduling.
+**Reading the diagnostic strip.** *Builds* and *Queued* count running and waiting requests in this queue. *.NET hosts* counts recognized build, compiler and test hosts in the Workbench worker groups. CPU measures the workers and their child processes as a percentage of the whole machine. The CPU percentage appears after the second sample. RAM sums their working sets, including shared pages. Unrelated .NET processes are excluded.
+
+**Builds and tests.** The worker disables compiler sharing and node reuse for its child processes. It supplies `Workbench.Resources.targets` through the child environment, preserving any explicit `CustomAfterMicrosoftCommonTargets` override. The extra slots apply to MSBuild projects that load those targets. Explicit MSBuild node counts can exceed the default, while the compilation limit still applies. The UI test limit counts test projects, independently of any parallel tests inside a project. Direct test executables and other test runners only inherit the process limits. For a direct project test, the nearest directory containing a `.sln` or `.slnx` identifies the solution. Compilation and UI test slots have a five-minute timeout. A queued build waits until admitted or cancelled.
+
+After a Release build, run these checks with PowerShell 7.4 or newer on Windows. The solution test uses the sibling Workbench checkout when available.
+
+```powershell
+./scripts/Test-ResourceSettings.ps1
+./scripts/Test-ResourceLimits.ps1
+./scripts/Test-ResourceSlots.ps1
+./scripts/Test-BuildQueue.ps1
+./scripts/Test-QueuedSolutions.ps1
+./scripts/Test-ResourceMonitor.ps1
+```
 
 ### Lifetime and recovery
 

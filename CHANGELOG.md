@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.80 - 2026-12-31
+
+- Document the shared build queue, diagnostic strip and resource settings.
+
 ## 1.3.79 - 2026-12-31
 
 - Show live Workbench .NET hosts, CPU, working-set memory, and build queue depth in chat and settings.
