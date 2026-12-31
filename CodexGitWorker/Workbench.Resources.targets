@@ -1,0 +1,104 @@
+<Project>
+  <!-- Imported only by descendants of a limited worker. Keep the system's
+       default extension point, and never replace an explicit custom import. -->
+  <Import Project="$(MSBuildExtensionsPath)\v$(MSBuildToolsVersion)\Custom.After.Microsoft.Common.targets"
+          Condition="Exists('$(MSBuildExtensionsPath)\v$(MSBuildToolsVersion)\Custom.After.Microsoft.Common.targets')" />
+
+  <!-- MSBuild can dispatch test projects to multiple nodes and independently
+       launched CLIs can target the same solution. Acquire after BuildProject,
+       just before the console or terminal-logger version of VSTest starts. -->
+  <Target Name="WorkbenchAcquireUiTestSlot" BeforeTargets="_TestRunStart;ShowCallOfVSTestTaskWithParameter"
+          Condition="'$(IsTestProject)' == 'true' and ('$(UseWindowsForms)' == 'true' or '$(UseWPF)' == 'true' or '$(WorkbenchUiTests)' == 'true')">
+    <WorkbenchSlot Kind="tests" Limit="$(WorkbenchUiTestLimit)" Directory="$(MSBuildProjectDirectory)"
+                   Solution="$(SolutionDir)" Project="$(MSBuildProjectFullPath)" Framework="$(TargetFramework)" />
+  </Target>
+  <Target Name="WorkbenchReleaseUiTestSlot" AfterTargets="_VSTestConsole;_VSTestMSBuild"
+          Condition="'$(IsTestProject)' == 'true' and ('$(UseWindowsForms)' == 'true' or '$(UseWPF)' == 'true' or '$(WorkbenchUiTests)' == 'true')">
+    <WorkbenchSlot Kind="tests" Release="true" Project="$(MSBuildProjectFullPath)" Framework="$(TargetFramework)" />
+  </Target>
+
+  <!-- Also bound concurrent compilations across independent dotnet commands,
+       including commands which explicitly request a larger MSBuild node pool. -->
+  <Target Name="WorkbenchAcquireBuildSlot" BeforeTargets="CoreCompile"
+          Condition="'$(DesignTimeBuild)' != 'true' and '$(SkipCompilerExecution)' != 'true'">
+    <WorkbenchSlot Kind="build" Limit="$(WorkbenchBuildLimit)" Project="$(MSBuildProjectFullPath)" Framework="$(TargetFramework)" />
+  </Target>
+  <Target Name="WorkbenchReleaseBuildSlot" AfterTargets="CoreCompile"
+          Condition="'$(DesignTimeBuild)' != 'true' and '$(SkipCompilerExecution)' != 'true'">
+    <WorkbenchSlot Kind="build" Release="true" Project="$(MSBuildProjectFullPath)" Framework="$(TargetFramework)" />
+  </Target>
+
+  <UsingTask TaskName="WorkbenchSlot" TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Kind Required="true" />
+      <Limit ParameterType="System.Int32" />
+      <Release ParameterType="System.Boolean" />
+      <Directory />
+      <Solution />
+      <Project Required="true" />
+      <Framework />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Threading" />
+      <Using Namespace="Microsoft.Build.Framework" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        var engine = (IBuildEngine4)BuildEngine;
+        const RegisteredTaskObjectLifetime lifetime = RegisteredTaskObjectLifetime.Build;
+        string key = "Workbench:" + Kind + ":" + Project + ":" + Framework;
+        if (Release)
+        {
+            var lease = engine.UnregisterTaskObject(key, lifetime) as IDisposable;
+            if (lease != null) lease.Dispose();
+            return true;
+        }
+        if (engine.GetRegisteredTaskObject(key, lifetime) != null) return true;
+        if (Limit < 1 || Limit > 64) return false;
+
+        // A solution build supplies SolutionDir. For a direct project test walk
+        // up to its nearest solution so one command cannot bypass the other.
+        string group = Kind;
+        if (Kind == "tests")
+        {
+            var root = new DirectoryInfo(Directory);
+            if (!string.IsNullOrEmpty(Solution) && Path.IsPathRooted(Solution))
+                root = new DirectoryInfo(Solution);
+            else
+                for (var dir = root; dir != null; dir = dir.Parent)
+                {
+                    if (dir.GetFiles("*.sln").Length == 0 && dir.GetFiles("*.slnx").Length == 0) continue;
+                    root = dir;
+                    break;
+                }
+            using (var hash = System.Security.Cryptography.SHA256.Create())
+                group += BitConverter.ToString(hash.ComputeHash(System.Text.Encoding.UTF8.GetBytes(
+                    root.FullName.TrimEnd('\\', '/').ToUpperInvariant())));
+        }
+        string path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                                   "WorkbenchVS", "slots", group);
+        System.IO.Directory.CreateDirectory(path);
+        var wait = System.Diagnostics.Stopwatch.StartNew();
+        while (wait.Elapsed < TimeSpan.FromMinutes(5))
+        {
+            for (int i = 0; i < Limit; i++)
+            {
+                FileStream slot;
+                try
+                {
+                    slot = new FileStream(Path.Combine(path, i + ".lock"), FileMode.OpenOrCreate,
+                                          FileAccess.ReadWrite, FileShare.None);
+                }
+                catch (IOException ex) when ((ex.HResult & 65535) == 32) { continue; }
+                // Build-scoped disposal covers failed targets, OS handle cleanup
+                // covers killed nodes. An empty lock file never holds a slot.
+                engine.RegisterTaskObject(key, slot, lifetime, false);
+                return true;
+            }
+            Thread.Sleep(150);
+        }
+        Log.LogError("Workbench timed out waiting for a {0} slot for {1}.", Kind, Project);
+      ]]></Code>
+    </Task>
+  </UsingTask>
+</Project>

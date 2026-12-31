@@ -73,6 +73,7 @@
     </PropertyGroup>
     <Exec Command="dotnet publish &quot;$(MSBuildProjectDirectory)\..\CodexGitWorker\CodexGitWorker.csproj&quot; -c $(Configuration) -o &quot;$(_GitWorkerOutput)&quot; -p:RestoreLockedMode=true" />
     <ItemGroup>
+      <VSIXSourceItem Include="$(_GitWorkerOutput)\Workbench.Resources.targets" TargetPath="git-worker\Workbench.Resources.targets" />
       <VSIXSourceItem Include="$(_GitWorkerOutput)\CodexGitWorker.exe">
         <TargetPath>git-worker\CodexGitWorker.exe</TargetPath>
       </VSIXSourceItem>

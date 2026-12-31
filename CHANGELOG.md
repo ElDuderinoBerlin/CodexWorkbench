@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.75 - 2026-12-31
+
+- Set a shared 30% CPU budget for background workers, lower their priority and coordinate build and UI test concurrency in General settings.
+
 ## 1.3.74 - 2026-12-31
 
 - Keep shared sessions running when another window disconnects during pipe setup.

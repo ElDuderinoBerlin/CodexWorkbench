@@ -227,6 +227,11 @@ internal sealed class CodexOfficialWebViewBridge : IDisposable
                 PostFollowUpSuggestionsSettingsState();
                 return;
 
+            case "resource-settings-request":
+            case "resource-settings-set":
+                Post(ResourceSettingsMessage.Handle(message));
+                return;
+
             case "shared-worker-settings-request":
             case "shared-worker-settings-set":
                 if ((string?)message["type"] == "shared-worker-settings-set" && message["enabled"]?.Type == JTokenType.Boolean)

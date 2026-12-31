@@ -12,7 +12,7 @@ internal static class SharedWorkerHost
             name.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '-')) return 2;
         using var owner = new Mutex(false, @"Local\" + name, out var first);
         if (!first) return 0;
-        WorkerJob.Attach();
+        WorkerJob.Attach(sharedWorker: true);
         using var lifetime = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         var sync = new object();
         var clients = 0;

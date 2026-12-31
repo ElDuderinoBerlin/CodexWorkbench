@@ -55,7 +55,7 @@ internal sealed class SharedWorkerConnection : IDisposable
         var key = new StringBuilder().AppendLine(user.User?.Value).AppendLine(current.SessionId.ToString())
             .AppendLine(new WindowsPrincipal(user).IsInRole(WindowsBuiltInRole.Administrator).ToString())
             .AppendLine(executable.ToUpperInvariant()).AppendLine(typeof(SharedWorkerConnection).Assembly.FullName)
-            .AppendLine(configuration);
+            .AppendLine(configuration).AppendLine(Workbench.Resources.ResourceSettings.Read().Identity);
         key.Append(DescribeEnvironment(Environment.GetEnvironmentVariables()));
         using var hash = SHA256.Create();
         return "CodexWorkbench-" + BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(key.ToString()))).Replace("-", "");

@@ -231,6 +231,94 @@
         return row;
     }
 
+    function resourceStrings() {
+        const lang = (document.documentElement.lang || navigator.language || 'en').toLowerCase().split('-')[0];
+        const translations = {
+            en: ['Performance and resources', 'Limit background work', 'Applies to Codex and Claude. Restart all Visual Studio instances after changing these settings.',
+                'CPU limit (%)', 'Parallel build workers', 'Concurrent UI test runs per solution', 'Use below-normal priority', 'Share the CPU limit across workers',
+                'When off, each worker gets its own limit.', 'Could not save this setting.'],
+            de: ['Leistung und Ressourcen', 'Hintergrundarbeit begrenzen', 'Gilt für Codex und Claude. Nach Änderungen alle Visual-Studio-Instanzen neu starten.',
+                'CPU-Limit (%)', 'Parallele Build-Prozesse', 'Parallele UI-Testläufe pro Projektmappe', 'Priorität unter Normal verwenden', 'CPU-Limit zwischen Workern teilen',
+                'Wenn deaktiviert, hat jeder Worker ein eigenes Limit.', 'Die Einstellung konnte nicht gespeichert werden.'],
+            fr: ['Performances et ressources', 'Limiter les tâches en arrière-plan', 'Pour Codex et Claude. Après modification, redémarrez toutes les instances de Visual Studio.',
+                'Limite du processeur (%)', 'Processus de compilation parallèles', 'Tests d’interface simultanés par solution', 'Utiliser une priorité inférieure à la normale', 'Partager la limite du processeur entre les processus',
+                'Si désactivé, chaque processus a sa propre limite.', 'Impossible d’enregistrer ce paramètre.'],
+            es: ['Rendimiento y recursos', 'Limitar las tareas en segundo plano', 'Se aplica a Codex y Claude. Reinicia todas las instancias de Visual Studio tras hacer cambios.',
+                'Límite de CPU (%)', 'Procesos de compilación en paralelo', 'Pruebas de interfaz simultáneas por solución', 'Usar una prioridad inferior a la normal', 'Compartir el límite de CPU entre procesos',
+                'Si se desactiva, cada proceso tendrá su propio límite.', 'No se pudo guardar este ajuste.'],
+            pt: ['Desempenho e recursos', 'Limitar tarefas em segundo plano', 'Vale para o Codex e o Claude. Após alterações, reinicie todas as instâncias do Visual Studio.',
+                'Limite de CPU (%)', 'Processos de compilação em paralelo', 'Testes de interface simultâneos por solução', 'Usar prioridade abaixo do normal', 'Compartilhar o limite de CPU entre processos',
+                'Se desativado, cada processo terá seu próprio limite.', 'Não foi possível salvar esta configuração.']
+        };
+        return translations[lang] || translations.en;
+    }
+
+    function mountResources(section) {
+        const [title, master, note, cpu, build, tests, low, share, help] = resourceStrings();
+        const heading = document.createElement('div');
+        heading.className = 'codex-vs-diagnostics-heading';
+        heading.textContent = title;
+        heading.style.marginTop = '16px';
+        const group = document.createElement('div');
+        group.className = 'codex-vs-diagnostics-group';
+        const save = (key, value) => post({ type: 'resource-settings-set', key, value });
+        function toggle(key, label, description) {
+            const row = createSwitch('workbench-resource-' + key, label, description, true, () =>
+                save(key, row.getAttribute('aria-checked') === 'true' ? 0 : 1));
+            row.disabled = true;
+            group.appendChild(row);
+        }
+        toggle('enabled', master, note);
+        for (const [key, label, max] of [['cpu', cpu, 100], ['build', build, 64], ['tests', tests, 16]]) {
+            const row = document.createElement('label');
+            row.className = 'codex-vs-diagnostics-row';
+            const name = document.createElement('span');
+            name.className = 'codex-vs-diagnostics-label';
+            name.textContent = label;
+            const input = document.createElement('input');
+            input.id = 'workbench-resource-' + key;
+            input.type = 'number';
+            input.min = '1';
+            input.max = String(max);
+            input.disabled = true;
+            input.required = true;
+            input.style.cssText = 'width:5em;padding:4px 6px;border-radius:5px;color:inherit;background:var(--vscode-input-background,transparent);border:1px solid var(--vscode-input-border,GrayText)';
+            input.addEventListener('keydown', event => {
+                if (event.key === 'Enter') { event.preventDefault(); input.blur(); }
+            });
+            input.addEventListener('change', () => {
+                if (input.checkValidity()) save(key, input.valueAsNumber);
+                else { input.reportValidity(); input.value = input.defaultValue; }
+            });
+            row.append(name, input);
+            group.appendChild(row);
+        }
+        toggle('lowPriority', low, '');
+        toggle('shared', share, help);
+        const error = document.createElement('div');
+        error.id = 'workbench-resource-error';
+        error.setAttribute('role', 'alert');
+        section.append(heading, group, error);
+    }
+
+    function updateResources(state) {
+        for (const key of ['enabled', 'cpu', 'build', 'tests', 'lowPriority', 'shared']) {
+            const control = document.getElementById('workbench-resource-' + key);
+            if (!control) continue;
+            control.disabled = key !== 'enabled' && !state.enabled;
+            if (control.type === 'number') {
+                control.defaultValue = String(state[key]);
+                if (document.activeElement !== control) control.value = control.defaultValue;
+            } else control.setAttribute('aria-checked', String(state[key]));
+        }
+        const error = document.getElementById('workbench-resource-error');
+        if (error) error.textContent = state.saved ? '' : resourceStrings()[9];
+    }
+
+    window.addEventListener('focus', () => {
+        if (isGeneralSettingsRoute()) post({ type: 'resource-settings-request' });
+    });
+
     function mountSetting() {
         mountScheduled = false;
         if (!isGeneralSettingsRoute()) {
@@ -299,6 +387,8 @@
             }
         ));
         section.append(heading, group);
+        mountResources(section);
+        post({ type: 'resource-settings-request' });
         anchor.insertAdjacentElement('afterend', section);
         post({ type: 'shared-worker-settings-request' });
         post({ type: 'diagnostic-settings-request' });
@@ -341,6 +431,8 @@
         } else if (message.type === 'follow-up-suggestions-settings-state') {
             suggestionsEnabled = message.enabled !== false;
             updateSwitch();
+        } else if (message.type === 'resource-settings-state') {
+            updateResources(message);
         } else if (message.type === 'shared-worker-settings-state') {
             sharedWorkerEnabled = message.enabled !== false;
             updateSwitch();

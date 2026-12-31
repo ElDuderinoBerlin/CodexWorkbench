@@ -7,6 +7,9 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const files = [
+    ['CodexVsix/Services/ResourceSettingsMessage.cs', 'ClaudeVsix/Services/ResourceSettingsMessage.cs'],
+    ['CodexVsix/Services/ResourceSettings.cs', 'ClaudeVsix/Services/ResourceSettings.cs'],
+    ['CodexGitWorker/Workbench.Resources.targets', 'ClaudeWorker/Workbench.Resources.targets'],
     ['CodexGitWorker/WorkerJob.cs', 'ClaudeWorker/WorkerJob.cs'],
     ['CodexGitWorker/WorktreeDiff.cs', 'ClaudeWorker/WorktreeDiff.cs'],
     ['CodexVsix/Services/CodexDiffArtifactController.cs', 'ClaudeVsix/Services/ClaudeDiffArtifactController.cs'],
