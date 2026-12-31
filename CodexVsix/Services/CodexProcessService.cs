@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
@@ -3719,13 +3720,23 @@ public sealed class CodexProcessService : IDisposable
         };
     }
 
-    private static string TryReadThreadTitleFromSession(string? sessionPath)
-    {
-        if (string.IsNullOrWhiteSpace(sessionPath) || !File.Exists(sessionPath))
-        {
-            return string.Empty;
-        }
+    // Session files only grow, so the first prompt of a file never changes.
+    private static readonly ConcurrentDictionary<string, string> SessionTitles = new(StringComparer.OrdinalIgnoreCase);
 
+    internal static string TryReadThreadTitleFromSession(string? sessionPath)
+    {
+        if (string.IsNullOrWhiteSpace(sessionPath)) return string.Empty;
+        if (SessionTitles.TryGetValue(sessionPath!, out var known)) return known;
+        var title = ReadFirstPromptFromSession(sessionPath!);
+        if (title is null) return string.Empty;
+        SessionTitles[sessionPath!] = title;
+        return title;
+    }
+
+    // Returns null as long as the file has no prompt yet or cannot be read.
+    private static string? ReadFirstPromptFromSession(string sessionPath)
+    {
+        if (!File.Exists(sessionPath)) return null;
         try
         {
             using var reader = new StreamReader(sessionPath);
@@ -3768,7 +3779,7 @@ public sealed class CodexProcessService : IDisposable
         {
         }
 
-        return string.Empty;
+        return null;
     }
 
     private static string ExtractPromptFromSessionEvent(JObject entry)

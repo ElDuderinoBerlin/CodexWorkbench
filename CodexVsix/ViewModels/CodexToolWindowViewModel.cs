@@ -101,6 +101,7 @@ public sealed class CodexToolWindowViewModel : INotifyPropertyChanged, IDisposab
     private bool _hasLoadedStartupSurfaces;
     private readonly TaskCompletionSource<string?> _startupConversation = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private bool _isToolWindowStartupRefreshInProgress;
+    private readonly PendingRefresh _threadCatalogChanges = new();
     private bool _isRefreshingModels;
     private string _modelRefreshStatus = string.Empty;
     private string _customModelInput = string.Empty;
@@ -4208,7 +4209,19 @@ public sealed class CodexToolWindowViewModel : INotifyPropertyChanged, IDisposab
 
     private void HandleThreadCatalogChanged()
     {
-        RefreshThreadsAsync(Settings.CurrentThreadId).FileAndForget("CodexVsix/ThreadCatalogChanged");
+        if (_threadCatalogChanges.Add()) RefreshChangedThreadsAsync().FileAndForget("CodexVsix/ThreadCatalogChanged");
+    }
+
+    // Each turn changes the state of its chat several times. Reload the list once for all of them.
+    private async Task RefreshChangedThreadsAsync()
+    {
+        do
+        {
+            await Task.Delay(400).ConfigureAwait(false);
+            _threadCatalogChanges.Begin();
+            await RefreshThreadsAsync(Settings.CurrentThreadId).ConfigureAwait(false);
+        }
+        while (_threadCatalogChanges.Continue());
     }
 
     private static IEnumerable<CodexModelOption> CreateFallbackModelOptions() =>
