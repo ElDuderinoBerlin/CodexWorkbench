@@ -298,7 +298,7 @@ public sealed class CodexProcessService : IDisposable
             await EnsureThreadReadyAsync(settings, workingDirectory, settings.CurrentThreadId, cancellationToken).ConfigureAwait(false);
             await RefreshSkillsAsync(workingDirectory, cancellationToken).ConfigureAwait(false);
 
-            var turnState = new ActiveTurnState(onOutput, onError, onEventMessage, onTokenUsage);
+            var turnState = new ActiveTurnState(onOutput, onError, onEventMessage, onTokenUsage, GetLocalization().EventCommentaryTitle);
             lock (_syncRoot)
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -1827,8 +1827,15 @@ public sealed class CodexProcessService : IDisposable
                 HandleTurnStarted(parameters);
                 break;
 
+            case "item/started":
+                if (parameters?["item"] is JObject started && started["type"]?.Value<string>() == "agentMessage")
+                {
+                    GetItemTurn(parameters)?.Assistant.Start(started["id"]?.Value<string>(), started["phase"]?.Value<string>());
+                }
+                break;
+
             case "item/agentMessage/delta":
-                HandleAgentMessageDelta(parameters);
+                GetItemTurn(parameters)?.Assistant.Append(parameters?["itemId"]?.Value<string>(), parameters?["delta"]?.Value<string>());
                 break;
 
             case "item/plan/delta":
@@ -1920,33 +1927,6 @@ public sealed class CodexProcessService : IDisposable
         }
     }
 
-    private void HandleAgentMessageDelta(JToken? parameters)
-    {
-        if (!MatchesActiveTurn(parameters?["turnId"]?.Value<string>()))
-        {
-            return;
-        }
-
-        var itemId = parameters?["itemId"]?.Value<string>();
-        var delta = parameters?["delta"]?.Value<string>();
-
-        ActiveTurnState? turnState;
-        lock (_syncRoot)
-        {
-            turnState = _activeTurn;
-            if (turnState is not null && !string.IsNullOrWhiteSpace(itemId))
-            {
-                turnState.StreamedItemIds.Add(itemId!);
-            }
-        }
-
-        if (!string.IsNullOrWhiteSpace(delta))
-        {
-            turnState!.HasAssistantOutput = true;
-            turnState?.OnOutput(delta!);
-        }
-    }
-
     private void HandlePlanDelta(JToken? parameters)
     {
         if (!MatchesActiveTurn(parameters?["turnId"]?.Value<string>()))
@@ -2004,13 +1984,13 @@ public sealed class CodexProcessService : IDisposable
         }
 
         var phase = payload?["phase"]?.Value<string>();
-        if (string.Equals(phase, "commentary", StringComparison.OrdinalIgnoreCase))
+        if (CodexAssistantOutput.IsCommentary(phase))
         {
             turnState.OnEventMessage?.Invoke(new ChatMessage(false, message!.Trim(), isEvent: true, title: GetLocalization().EventCommentaryTitle));
             return;
         }
 
-        PublishAssistantOutput(turnState, message, skipIfAlreadyPublished: true);
+        turnState.Assistant.LegacyAnswer(message);
     }
 
     private void HandleTurnPlanUpdated(JToken? parameters)
@@ -2067,7 +2047,7 @@ public sealed class CodexProcessService : IDisposable
         }
 
         var lastAgentMessage = parameters?["msg"]?["last_agent_message"]?.Value<string>();
-        PublishAssistantOutput(turnState, lastAgentMessage, skipIfAlreadyPublished: true);
+        turnState.Assistant.LegacyAnswer(lastAgentMessage);
     }
 
     private void HandleTokenCountEvent(JToken? parameters)
@@ -2114,20 +2094,9 @@ public sealed class CodexProcessService : IDisposable
 
     private void HandleCompletedItem(JToken? parameters)
     {
-        if (!MatchesActiveTurn(parameters?["turnId"]?.Value<string>()))
-        {
-            return;
-        }
-
         var item = parameters?["item"];
         var itemType = item?["type"]?.Value<string>();
-
-        ActiveTurnState? turnState;
-        lock (_syncRoot)
-        {
-            turnState = _activeTurn;
-        }
-
+        var turnState = GetItemTurn(parameters);
         if (turnState is null)
         {
             return;
@@ -2162,27 +2131,13 @@ public sealed class CodexProcessService : IDisposable
             return;
         }
 
-        var agentItemId = item?["id"]?.Value<string>();
-        if (!string.IsNullOrWhiteSpace(agentItemId) && turnState.StreamedItemIds.Contains(agentItemId!))
-        {
-            return;
-        }
-
-        var text = item?["text"]?.Value<string>();
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            text = ExtractText(item?["content"]);
-        }
-
-        if (!string.IsNullOrWhiteSpace(text))
-        {
-            PublishAssistantOutput(turnState, text, skipIfAlreadyPublished: false);
-        }
+        turnState.Assistant.Complete(item?["id"]?.Value<string>(), item?["phase"]?.Value<string>(), ExtractAgentMessageText(item));
     }
 
     private void HandleTurnCompleted(JToken? parameters)
     {
-        if (!MatchesActiveTurn(parameters?["turn"]?["id"]?.Value<string>()))
+        var turnState = GetActiveTurn(parameters?["turn"]?["id"]?.Value<string>());
+        if (turnState is null)
         {
             return;
         }
@@ -2194,10 +2149,8 @@ public sealed class CodexProcessService : IDisposable
             PublishError(errorMessage + Environment.NewLine);
         }
 
-        lock (_syncRoot)
-        {
-            _activeTurn?.TrySetResult(string.Equals(status, "completed", StringComparison.OrdinalIgnoreCase) ? 0 : 1);
-        }
+        turnState.Assistant.Finish();
+        turnState.TrySetResult(string.Equals(status, "completed", StringComparison.OrdinalIgnoreCase) ? 0 : 1);
     }
 
     private void HandleTokenUsageUpdated(JToken? parameters)
@@ -2223,11 +2176,16 @@ public sealed class CodexProcessService : IDisposable
         }
     }
 
-    private bool MatchesActiveTurn(string? turnId)
+    private ActiveTurnState? GetItemTurn(JToken? parameters) => GetActiveTurn(parameters?["turnId"]?.Value<string>());
+
+    private bool MatchesActiveTurn(string? turnId) => GetActiveTurn(turnId) is not null;
+
+    private ActiveTurnState? GetActiveTurn(string? turnId)
     {
         lock (_syncRoot)
         {
-            return _activeTurn is not null && (string.IsNullOrWhiteSpace(_activeTurn.TurnId) || string.Equals(_activeTurn.TurnId, turnId, StringComparison.Ordinal));
+            return _activeTurn is not null && (string.IsNullOrWhiteSpace(_activeTurn.TurnId) || string.Equals(_activeTurn.TurnId, turnId, StringComparison.Ordinal))
+                ? _activeTurn : null;
         }
     }
 
@@ -2240,22 +2198,6 @@ public sealed class CodexProcessService : IDisposable
         }
 
         return MatchesActiveTurn(turnId);
-    }
-
-    private static void PublishAssistantOutput(ActiveTurnState turnState, string? text, bool skipIfAlreadyPublished)
-    {
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            return;
-        }
-
-        if (skipIfAlreadyPublished && turnState.HasAssistantOutput)
-        {
-            return;
-        }
-
-        turnState.HasAssistantOutput = true;
-        turnState.OnOutput(text!);
     }
 
     private async Task<JToken?> SendRequestAsync(string method, object? parameters, CancellationToken cancellationToken,
@@ -4237,6 +4179,7 @@ public sealed class CodexProcessService : IDisposable
                 return string.IsNullOrWhiteSpace(userText) ? null : new ChatMessage(true, userText);
 
             case "agent_message":
+                if (CodexAssistantOutput.IsCommentary(payload?["phase"]?.Value<string>())) return null;
                 var agentText = payload?["message"]?.Value<string>();
                 return string.IsNullOrWhiteSpace(agentText) ? null : new ChatMessage(false, agentText!);
 
@@ -4353,6 +4296,7 @@ public sealed class CodexProcessService : IDisposable
                 return string.IsNullOrWhiteSpace(userText) ? null : new ChatMessage(true, userText);
 
             case "agentMessage":
+                if (CodexAssistantOutput.IsCommentary(item?["phase"]?.Value<string>())) return null;
                 var agentText = ExtractAgentMessageText(item);
                 return string.IsNullOrWhiteSpace(agentText) ? null : new ChatMessage(false, agentText);
 
@@ -4395,6 +4339,7 @@ public sealed class CodexProcessService : IDisposable
         if (string.Equals(role, "assistant", StringComparison.OrdinalIgnoreCase)
             || string.Equals(role, "agent", StringComparison.OrdinalIgnoreCase))
         {
+            if (CodexAssistantOutput.IsCommentary(item?["phase"]?.Value<string>())) return null;
             var agentText = ExtractAgentMessageText(item);
             return string.IsNullOrWhiteSpace(agentText) ? null : new ChatMessage(false, agentText);
         }
@@ -5859,9 +5804,11 @@ public sealed class CodexProcessService : IDisposable
 
     private sealed class ActiveTurnState
     {
-        public ActiveTurnState(Action<string> onOutput, Action<string> onError, Action<ChatMessage>? onEventMessage, Action<long, long?>? onTokenUsage)
+        public ActiveTurnState(Action<string> onOutput, Action<string> onError, Action<ChatMessage>? onEventMessage,
+            Action<long, long?>? onTokenUsage, string commentaryTitle)
         {
-            OnOutput = onOutput;
+            Assistant = new CodexAssistantOutput(onOutput, text =>
+                onEventMessage?.Invoke(new ChatMessage(false, text, isEvent: true, title: commentaryTitle)));
             OnError = onError;
             OnEventMessage = onEventMessage;
             OnTokenUsage = onTokenUsage;
@@ -5869,14 +5816,12 @@ public sealed class CodexProcessService : IDisposable
         }
 
         public TaskCompletionSource<int> Completion { get; }
-        public Action<string> OnOutput { get; }
+        public CodexAssistantOutput Assistant { get; }
         public Action<string> OnError { get; }
         public Action<ChatMessage>? OnEventMessage { get; }
         public Action<long, long?>? OnTokenUsage { get; }
-        public HashSet<string> StreamedItemIds { get; } = new(StringComparer.Ordinal);
         public Dictionary<string, StringBuilder> PlanTextByItemId { get; } = new(StringComparer.Ordinal);
         public string? TurnId { get; set; }
-        public bool HasAssistantOutput { get; set; }
         public Task? CancellationTask { get; set; }
 
         public string AppendPlanDelta(string? itemId, string delta)

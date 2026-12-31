@@ -12,6 +12,42 @@ const assets = new URL('../../CodexVsix/UI/CodexWebview/webview/assets/', import
 const source = name => fs.readFileSync(new URL(name, assets), 'utf8');
 const composer = source('composer-B3BCMq_W.js');
 
+test('Live work folds earlier updates and keeps the current step, tools and user choices visible', () => {
+    const view = source('local-conversation-thread-WLjaXjZ7.js');
+    assert.ok(view.includes('from "./codex-workbench-progress.js"'));
+    const progress = source('codex-workbench-progress.js').replace('export function ', 'function ');
+    const groups = view.slice(view.indexOf('function AO('), view.indexOf('function PO('));
+    const begin = view.indexOf('liveProgress=W');
+    const decision = view.slice(begin, view.indexOf(',Rt=It?', begin));
+    const render = vm.runInNewContext(progress + groups + `
+        ({entries:Ct, assistant:ve, final:ht=false, saved:_, blocking:Re=false, cancelled:te=false}) => {
+            const W=true, H=false, Ot=false, ne=false, VO=[], ${decision};
+            return { collapsed:Ft, visible:Ft ? K : Lt, folded:Ft ? Lt : [] };
+        }`);
+    const step = i => ({ type: 'assistant-message', phase: 'commentary', content: 'Step ' + i });
+    const entries = [];
+    for (let i = 0; i < 32; i++) {
+        const assistant = step(i);
+        const streaming = render({ entries, assistant });
+        assert.equal(streaming.collapsed, i > 0);
+        assert.equal(streaming.folded.length, i * 2);
+        entries.push({ kind: 'item', item: assistant }, { kind: 'exploration', items: [{ type: 'exec' }] });
+        const working = render({ entries, assistant: null });
+        assert.deepEqual([...working.visible], entries.slice(-2));
+        assert.equal(working.folded.length, i * 2);
+    }
+
+    for (const options of [{ saved: false }, { blocking: true }, { cancelled: true }]) {
+        const expanded = render({ entries, ...options });
+        assert.equal(expanded.collapsed, false);
+        assert.deepEqual([...expanded.visible], entries);
+    }
+    const final = render({ entries, final: true, assistant: { phase: 'final_answer', content: 'Done' } });
+    assert.equal(final.collapsed, true);
+    assert.equal(final.folded.length, entries.length);
+    assert.equal(final.visible.length, 0);
+});
+
 function checkLargePaste() {
     const window = {};
     let id = 0;

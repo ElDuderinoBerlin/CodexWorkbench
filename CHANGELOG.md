@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.71 - 2026-12-31
+
+- Fold earlier progress updates while the current step is running. Keep the current tools, pending approvals and the user's choice to expand the list visible.
+- Show progress in the classic chat's status line and preserve spaces and line breaks in the streamed answer.
+
 ## 1.3.70 - 2026-12-30
 
 - Remove the file attachment command from document tabs. Editor and Solution Explorer actions remain available.

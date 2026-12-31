@@ -52,6 +52,8 @@ This VSIX connects the locally installed Codex CLI to Visual Studio 2022 and 202
 
 - **Long pasted text.** The composer shows large pastes as removable text attachments. Click one to preview it. The full text travels in the message, including queued follow-ups, without requiring a file on disk.
 
+- **Progress during long tasks.** The chat folds earlier steps as Codex works. Expand the work section to review them. The current update and its tools stay visible. In the classic WPF fallback, each update replaces the previous status and the final reply appears separately.
+
 - **Clear draft (since 1.3.43).** Use the localized **Clear** button beside the attachment button to remove the current draft text, images, files and other attached context in one action. Submitted messages and queued follow-ups are preserved.
 
 - **Persistent chat zoom (since 1.3.42).** The selected zoom level is saved per Windows user and restored after restarting Visual Studio or opening another chat window.

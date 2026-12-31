@@ -59,6 +59,7 @@ try {
         "UI\CodexWebview\workbench-commands.js",
         "UI\CodexWebview\workbench-spelling.js",
         "UI\CodexWebview\workbench-paste.js",
+        "UI\CodexWebview\webview\assets\codex-workbench-progress.js",
         "UI\CodexWebview\codex-visual-studio-diagnostics.js"
     )
 
