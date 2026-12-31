@@ -24,6 +24,7 @@ internal static class ResourceSettingsMessage
             ["monitor"] = settings.Monitor,
             ["queue"] = settings.Queue,
             ["jobs"] = settings.Jobs,
+            ["sharedTests"] = settings.SharedTests,
             ["tests"] = settings.Tests
         };
     }

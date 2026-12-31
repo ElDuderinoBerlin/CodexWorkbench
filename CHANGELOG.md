@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.82 - 2026-12-31
+
+- Share one configurable GUI test limit across solutions and both Workbenches, including direct dotnet vstest runs.
+
 ## 1.3.81 - 2026-12-31
 
 - Speed up builds started by Codex with a separate compiler server and precompiled queue tasks. The CPU budget, build queue and slots still apply.

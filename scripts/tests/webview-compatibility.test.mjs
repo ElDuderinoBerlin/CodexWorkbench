@@ -875,7 +875,7 @@ test('tooltip and suggestion settings follow persisted state and localized switc
     assert.equal(updates, 2);
     const sharing = elements.get('codex-vs-shared-worker-toggle');
     const cpu = elements.get('workbench-resource-cpu');
-    const resourceState = { type: 'resource-settings-state', saved: true, cpu: 30, build: 2, tests: 1, queue: true, jobs: 1, enabled: true, shared: true, lowPriority: true };
+    const resourceState = { type: 'resource-settings-state', saved: true, cpu: 30, build: 2, tests: 1, sharedTests: true, queue: true, jobs: 1, enabled: true, shared: true, lowPriority: true };
     assert.ok(messages.some(message => message.type === 'resource-settings-request'));
     listeners['codex-host-message']({ detail: resourceState });
     assert.equal(cpu.value, '30');
@@ -893,6 +893,7 @@ test('tooltip and suggestion settings follow persisted state and localized switc
     assert.equal(cpu.disabled, true);
     assert.equal(elements.get('workbench-resource-enabled').disabled, false);
     assert.equal(elements.get('workbench-resource-tests').disabled, true);
+    assert.equal(elements.get('workbench-resource-sharedTests').disabled, true);
     assert.equal(cpu.value, '22');
     assert.match(sharing.attributes['aria-label'], /Visual Studio|Visual-Studio/);
     assert.equal(sharing.attributes['aria-checked'], 'true');

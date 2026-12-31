@@ -42,6 +42,7 @@ try {
         "extension.vsixmanifest",
         "CodexForVisualStudio.dll",
         "git-worker/CodexGitWorker.exe", "git-worker/Workbench.Resources.targets", "git-worker/Workbench.Tasks.dll",
+        "git-worker/test-runner/dotnet/dotnet.exe", "git-worker/test-runner/vstest/vstest.console.exe",
         "git-worker/DOTNET-LICENSE.txt",
         "git-worker/DOTNET-THIRD-PARTY-NOTICES.txt",
         "CodexForVisualStudio.pkgdef",

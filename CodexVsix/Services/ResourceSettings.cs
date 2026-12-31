@@ -28,11 +28,20 @@ internal sealed class ResourceSettings
     internal static string QueueDirectory => System.IO.Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WorkbenchVS", "build-queue", Profile);
     internal int Tests { get; private set; } = 1;
-    internal string Identity => $"{Profile}/{Enabled}/{Shared}/{LowPriority}/{Cpu}/{Build}/{Tests}/{Queue}/{Jobs}";
+    internal bool SharedTests { get; private set; } = true;
+    internal static string UiTestDirectory { get; } = System.IO.Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WorkbenchVS", "ui-tests", Profile,
+        Session());
+    private static string Session()
+    {
+        using var current = System.Diagnostics.Process.GetCurrentProcess();
+        return current.SessionId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    }
+    internal string Identity => $"{Profile}/{Enabled}/{Shared}/{LowPriority}/{Cpu}/{Build}/{Tests}/{SharedTests}/{Queue}/{Jobs}";
 
     internal static bool Valid(string? key, int value) => key switch
     {
-        "enabled" or "monitor" or "queue" or "shared" or "lowPriority" => value is 0 or 1,
+        "enabled" or "sharedTests" or "monitor" or "queue" or "shared" or "lowPriority" => value is 0 or 1,
         "cpu" => value is >= 1 and <= 100,
         "build" => value is >= 1 and <= 64,
         "tests" or "jobs" => value is >= 1 and <= 16,
@@ -55,6 +64,7 @@ internal sealed class ResourceSettings
             settings.Queue = ReadValue("queue", 1) != 0;
             settings.Jobs = ReadValue("jobs", settings.Jobs);
             settings.Build = ReadValue("build", settings.Build);
+            settings.SharedTests = ReadValue("sharedTests", 1) != 0;
             settings.Tests = ReadValue("tests", settings.Tests);
         }
         catch (Exception ex) when (ex is IOException or SecurityException or UnauthorizedAccessException) { }

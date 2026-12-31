@@ -106,6 +106,12 @@ internal static class ResourceMonitor
                 result["hosts"] = hosts;
                 result["memory"] = (long)Math.Round(bytes / 1048576.0);
                 ReadQueue(result);
+                var tests = ResourceSettings.UiTestDirectory;
+                if (Directory.Exists(tests))
+                {
+                    result["uiRunning"] = Directory.GetFiles(tests, "*.active").Length;
+                    result["uiWaiting"] = Directory.GetFiles(tests, "*.waiting").Length;
+                }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
             {
@@ -139,6 +145,7 @@ internal static class ResourceMonitor
                 var path = new StringBuilder(1024);
                 int capacity = path.Capacity;
                 if (QueryFullProcessImageName(process, 0, path, ref capacity) &&
+                    path.ToString().IndexOf(@"\test-runner\", StringComparison.OrdinalIgnoreCase) < 0 &&
                     Path.GetFileNameWithoutExtension(path.ToString()).ToLowerInvariant() is
                     "dotnet" or "msbuild" or "vbcscompiler" or "testhost" or "testhost.x86" or "vstest.console") hosts++;
             }

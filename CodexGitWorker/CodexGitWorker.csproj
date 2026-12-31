@@ -20,7 +20,7 @@
 
   <ItemGroup>
     <None Update="Workbench.Resources.targets" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
-    <Compile Remove="Workbench.Tasks.cs" />
+    <Compile Remove="Workbench.Tasks.cs;Workbench.TestRunner.cs" />
     <None Include="Workbench.Tasks.cs" />
     <Compile Include="..\CodexVsix\Services\ResourceSettings.cs" Link="ResourceSettings.cs" />
   </ItemGroup>
@@ -37,9 +37,20 @@
          TargetType="library" NoConfig="true" NoStandardLib="true" Optimize="true" Deterministic="true" DebugType="none"
          ToolExe="$(CscToolExe)" ToolPath="$(CscToolPath)" UseSharedCompilation="$(UseSharedCompilation)" />
   </Target>
-  <Target Name="IncludeWorkbenchTasks" BeforeTargets="AssignTargetPaths" DependsOnTargets="CompileWorkbenchTasks">
+  <Target Name="CompileTestRunner" DependsOnTargets="PrepareForBuild" Inputs="Workbench.Tasks.cs;Workbench.TestRunner.cs;$(MSBuildProjectFullPath)" Outputs="$(IntermediateOutputPath)Workbench.TestRunner.exe">
+    <ItemGroup>
+      <_TestRunnerReference Include="$(MSBuildToolsPath)\ref\mscorlib.dll;$(MSBuildToolsPath)\ref\netstandard.dll" />
+    </ItemGroup>
+    <Csc Sources="Workbench.Tasks.cs;Workbench.TestRunner.cs" DefineConstants="WORKBENCH_LAUNCHER" OutputAssembly="$(IntermediateOutputPath)Workbench.TestRunner.exe"
+         References="@(_TestRunnerReference)" TargetType="exe" NoConfig="true" NoStandardLib="true" Optimize="true" Deterministic="true" DebugType="none"
+         ToolExe="$(CscToolExe)" ToolPath="$(CscToolPath)" UseSharedCompilation="$(UseSharedCompilation)" />
+    <Copy SourceFiles="$(IntermediateOutputPath)Workbench.TestRunner.exe" DestinationFiles="$(IntermediateOutputPath)Workbench.VSTest.exe" />
+  </Target>
+  <Target Name="IncludeWorkbenchTasks" BeforeTargets="AssignTargetPaths" DependsOnTargets="CompileWorkbenchTasks;CompileTestRunner">
     <ItemGroup>
       <None Include="$(WorkbenchTasksLibrary)" Link="Workbench.Tasks.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+      <None Include="$(IntermediateOutputPath)Workbench.TestRunner.exe" Link="test-runner\dotnet\dotnet.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+      <None Include="$(IntermediateOutputPath)Workbench.VSTest.exe" Link="test-runner\vstest\vstest.console.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     </ItemGroup>
   </Target>
 

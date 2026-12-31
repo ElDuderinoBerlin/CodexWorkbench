@@ -235,20 +235,20 @@
         const lang = (document.documentElement.lang || navigator.language || 'en').toLowerCase().split('-')[0];
         const translations = {
             en: ['Performance and resources', 'Limit background work', 'Applies to Codex and Claude. Restart all Visual Studio instances after changing these settings.',
-                'CPU limit (%)', 'Parallel build workers', 'Concurrent UI test runs per solution', 'Use below-normal priority', 'Share the CPU limit across workers',
-                'When off, each worker gets its own limit.', 'Could not save this setting.', 'Shared build queue', 'Concurrent build requests', 'Show resource usage in chat'],
+                'CPU limit (%)', 'Parallel build workers', 'Concurrent UI test runs', 'Use below-normal priority', 'Share the CPU limit across workers',
+                'When off, each worker gets its own limit.', 'Could not save this setting.', 'Shared build queue', 'Concurrent build requests', 'Show resource usage in chat', 'Share the UI test limit across solutions', 'When off, each solution gets its own limit and direct VSTest calls run independently.'],
             de: ['Leistung und Ressourcen', 'Hintergrundarbeit begrenzen', 'Gilt für Codex und Claude. Nach Änderungen alle Visual-Studio-Instanzen neu starten.',
-                'CPU-Limit (%)', 'Parallele Build-Prozesse', 'Parallele UI-Testläufe pro Projektmappe', 'Priorität unter Normal verwenden', 'CPU-Limit zwischen Workern teilen',
-                'Wenn deaktiviert, hat jeder Worker ein eigenes Limit.', 'Die Einstellung konnte nicht gespeichert werden.', 'Gemeinsame Build-Warteschlange', 'Gleichzeitige Build-Aufträge', 'Ressourcennutzung im Chat anzeigen'],
+                'CPU-Limit (%)', 'Parallele Build-Prozesse', 'Parallele UI-Testläufe', 'Priorität unter Normal verwenden', 'CPU-Limit zwischen Workern teilen',
+                'Wenn deaktiviert, hat jeder Worker ein eigenes Limit.', 'Die Einstellung konnte nicht gespeichert werden.', 'Gemeinsame Build-Warteschlange', 'Gleichzeitige Build-Aufträge', 'Ressourcennutzung im Chat anzeigen', 'UI-Testlimit für alle Projektmappen teilen', 'Ausgeschaltet gilt das Limit pro Projektmappe. Direkte VSTest-Aufrufe laufen dann unabhängig.'],
             fr: ['Performances et ressources', 'Limiter les tâches en arrière-plan', 'Pour Codex et Claude. Après modification, redémarrez toutes les instances de Visual Studio.',
-                'Limite du processeur (%)', 'Processus de compilation parallèles', 'Tests d’interface simultanés par solution', 'Utiliser une priorité inférieure à la normale', 'Partager la limite du processeur entre les processus',
-                'Si désactivé, chaque processus a sa propre limite.', 'Impossible d’enregistrer ce paramètre.', 'File d’attente de compilation partagée', 'Compilations simultanées', 'Afficher les ressources utilisées dans le chat'],
+                'Limite du processeur (%)', 'Processus de compilation parallèles', 'Tests d’interface simultanés', 'Utiliser une priorité inférieure à la normale', 'Partager la limite du processeur entre les processus',
+                'Si désactivé, chaque processus a sa propre limite.', 'Impossible d’enregistrer ce paramètre.', 'File d’attente de compilation partagée', 'Compilations simultanées', 'Afficher les ressources utilisées dans le chat', 'Partager la limite des tests entre les solutions', 'Si désactivé, la limite s’applique par solution et les appels directs à VSTest sont indépendants.'],
             es: ['Rendimiento y recursos', 'Limitar las tareas en segundo plano', 'Se aplica a Codex y Claude. Reinicia todas las instancias de Visual Studio tras hacer cambios.',
-                'Límite de CPU (%)', 'Procesos de compilación en paralelo', 'Pruebas de interfaz simultáneas por solución', 'Usar una prioridad inferior a la normal', 'Compartir el límite de CPU entre procesos',
-                'Si se desactiva, cada proceso tendrá su propio límite.', 'No se pudo guardar este ajuste.', 'Cola de compilación compartida', 'Compilaciones simultáneas', 'Mostrar uso de recursos en el chat'],
+                'Límite de CPU (%)', 'Procesos de compilación en paralelo', 'Pruebas de interfaz simultáneas', 'Usar una prioridad inferior a la normal', 'Compartir el límite de CPU entre procesos',
+                'Si se desactiva, cada proceso tendrá su propio límite.', 'No se pudo guardar este ajuste.', 'Cola de compilación compartida', 'Compilaciones simultáneas', 'Mostrar uso de recursos en el chat', 'Compartir el límite de pruebas entre soluciones', 'Si se desactiva, el límite se aplica a cada solución y las llamadas directas a VSTest se ejecutan por separado.'],
             pt: ['Desempenho e recursos', 'Limitar tarefas em segundo plano', 'Vale para o Codex e o Claude. Após alterações, reinicie todas as instâncias do Visual Studio.',
-                'Limite de CPU (%)', 'Processos de compilação em paralelo', 'Testes de interface simultâneos por solução', 'Usar prioridade abaixo do normal', 'Compartilhar o limite de CPU entre processos',
-                'Se desativado, cada processo terá seu próprio limite.', 'Não foi possível salvar esta configuração.', 'Fila de compilação compartilhada', 'Compilações simultâneas', 'Mostrar uso de recursos no chat']
+                'Limite de CPU (%)', 'Processos de compilação em paralelo', 'Testes de interface simultâneos', 'Usar prioridade abaixo do normal', 'Compartilhar o limite de CPU entre processos',
+                'Se desativado, cada processo terá seu próprio limite.', 'Não foi possível salvar esta configuração.', 'Fila de compilação compartilhada', 'Compilações simultâneas', 'Mostrar uso de recursos no chat', 'Compartilhar o limite de testes entre soluções', 'Se desativado, cada solução tem seu próprio limite e as chamadas diretas ao VSTest são independentes.']
         };
         return translations[lang] || translations.en;
     }
@@ -271,6 +271,7 @@
         toggle('enabled', master, note);
         const labels = resourceStrings();
         toggle('queue', labels[10], 'Codex + Claude');
+        toggle('sharedTests', labels[13], labels[14]);
         for (const [key, label, max] of [['cpu', cpu, 100], ['jobs', labels[11], 16], ['build', build, 64], ['tests', tests, 16]]) {
             const row = document.createElement('label');
             row.className = 'codex-vs-diagnostics-row';
@@ -305,7 +306,7 @@
     }
 
     function updateResources(state) {
-        for (const key of ['enabled', 'monitor', 'cpu', 'queue', 'jobs', 'build', 'tests', 'lowPriority', 'shared']) {
+        for (const key of ['enabled', 'monitor', 'cpu', 'queue', 'jobs', 'build', 'tests', 'sharedTests', 'lowPriority', 'shared']) {
             const control = document.getElementById('workbench-resource-' + key);
             if (!control) continue;
             control.disabled = (key !== 'enabled' && key !== 'monitor' && !state.enabled) || (key === 'jobs' && !state.queue);

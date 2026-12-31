@@ -8,6 +8,7 @@ using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading;
+#if !WORKBENCH_LAUNCHER
 using Microsoft.Build.Framework;
 
 public sealed class WorkbenchQueue : Microsoft.Build.Utilities.Task, ICancelableTask
@@ -234,7 +235,11 @@ public sealed class WorkbenchSlot : Microsoft.Build.Utilities.Task, ICancelableT
         if (Limit < 1 || engine.GetRegisteredTaskObject(key, scope) != null) return true;
         try
         {
-            var slot = Wait();
+            var directory = Environment.GetEnvironmentVariable("WorkbenchUiTestDirectory");
+            var slot = Kind == "tests" && !string.IsNullOrEmpty(directory)
+                ? WorkbenchGuiTests.Enter(directory, Limit, () => canceled,
+                    () => Log.LogMessage(MessageImportance.High, "Workbench: waiting for a shared GUI test slot..."))
+                : Wait();
             // Build-scoped disposal covers failed targets, OS handle cleanup
             // covers killed nodes. An empty lock file never holds a slot.
             if (slot != null) engine.RegisterTaskObject(key, slot, scope, false);
@@ -298,5 +303,46 @@ public sealed class WorkbenchSlot : Microsoft.Build.Utilities.Task, ICancelableT
         using (var hash = System.Security.Cryptography.SHA256.Create())
             return BitConverter.ToString(hash.ComputeHash(System.Text.Encoding.UTF8.GetBytes(
                 root.FullName.TrimEnd('\\', '/').ToUpperInvariant())));
+    }
+}
+#endif
+
+// MSBuild and direct VSTest commands share these handles for the duration
+// of one GUI test run. The OS releases them even on abrupt process exit.
+internal static class WorkbenchGuiTests
+{
+    internal static FileStream Enter(string directory, int limit, Func<bool> canceled, Action notify)
+    {
+        if (string.IsNullOrEmpty(directory) || limit < 1 || limit > 16) return null;
+        Directory.CreateDirectory(directory);
+        FileStream pending = null;
+        try
+        {
+            while (!canceled())
+            {
+                for (int i = 0; i < limit; i++)
+                {
+                    try
+                    {
+                        return Open(Path.Combine(directory, i + ".active"));
+                    }
+                    catch (IOException ex) when ((ex.HResult & 65535) == 32) { }
+                }
+                if (pending == null)
+                {
+                    pending = Open(Path.Combine(directory, Guid.NewGuid().ToString("N") + ".waiting"));
+                    notify();
+                }
+                Thread.Sleep(150);
+            }
+            return null;
+        }
+        finally { if (pending != null) pending.Dispose(); }
+    }
+
+    private static FileStream Open(string path)
+    {
+        return new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite,
+            FileShare.None, 1, FileOptions.DeleteOnClose);
     }
 }

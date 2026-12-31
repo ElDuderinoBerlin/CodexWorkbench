@@ -15,7 +15,7 @@
         es: ['Hosts .NET', 'Compilaciones', 'En cola', 'Procesos de Codex y Claude y sus procesos secundarios en todas las ventanas de Visual Studio. RAM total de los conjuntos de trabajo.'],
         pt: ['Hosts .NET', 'Compilações', 'Na fila', 'Processos do Codex e do Claude e seus processos filhos nas janelas do Visual Studio. RAM total dos conjuntos de trabalho.']
     };
-    const cells = Array.from({ length: 5 }, () => strip.appendChild(document.createElement('span')));
+    const cells = Array.from({ length: 6 }, () => strip.appendChild(document.createElement('span')));
     function post(type) {
         try { window.acquireVsCodeApi().postMessage({ type }); } catch { /* WebView not ready */ }
     }
@@ -28,6 +28,11 @@
             : (data.memory / 1024).toLocaleString(lang, { maximumFractionDigits: 1 }) + ' GiB');
         const text = [hosts + ' ' + (data.hosts ?? '–'), 'CPU ' + cpu, 'RAM ' + memory,
             builds + ' ' + (data.running ?? '–'), waiting + ' ' + (data.waiting ?? '–')];
+        const tests = { en: 'UI tests', de: 'UI-Tests', fr: 'Tests UI', es: 'Pruebas UI', pt: 'Testes UI' };
+        const showTests = !!(data.uiRunning || data.uiWaiting);
+        cells[5].hidden = !showTests;
+        text.push(showTests ? (tests[lang] || tests.en) + ' ' + (data.uiRunning ?? 0) +
+            (data.uiWaiting ? ' · ' + waiting + ' ' + data.uiWaiting : '') : '');
         cells.forEach((cell, index) => {
             if (cell.textContent !== text[index]) cell.textContent = text[index];
         });

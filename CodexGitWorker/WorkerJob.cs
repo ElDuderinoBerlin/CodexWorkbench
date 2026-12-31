@@ -109,6 +109,26 @@ internal static class WorkerJob
         Console.Error.WriteLine($"Workbench could not apply {feature} (Windows error {code}).");
     }
 
+    // Resolve only executable files on the inherited path. Never expose a new
+    // command if the user does not have the corresponding CLI installed.
+    private static void ConfigureTestRunner(string subdirectory, string file, string variable)
+    {
+        var launcher = Path.Combine(AppContext.BaseDirectory, "test-runner", subdirectory);
+        if (!File.Exists(Path.Combine(launcher, file))) return;
+        var path = Environment.GetEnvironmentVariable("PATH") ?? "";
+        foreach (var item in path.Split(';'))
+        {
+            var directory = item.Trim().Trim('"');
+            if (!Path.IsPathFullyQualified(directory)) continue;
+            var executable = Path.Combine(directory, file);
+            if (!File.Exists(executable)) continue;
+            if (directory.TrimEnd('\\').EndsWith(@"test-runner\" + subdirectory, StringComparison.OrdinalIgnoreCase)) return;
+            Environment.SetEnvironmentVariable(variable, executable);
+            Environment.SetEnvironmentVariable("PATH", launcher + ";" + path);
+            return;
+        }
+    }
+
     private static void ConfigureBuilds(ResourceSettings policy)
     {
         // Only this worker and its descendants inherit the limits. Never let a
@@ -119,6 +139,14 @@ internal static class WorkerJob
         Environment.SetEnvironmentVariable("DOTNET_PROCESSOR_COUNT", count.ToString());
         Environment.SetEnvironmentVariable("MSBUILDDISABLENODEREUSE", "1");
         Environment.SetEnvironmentVariable("DOTNET_CLI_USE_MSBUILD_SERVER", "0");
+
+        if (policy.SharedTests)
+        {
+            Environment.SetEnvironmentVariable("WorkbenchUiTestLimit", policy.Tests.ToString());
+            Environment.SetEnvironmentVariable("WorkbenchUiTestDirectory", ResourceSettings.UiTestDirectory);
+            ConfigureTestRunner("dotnet", "dotnet.exe", "WorkbenchDotnetHost");
+            ConfigureTestRunner("vstest", "vstest.console.exe", "WorkbenchVSTestHost");
+        }
 
         var targets = Path.Combine(AppContext.BaseDirectory, "Workbench.Resources.targets");
         if (File.Exists(targets) && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CustomAfterMicrosoftCommonTargets")))

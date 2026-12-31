@@ -12,6 +12,7 @@ const files = [
     ['CodexVsix/Services/ResourceSettings.cs', 'ClaudeVsix/Services/ResourceSettings.cs'],
     ['CodexGitWorker/Workbench.Resources.targets', 'ClaudeWorker/Workbench.Resources.targets'],
     ['CodexGitWorker/Workbench.Tasks.cs', 'ClaudeWorker/Workbench.Tasks.cs'],
+    ['CodexGitWorker/Workbench.TestRunner.cs', 'ClaudeWorker/Workbench.TestRunner.cs'],
     ['CodexGitWorker/WorkerJob.cs', 'ClaudeWorker/WorkerJob.cs'],
     ['CodexGitWorker/WorktreeDiff.cs', 'ClaudeWorker/WorktreeDiff.cs'],
     ['CodexVsix/Services/CodexDiffArtifactController.cs', 'ClaudeVsix/Services/ClaudeDiffArtifactController.cs'],

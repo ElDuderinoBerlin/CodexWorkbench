@@ -1,10 +1,11 @@
 {
-  "CodexVsix/Services/ResourceSettingsMessage.cs": "d09b51567e8c30a3d50f9f1cfc7dc3a672b78a9dda404842b8bea5f1a2be25fc",
-  "CodexVsix/Services/ResourceMonitor.cs": "347f240580e2a38798849119de3850a557ee956ac38e5ba103788f5c9de40ab7",
-  "CodexVsix/Services/ResourceSettings.cs": "eda13d827adf7c1971cedb29945a33272261a00f19ddc2ce72d0b410b669a35b",
+  "CodexVsix/Services/ResourceSettingsMessage.cs": "5fdd4139d4d1850dfd3b9a0da13c740641830f620fbffdbc5bba287c91ef5a83",
+  "CodexVsix/Services/ResourceMonitor.cs": "cc4643c3308102f5f1f99569ba23f9a953d145c8317137fd7dbbd48fc24096ec",
+  "CodexVsix/Services/ResourceSettings.cs": "e7a33e732819d0963610ba82821dacd16e31350bcefe319a2cb1ad552fe95826",
   "CodexGitWorker/Workbench.Resources.targets": "afe49593f2e815af1c16de5d7ff84f8b60006771b8267fff4aeb284f9ad83d8e",
-  "CodexGitWorker/Workbench.Tasks.cs": "cc9812145f8e3fef30c02154a545c83874a9686dcbdf9d7e20569f089b1e598d",
-  "CodexGitWorker/WorkerJob.cs": "f960349b13f3406fa60e6259d009a8fb0c9f656dc3c370e6bf0656ca19de3acf",
+  "CodexGitWorker/Workbench.Tasks.cs": "c4e825217802f0c883a48f73cc9044120fbc1b9c602897e06b7ae27b6b6715d4",
+  "CodexGitWorker/Workbench.TestRunner.cs": "d62cd94009f598c191171a734aed2ff8b78b64fdfe381c642715309ed75d1f57",
+  "CodexGitWorker/WorkerJob.cs": "c5120a009903879417bb310b3e21db78211ecf5f9c23fddc85a54c61b3f4e104",
   "CodexGitWorker/WorktreeDiff.cs": "60c3a71fe67e62bdcdfaf4d1b5494c2a79c8a50525046d208b135dfe16daee71",
   "CodexVsix/Services/CodexDiffArtifactController.cs": "eafae27295357395f99c281172db9557d2dd4cf415b9de636013df4e1013fc67",
   "CodexVsix/Services/CodexGitWorkerClient.cs": "f736a516773fa8457f7f83bf6ef629936fc08b795e818f8b56676b05714a01e5",
@@ -20,5 +21,5 @@
   "CodexVsix/UI/CodexWebview/codex-visual-studio-history-guard.js": "f3664c41175fd4fc673980ee9af6b80e9e3b12d974d7aa01c626733e535843ff",
   "CodexVsix/UI/CodexWebview/workbench-paste.js": "5903598b9bc392d7d2a2a40d1222944ac60bef2cc88f75ea8aec939b169f5378",
   "CodexVsix/UI/CodexWebview/workbench-spelling.js": "d6043c1a2375fa173a1474183e5e2b22d7fcd662ebba91f6954e5caa88e3ed49",
-  "CodexVsix/UI/CodexWebview/workbench-resources.js": "6ba55a0422eda57c483d407b557f59d44e6c4e70ad5a4ea37fdf6c4229d9ad82"
+  "CodexVsix/UI/CodexWebview/workbench-resources.js": "64f0ff8fed96d2fdbfd32030a9846f68fca894cdaeced6284841ad6ee83e3d9e"
 }

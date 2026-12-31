@@ -75,6 +75,8 @@
     <ItemGroup>
       <VSIXSourceItem Include="$(_GitWorkerOutput)\Workbench.Resources.targets" TargetPath="git-worker\Workbench.Resources.targets" />
       <VSIXSourceItem Include="$(_GitWorkerOutput)\Workbench.Tasks.dll" TargetPath="git-worker\Workbench.Tasks.dll" />
+      <VSIXSourceItem Include="$(_GitWorkerOutput)\test-runner\dotnet\dotnet.exe" TargetPath="git-worker\test-runner\dotnet\dotnet.exe" />
+      <VSIXSourceItem Include="$(_GitWorkerOutput)\test-runner\vstest\vstest.console.exe" TargetPath="git-worker\test-runner\vstest\vstest.console.exe" />
       <VSIXSourceItem Include="$(_GitWorkerOutput)\CodexGitWorker.exe">
         <TargetPath>git-worker\CodexGitWorker.exe</TargetPath>
       </VSIXSourceItem>
