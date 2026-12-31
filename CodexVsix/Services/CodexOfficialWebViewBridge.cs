@@ -1640,7 +1640,6 @@ internal sealed class CodexOfficialWebViewBridge : IDisposable
                     value,
                     "enter",
                     "enter",
-                    "cmdIfMultiline",
                     "ctrlEnter");
                 break;
             case "reviewDelivery":

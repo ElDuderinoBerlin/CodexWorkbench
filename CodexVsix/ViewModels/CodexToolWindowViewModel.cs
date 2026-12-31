@@ -1066,7 +1066,7 @@ public sealed class CodexToolWindowViewModel : INotifyPropertyChanged, IDisposab
         get => Settings.ComposerEnterBehavior;
         set
         {
-            value = EnsureLiteralValue(value, "enter", "enter", "cmdIfMultiline", "ctrlEnter");
+            value = EnsureLiteralValue(value, "enter", "enter", "ctrlEnter");
             if (string.Equals(Settings.ComposerEnterBehavior, value, StringComparison.Ordinal))
             {
                 return;
@@ -2248,7 +2248,7 @@ public sealed class CodexToolWindowViewModel : INotifyPropertyChanged, IDisposab
         Settings.SandboxMode = EnsureOptionValue(Settings.SandboxMode, SandboxModeOptions, "read-only");
         Settings.ApprovalPolicy = EnsureOptionValue(Settings.ApprovalPolicy, ApprovalPolicyOptions, string.Empty);
         Settings.FollowUpQueueMode = EnsureLiteralValue(Settings.FollowUpQueueMode, "queue", "queue", "steer", "interrupt");
-        Settings.ComposerEnterBehavior = EnsureLiteralValue(Settings.ComposerEnterBehavior, "enter", "enter", "ctrlEnter", "cmdIfMultiline");
+        Settings.ComposerEnterBehavior = EnsureLiteralValue(Settings.ComposerEnterBehavior, "enter", "enter", "ctrlEnter");
         Settings.ReviewDelivery = EnsureLiteralValue(Settings.ReviewDelivery, "inline", "inline", "detached");
     }
 

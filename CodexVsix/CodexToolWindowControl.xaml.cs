@@ -395,25 +395,12 @@ public partial class CodexToolWindowControl : UserControl, IDisposable
         var behavior = _viewModel.Settings.ComposerEnterBehavior ?? "enter";
         var enterSendsPrompt = !isShiftEnter
             && !isAltEnter
-            && (string.Equals(behavior, "enter", StringComparison.OrdinalIgnoreCase)
-                || (string.Equals(behavior, "cmdIfMultiline", StringComparison.OrdinalIgnoreCase)
-                    && !IsMultilineComposer(sender as TextBox)));
+            && string.Equals(behavior, "enter", StringComparison.OrdinalIgnoreCase);
 
         if (isExplicitSendShortcut || enterSendsPrompt)
         {
             ExecuteSendShortcut(e);
         }
-    }
-
-    private static bool IsMultilineComposer(TextBox? textBox)
-    {
-        if (textBox is null)
-        {
-            return false;
-        }
-
-        return textBox.LineCount > 1
-            || (textBox.Text?.IndexOfAny(new[] { '\r', '\n' }) ?? -1) >= 0;
     }
 
     private void OnLanguageOptionsSelectionChanged(object sender, SelectionChangedEventArgs e)

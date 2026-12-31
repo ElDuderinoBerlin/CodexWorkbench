@@ -48,6 +48,52 @@ test('Live work folds earlier updates and keeps the current step, tools and user
     assert.equal(final.visible.length, 0);
 });
 
+function checkEnterBehavior() {
+    const runInNewContext = vm.runInNewContext;
+    const settings = source('general-settings-DiLO8WCh.js');
+    const overlay = source('anchored-autocomplete-overlay-CI1eFwQP.js');
+    const labels = { sendKey: 'Enter', enter: 'Send', ctrlEnter: 'New line', enterHint: 'Shortcuts' };
+    const field = 'composerEnterBehavior';
+    let selected;
+    const row = runInNewContext(settings.slice(settings.indexOf('function Rr('), settings.indexOf('function zr(', settings.indexOf('function Rr('))) + ';Rr', {
+        window: { codexEnterText: labels, claudeText: labels },
+        S: () => ({}), T: {}, H: key => key === field ? selected : undefined, i: { composerEnterBehavior: field },
+        U: (_, key, value) => { assert.equal(key, field); selected = value; },
+        $: { jsx: (_, props) => props }, K: {}, Qe: {}
+    });
+    const from = overlay.indexOf('"Shift-Enter":(e,t)=>Hc(e,t)');
+    const to = overlay.indexOf(',"Mod-a":', from);
+    assert.ok(from > 0 && to > from);
+    const menu = { getState: state => ({ active: state.menu }) };
+    const context = { Tt: menu, jt: menu, Lt: menu, Hc: () => 'break', u: { emit: action => calls.push(action) } };
+    const calls = [];
+    const keys = runInNewContext('({' + overlay.slice(from, to) + '})', context);
+    assert.deepEqual(Array.from(row().control.options, item => item.id), ['enter', 'ctrlEnter']);
+    assert.equal(row().control.selectedId, 'enter');
+    for (const mode of ['enter', 'ctrlEnter', 'enter']) {
+        row().control.onSelect(mode);
+        context.d = row().control.selectedId;
+        assert.equal(context.d, mode);
+        for (const childCount of [1, 3]) {
+            calls.length = 0;
+            const state = { doc: { childCount } };
+            assert.equal(keys.Enter({ ...state, menu: true }), true);
+            assert.equal(keys['Shift-Enter'](state), 'break');
+            assert.deepEqual(calls, []);
+            assert.equal(keys.Enter(state), mode === 'enter' ? true : 'break');
+            assert.deepEqual(calls, mode === 'enter' ? ['submit'] : []);
+            calls.length = 0;
+            keys['Mod-Enter'](state);
+            assert.deepEqual(calls, ['submit']);
+        }
+    }
+    assert.ok(source('src-DqZHIysr.js').includes('key:`composerEnterBehavior`,schema:G([`enter`,`ctrlEnter`])'));
+    assert.ok(composer.includes('Hn===`ctrlEnter`?t&&e.shiftKey'));
+    assert.ok(source('service-tier-icons-DkBxdo9w.js').includes('e===`ctrlEnter`?`CmdOrCtrl+Shift+Enter`'));
+}
+
+test('Enter sends by default or inserts a new line in both single and multiline drafts', checkEnterBehavior);
+
 function checkLargePaste() {
     const window = {};
     let id = 0;

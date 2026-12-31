@@ -89,7 +89,9 @@ Right-click a word in the chat draft and choose a correction. Codex Workbench us
 
 ## Chat commands
 
-Type one command in the chat input and send it with the arrow button or your configured shortcut. If you use **Always Ctrl+Enter**, press **Ctrl+Enter**. Keep the command on one line. For example, type `/clear` on its own to start a fresh chat, even if a file is attached.
+In **Settings → General → Editor → Enter key**, choose **Send** (default) or **New line**. **Ctrl+Enter** sends in either mode and **Shift+Enter** inserts a line break. The previous multiline setting maps to **New line** to avoid accidental sends.
+
+Type one command in the chat input and send it with the arrow button or your configured shortcut. Keep the command on one line. For example, type `/clear` on its own to start a fresh chat, even if a file is attached.
 
 | Command | What it does |
 | --- | --- |

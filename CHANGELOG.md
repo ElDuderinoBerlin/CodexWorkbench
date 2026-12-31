@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.72 - 2026-12-31
+
+- Choose Send or New line for the Enter key in General settings. Both chat views remember the choice. Ctrl+Enter sends and Shift+Enter inserts a line break.
+
 ## 1.3.71 - 2026-12-31
 
 - Fold earlier progress updates while the current step is running. Keep the current tools, pending approvals and the user's choice to expand the list visible.

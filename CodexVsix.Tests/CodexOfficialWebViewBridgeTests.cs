@@ -193,7 +193,7 @@ public sealed class CodexOfficialWebViewBridgeTests
         Assert.Equal("detached", values["reviewDelivery"]?.Value<string>());
         Assert.Equal("detached", values["chatgpt.reviewDelivery"]?.Value<string>());
         Assert.Equal("steer", values["followUpQueueMode"]?.Value<string>());
-        Assert.Equal("cmdIfMultiline", values["composerEnterBehavior"]?.Value<string>());
+        Assert.Equal("ctrlEnter", values["composerEnterBehavior"]?.Value<string>());
         Assert.Equal("pt-BR", values["localeOverride"]?.Value<string>());
         Assert.True(values["diagnosticLoggingEnabled"]?.Value<bool>());
         Assert.True(values["chatgpt.diagnosticLoggingEnabled"]?.Value<bool>());

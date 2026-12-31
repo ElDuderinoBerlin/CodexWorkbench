@@ -16,7 +16,13 @@ public sealed class CodexExtensionSettings
     public string ApprovalPolicy { get; set; } = "";
     public string SandboxMode { get; set; } = "";
     public string FollowUpQueueMode { get; set; } = "queue";
-    public string ComposerEnterBehavior { get; set; } = "enter";
+    private string _composerEnterBehavior = "enter";
+    public string ComposerEnterBehavior
+    {
+        get => _composerEnterBehavior;
+        // Preserve the line break for users of the old multiline mode.
+        set => _composerEnterBehavior = value is "ctrlEnter" or "cmdIfMultiline" ? "ctrlEnter" : "enter";
+    }
     public string ReviewDelivery { get; set; } = "inline";
     public string AdditionalArguments { get; set; } = "";
     public string EnvironmentVariables { get; set; } = "";

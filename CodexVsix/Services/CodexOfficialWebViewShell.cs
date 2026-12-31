@@ -209,6 +209,15 @@ internal static class CodexOfficialWebViewShell
         var shim = AdaptShimForWebView2(File.ReadAllText(shimPath));
         var historyGuard = File.ReadAllText(historyGuardPath);
         var diagnostics = File.ReadAllText(diagnosticsPath);
+        var labels = new LocalizationService(locale);
+        var actions = labels.CreateComposerEnterBehaviorOptions();
+        var enterText = Newtonsoft.Json.JsonConvert.SerializeObject(new
+        {
+            sendKey = labels.ComposerEnterBehaviorLabel,
+            enterHint = labels.ComposerEnterHint,
+            enter = actions[0].Label,
+            ctrlEnter = actions[1].Label
+        }, new Newtonsoft.Json.JsonSerializerSettings { StringEscapeHandling = Newtonsoft.Json.StringEscapeHandling.EscapeHtml });
         var injection = "<style id=\"codex-vs-viewport\">html,body,#root{max-width:100%;min-width:0;overflow-x:clip!important;}"
             + "#root [role=main]{max-width:100%;min-width:0;overflow-x:hidden;}"
             + "#root .thread-scroll-container{max-width:100%;min-width:0;overflow-x:hidden!important;}"
@@ -219,6 +228,7 @@ internal static class CodexOfficialWebViewShell
             + ComposerAttachmentStyles + "\n"
             + ThemeAdapter + "\n"
             + WebView2TransportAdapter + "\n"
+            + "<script>window.codexEnterText=" + enterText + ";</script>\n"
             + "<script>" + shim + "</script>\n"
             + "<script>" + historyGuard + "</script>\n"
             + "<script>" + File.ReadAllText(Path.Combine(resourceRoot, "workbench-commands.js")) + "</script>\n"

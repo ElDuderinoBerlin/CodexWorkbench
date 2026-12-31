@@ -26,6 +26,24 @@ public sealed class ExtensionSettingsStoreTests
         Assert.StartsWith(@"Local\CodexVsix.Settings.", first, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("enter", "enter")]
+    [InlineData("ctrlEnter", "ctrlEnter")]
+    [InlineData("cmdIfMultiline", "ctrlEnter")]
+    [InlineData("unknown", "enter")]
+    public void EnterKeyDefaultsToSendAndSurvivesRestart(string value, string expected)
+    {
+        using var temp = new TemporaryDirectory();
+        var file = Path.Combine(temp.Path, "settings.json");
+        var store = new ExtensionSettingsStore(file);
+        File.WriteAllText(file, "{}");
+        var settings = store.Load();
+        Assert.Equal("enter", settings.ComposerEnterBehavior);
+        settings.ComposerEnterBehavior = value;
+        store.Save(settings);
+        Assert.Equal(expected, new ExtensionSettingsStore(file).Load().ComposerEnterBehavior);
+    }
+
     [Fact]
     public void TooltipsDefaultToEnabledAndPersistAcrossLoads()
     {
