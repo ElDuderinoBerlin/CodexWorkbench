@@ -236,19 +236,19 @@
         const translations = {
             en: ['Performance and resources', 'Limit background work', 'Applies to Codex and Claude. Restart all Visual Studio instances after changing these settings.',
                 'CPU limit (%)', 'Parallel build workers', 'Concurrent UI test runs per solution', 'Use below-normal priority', 'Share the CPU limit across workers',
-                'When off, each worker gets its own limit.', 'Could not save this setting.'],
+                'When off, each worker gets its own limit.', 'Could not save this setting.', 'Shared build queue', 'Concurrent build requests'],
             de: ['Leistung und Ressourcen', 'Hintergrundarbeit begrenzen', 'Gilt für Codex und Claude. Nach Änderungen alle Visual-Studio-Instanzen neu starten.',
                 'CPU-Limit (%)', 'Parallele Build-Prozesse', 'Parallele UI-Testläufe pro Projektmappe', 'Priorität unter Normal verwenden', 'CPU-Limit zwischen Workern teilen',
-                'Wenn deaktiviert, hat jeder Worker ein eigenes Limit.', 'Die Einstellung konnte nicht gespeichert werden.'],
+                'Wenn deaktiviert, hat jeder Worker ein eigenes Limit.', 'Die Einstellung konnte nicht gespeichert werden.', 'Gemeinsame Build-Warteschlange', 'Gleichzeitige Build-Aufträge'],
             fr: ['Performances et ressources', 'Limiter les tâches en arrière-plan', 'Pour Codex et Claude. Après modification, redémarrez toutes les instances de Visual Studio.',
                 'Limite du processeur (%)', 'Processus de compilation parallèles', 'Tests d’interface simultanés par solution', 'Utiliser une priorité inférieure à la normale', 'Partager la limite du processeur entre les processus',
-                'Si désactivé, chaque processus a sa propre limite.', 'Impossible d’enregistrer ce paramètre.'],
+                'Si désactivé, chaque processus a sa propre limite.', 'Impossible d’enregistrer ce paramètre.', 'File d’attente de compilation partagée', 'Compilations simultanées'],
             es: ['Rendimiento y recursos', 'Limitar las tareas en segundo plano', 'Se aplica a Codex y Claude. Reinicia todas las instancias de Visual Studio tras hacer cambios.',
                 'Límite de CPU (%)', 'Procesos de compilación en paralelo', 'Pruebas de interfaz simultáneas por solución', 'Usar una prioridad inferior a la normal', 'Compartir el límite de CPU entre procesos',
-                'Si se desactiva, cada proceso tendrá su propio límite.', 'No se pudo guardar este ajuste.'],
+                'Si se desactiva, cada proceso tendrá su propio límite.', 'No se pudo guardar este ajuste.', 'Cola de compilación compartida', 'Compilaciones simultáneas'],
             pt: ['Desempenho e recursos', 'Limitar tarefas em segundo plano', 'Vale para o Codex e o Claude. Após alterações, reinicie todas as instâncias do Visual Studio.',
                 'Limite de CPU (%)', 'Processos de compilação em paralelo', 'Testes de interface simultâneos por solução', 'Usar prioridade abaixo do normal', 'Compartilhar o limite de CPU entre processos',
-                'Se desativado, cada processo terá seu próprio limite.', 'Não foi possível salvar esta configuração.']
+                'Se desativado, cada processo terá seu próprio limite.', 'Não foi possível salvar esta configuração.', 'Fila de compilação compartilhada', 'Compilações simultâneas']
         };
         return translations[lang] || translations.en;
     }
@@ -269,7 +269,9 @@
             group.appendChild(row);
         }
         toggle('enabled', master, note);
-        for (const [key, label, max] of [['cpu', cpu, 100], ['build', build, 64], ['tests', tests, 16]]) {
+        const labels = resourceStrings();
+        toggle('queue', labels[10], 'Codex + Claude');
+        for (const [key, label, max] of [['cpu', cpu, 100], ['jobs', labels[11], 16], ['build', build, 64], ['tests', tests, 16]]) {
             const row = document.createElement('label');
             row.className = 'codex-vs-diagnostics-row';
             const name = document.createElement('span');
@@ -302,10 +304,10 @@
     }
 
     function updateResources(state) {
-        for (const key of ['enabled', 'cpu', 'build', 'tests', 'lowPriority', 'shared']) {
+        for (const key of ['enabled', 'cpu', 'queue', 'jobs', 'build', 'tests', 'lowPriority', 'shared']) {
             const control = document.getElementById('workbench-resource-' + key);
             if (!control) continue;
-            control.disabled = key !== 'enabled' && !state.enabled;
+            control.disabled = (key !== 'enabled' && !state.enabled) || (key === 'jobs' && !state.queue);
             if (control.type === 'number') {
                 control.defaultValue = String(state[key]);
                 if (document.activeElement !== control) control.value = control.defaultValue;

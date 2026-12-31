@@ -1,8 +1,8 @@
 {
-  "CodexVsix/Services/ResourceSettingsMessage.cs": "a0a11cd5fcecd587dcaec1b3eb7dd48c955fd6868e18801a1541e1ed592278e5",
-  "CodexVsix/Services/ResourceSettings.cs": "84021b8d35812247fd3e37dcd7f9919b5a24d08f2a5ef9deff7ef2db90e23667",
-  "CodexGitWorker/Workbench.Resources.targets": "389ea60a33b25abe95cb675acaf358b0708e76fcfae147f02758dbf8eed1bc68",
-  "CodexGitWorker/WorkerJob.cs": "b35ea7ab6301b84971b78045160e69efc66a7bb26fc6390a8a39816920bdc7ed",
+  "CodexVsix/Services/ResourceSettingsMessage.cs": "fbd4051e26be490672a6e2101233cb8e8732855ae6c6a90105d69ef088827c1b",
+  "CodexVsix/Services/ResourceSettings.cs": "54edbc0a6e1035ccaeb8ffd296cfea9fc4c4c572a9f358adbb4f9dce6a835bf1",
+  "CodexGitWorker/Workbench.Resources.targets": "21995d448f9e1b4a4a8b939999f5dd8f5c67152b5f33417ff7596e5adb7ae5cc",
+  "CodexGitWorker/WorkerJob.cs": "92eed1d5638430443c8fd1fedfbf477a104298941d120edf65320d5e964689c1",
   "CodexGitWorker/WorktreeDiff.cs": "60c3a71fe67e62bdcdfaf4d1b5494c2a79c8a50525046d208b135dfe16daee71",
   "CodexVsix/Services/CodexDiffArtifactController.cs": "eafae27295357395f99c281172db9557d2dd4cf415b9de636013df4e1013fc67",
   "CodexVsix/Services/CodexGitWorkerClient.cs": "f736a516773fa8457f7f83bf6ef629936fc08b795e818f8b56676b05714a01e5",

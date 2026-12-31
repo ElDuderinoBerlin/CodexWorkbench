@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.78 - 2026-12-31
+
+- Queue independent MSBuild invocations across both Workbench extensions and default to two parallel build workers.
+
 ## 1.3.77 - 2026-12-31
 
 - Prepare change reviews faster in large repositories. Git now reads only changed files instead of the whole worktree before each request.

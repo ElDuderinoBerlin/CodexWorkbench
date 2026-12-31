@@ -21,6 +21,8 @@ internal static class ResourceSettingsMessage
             ["lowPriority"] = settings.LowPriority,
             ["cpu"] = settings.Cpu,
             ["build"] = settings.Build,
+            ["queue"] = settings.Queue,
+            ["jobs"] = settings.Jobs,
             ["tests"] = settings.Tests
         };
     }

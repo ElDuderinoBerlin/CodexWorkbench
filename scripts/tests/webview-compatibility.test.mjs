@@ -875,11 +875,16 @@ test('tooltip and suggestion settings follow persisted state and localized switc
     assert.equal(updates, 2);
     const sharing = elements.get('codex-vs-shared-worker-toggle');
     const cpu = elements.get('workbench-resource-cpu');
-    const resourceState = { type: 'resource-settings-state', saved: true, cpu: 30, build: 4, tests: 1, enabled: true, shared: true, lowPriority: true };
+    const resourceState = { type: 'resource-settings-state', saved: true, cpu: 30, build: 2, tests: 1, queue: true, jobs: 1, enabled: true, shared: true, lowPriority: true };
     assert.ok(messages.some(message => message.type === 'resource-settings-request'));
     listeners['codex-host-message']({ detail: resourceState });
     assert.equal(cpu.value, '30');
     assert.equal(cpu.disabled, false);
+    assert.equal(elements.get('workbench-resource-jobs').value, '1');
+    assert.equal(elements.get('workbench-resource-build').value, '2');
+    listeners['codex-host-message']({ detail: { ...resourceState, queue: false } });
+    assert.equal(elements.get('workbench-resource-jobs').disabled, true);
+    assert.equal(elements.get('workbench-resource-build').disabled, false);
     cpu.checkValidity = () => true;
     cpu.valueAsNumber = 22;
     cpu.change();

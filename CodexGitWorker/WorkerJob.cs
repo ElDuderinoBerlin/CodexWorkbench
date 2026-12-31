@@ -108,6 +108,11 @@ internal static class WorkerJob
         var targets = Path.Combine(AppContext.BaseDirectory, "Workbench.Resources.targets");
         if (File.Exists(targets) && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CustomAfterMicrosoftCommonTargets")))
         {
+            if (policy.Queue)
+            {
+                Environment.SetEnvironmentVariable("WorkbenchBuildQueue", ResourceSettings.QueueDirectory);
+                Environment.SetEnvironmentVariable("WorkbenchBuildJobs", policy.Jobs.ToString());
+            }
             Environment.SetEnvironmentVariable("WorkbenchBuildLimit", policy.Build.ToString());
             Environment.SetEnvironmentVariable("WorkbenchUiTestLimit", policy.Tests.ToString());
             Environment.SetEnvironmentVariable("CustomAfterMicrosoftCommonTargets", targets);
