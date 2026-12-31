@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.74 - 2026-12-31
+
+- Keep shared sessions running when another window disconnects during pipe setup.
+
 ## 1.3.73 - 2026-12-31
 
 - Pause chat rendering when Visual Studio is minimized and reduce the refresh rate of the progress animation. Requests keep running in the background.

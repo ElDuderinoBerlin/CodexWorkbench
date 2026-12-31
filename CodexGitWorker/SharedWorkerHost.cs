@@ -23,6 +23,13 @@ internal static class SharedWorkerHost
                 var pipe = new NamedPipeServerStream(name, PipeDirection.InOut, NamedPipeServerStream.MaxAllowedServerInstances,
                     PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
                 try { await pipe.WaitForConnectionAsync(lifetime.Token); }
+                // A short-lived client may disconnect between pipe creation and
+                // ConnectNamedPipe (ERROR_NO_DATA). Keep serving existing clients.
+                catch (IOException ex) when ((ex.HResult & 0xffff) == 232)
+                {
+                    pipe.Dispose();
+                    continue;
+                }
                 catch { pipe.Dispose(); throw; }
                 lock (sync)
                 {
@@ -54,6 +61,10 @@ internal static class SharedWorkerHost
                         await CodexGitWorkerSuggestion.ServeAsync(reader, writer);
                         break;
                 }
+            }
+            catch (IOException ex) when ((ex.HResult & 0xffff) is 109 or 232)
+            {
+                // A disconnected client has nothing left to receive.
             }
             catch (Exception ex)
             {
