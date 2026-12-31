@@ -3436,12 +3436,14 @@ public sealed class CodexToolWindowViewModel : INotifyPropertyChanged, IDisposab
             return;
         }
 
-        await RefreshModelOptionsAsync().ConfigureAwait(false);
+        // The chat view waits three seconds at most for its last chat. A slow model list must not use up that time.
+        var models = RefreshModelOptionsAsync();
         var workspace = ConversationWorkspace;
         var threads = await RefreshThreadsAsync(null).ConfigureAwait(false);
         var conversationId = await CodexWebViewStateStore.Shared
             .GetStartupConversationIdAsync(workspace, threads).ConfigureAwait(false);
         _startupConversation.TrySetResult(workspace == ConversationWorkspace ? conversationId : null);
+        await models.ConfigureAwait(false);
         await RefreshServerSurfacesAsync(forceSkillReload: true).ConfigureAwait(false);
         _hasLoadedStartupSurfaces = true;
     }
