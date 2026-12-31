@@ -140,11 +140,11 @@ internal static class WorkerJob
         Environment.SetEnvironmentVariable("MSBUILDDISABLENODEREUSE", "1");
         Environment.SetEnvironmentVariable("DOTNET_CLI_USE_MSBUILD_SERVER", "0");
 
+        ConfigureTestRunner("dotnet", "dotnet.exe", "WorkbenchDotnetHost");
         if (policy.SharedTests)
         {
             Environment.SetEnvironmentVariable("WorkbenchUiTestLimit", policy.Tests.ToString());
             Environment.SetEnvironmentVariable("WorkbenchUiTestDirectory", ResourceSettings.UiTestDirectory);
-            ConfigureTestRunner("dotnet", "dotnet.exe", "WorkbenchDotnetHost");
             ConfigureTestRunner("vstest", "vstest.console.exe", "WorkbenchVSTestHost");
         }
 

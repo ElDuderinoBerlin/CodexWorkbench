@@ -30,7 +30,9 @@ internal static class WorkbenchTestRunner
             else if (!quoted && (current == ' ' || current == '\t')) break;
             offset++;
         }
-        var start = new ProcessStartInfo(host, raw.Substring(offset).TrimStart(' ', '\t')) { UseShellExecute = false };
+        string arguments = raw.Substring(offset).TrimStart(' ', '\t');
+        if (!console) arguments = LimitBuildNodes(args, arguments);
+        var start = new ProcessStartInfo(host, arguments) { UseShellExecute = false };
         // Inherit the worker's hidden console and redirected handles. Creating a
         // new console here also discards stdout for callers reading a pipe.
         FileStream lease = null;
@@ -54,6 +56,50 @@ internal static class WorkbenchTestRunner
             return 1;
         }
         finally { if (lease != null) lease.Dispose(); }
+    }
+
+    // The SDK uses DOTNET_PROCESSOR_COUNT unless an explicit MSBuild option
+    // overrides it. Edit only that token. Keep filters, properties, quoting,
+    // paths and all arguments following "--" byte for byte.
+    private static string LimitBuildNodes(string[] args, string original)
+    {
+        int limit;
+        if (args.Length < 2 || !int.TryParse(Environment.GetEnvironmentVariable("WorkbenchBuildLimit"), out limit)
+            || limit < 1 || limit > 64) return original;
+        switch (args[0].ToLowerInvariant())
+        {
+            case "build": case "msbuild": case "test": case "publish": case "pack":
+                break;
+            default: return original;
+        }
+
+        int offset = 0;
+        for (int i = 0; i < args.Length && args[i] != "--"; i++)
+        {
+            while (offset < original.Length && (original[offset] == ' ' || original[offset] == '\t')) offset++;
+            int start = offset, slashes = 0;
+            bool quoted = false;
+            while (offset < original.Length)
+            {
+                char c = original[offset];
+                if (!quoted && (c == ' ' || c == '\t')) break;
+                if (c == '"' && slashes % 2 == 0) quoted = !quoted;
+                slashes = c == '\\' ? slashes + 1 : 0;
+                offset++;
+            }
+            string option = args[i];
+            int colon = option.IndexOf(':');
+            if (colon < 2 || (option[0] != '-' && option[0] != '/')) continue;
+            string name = option.Substring(1, colon - 1);
+            if (!name.Equals("m", StringComparison.OrdinalIgnoreCase) &&
+                !name.Equals("maxcpucount", StringComparison.OrdinalIgnoreCase)) continue;
+            int requested;
+            if (!int.TryParse(option.Substring(colon + 1), out requested) || requested <= limit ||
+                original.Substring(start, offset - start).Trim('"') != option) continue;
+            Console.Error.WriteLine("Workbench: limiting MSBuild to {0} nodes.", limit);
+            return original.Substring(0, start) + "-m:" + limit + original.Substring(offset);
+        }
+        return original;
     }
 
     private static bool IsDesktopTest(string[] args, bool console)

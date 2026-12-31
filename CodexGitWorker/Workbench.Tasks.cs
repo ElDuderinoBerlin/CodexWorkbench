@@ -15,6 +15,9 @@ public sealed class WorkbenchQueue : Microsoft.Build.Utilities.Task, ICancelable
 {
     [Required] public string Folder { get; set; }
     [Required] public int Limit { get; set; }
+    // A shell-launched sub-build can wait on its own parent. Direct MSBuild
+    // worker nodes are part of the original invocation, not nested builds.
+    private bool nested;
     private volatile bool canceled;
     public void Cancel() { canceled = true; }
 
@@ -52,6 +55,7 @@ public sealed class WorkbenchQueue : Microsoft.Build.Utilities.Task, ICancelable
                 if (lease != null)
                 {
                     engine.RegisterTaskObject(key, lease, scope, false);
+                    if (nested) engine.RegisterTaskObject(key + ":nested", true, scope, false);
                     return true;
                 }
             }
@@ -177,7 +181,10 @@ public sealed class WorkbenchQueue : Microsoft.Build.Utilities.Task, ICancelable
                         direct &= name == "msbuild" || name == "dotnet";
                         string candidate = id + "." + Stamp(parent);
                         if (direct || Directory.GetFiles(Folder, "*." + candidate + ".running.ticket").Length > 0)
+                        {
                             owner = candidate;
+                            nested = !direct;
+                        }
                     }
                 }
                 catch (ArgumentException) { break; }
@@ -212,6 +219,9 @@ public sealed class WorkbenchSlot : Microsoft.Build.Utilities.Task, ICancelableT
     [Required] public string Project { get; set; }
     public int Limit { get; set; }
     public int Minutes { get; set; }
+    public string Queue { get; set; }
+    public int Jobs { get; set; }
+    public int Nodes { get; set; }
     public bool Release { get; set; }
     public string Folder { get; set; }
     public string Solution { get; set; }
@@ -235,6 +245,16 @@ public sealed class WorkbenchSlot : Microsoft.Build.Utilities.Task, ICancelableT
         if (Limit < 1 || engine.GetRegisteredTaskObject(key, scope) != null) return true;
         try
         {
+            // Do not block a nested build on a compiler slot held by its
+            // parent. A single queued build already bounded by MSBuild needs
+            // no second scheduling layer around CoreCompile either.
+            if (Kind == "build" && !string.IsNullOrEmpty(Queue))
+            {
+                string ticket = "WorkbenchQueue:" + Queue;
+                if (engine.GetRegisteredTaskObject(ticket, scope) != null &&
+                    ((Jobs == 1 && Nodes > 0 && Nodes <= Limit) ||
+                     engine.GetRegisteredTaskObject(ticket + ":nested", scope) != null)) return true;
+            }
             var directory = Environment.GetEnvironmentVariable("WorkbenchUiTestDirectory");
             var slot = Kind == "tests" && !string.IsNullOrEmpty(directory)
                 ? WorkbenchGuiTests.Enter(directory, Limit, () => canceled,
@@ -259,6 +279,9 @@ public sealed class WorkbenchSlot : Microsoft.Build.Utilities.Task, ICancelableT
     {
         string path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                                    "WorkbenchVS", "slots", Kind == "tests" ? Kind + SolutionKey() : Kind);
+        Guid profile;
+        if (Guid.TryParseExact(Environment.GetEnvironmentVariable("WORKBENCH_RESOURCE_PROFILE"), "N", out profile))
+            path = Path.Combine(path, profile.ToString("N"));
         Directory.CreateDirectory(path);
         string name = Path.GetFileNameWithoutExtension(Project);
         var wait = Stopwatch.StartNew();

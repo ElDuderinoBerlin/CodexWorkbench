@@ -76,7 +76,8 @@
     <PropertyGroup>
       <_WorkbenchBuildSlot>true</_WorkbenchBuildSlot>
     </PropertyGroup>
-    <WorkbenchSlot Kind="build" Limit="$(WorkbenchBuildLimit)" Minutes="5" Project="$(MSBuildProjectFullPath)" />
+    <WorkbenchSlot Kind="build" Limit="$(WorkbenchBuildLimit)" Minutes="5" Project="$(MSBuildProjectFullPath)"
+                   Queue="$(WorkbenchBuildQueue)" Jobs="$(WorkbenchBuildJobs)" Nodes="$(MSBuildNodeCount)" />
   </Target>
   <!-- _CleanRecordFileWrites is the target that a failed build still runs. -->
   <Target Name="WorkbenchReleaseBuildSlot" AfterTargets="CoreCompile" BeforeTargets="_CleanRecordFileWrites"

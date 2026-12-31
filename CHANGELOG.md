@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.83 - 2026-12-31
+
+- Prevent nested builds from waiting for their parent and respect the worker limit for explicit MSBuild node counts.
+
 ## 1.3.82 - 2026-12-31
 
 - Share one configurable GUI test limit across solutions and both Workbenches, including direct dotnet vstest runs.
