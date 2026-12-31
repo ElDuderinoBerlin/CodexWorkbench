@@ -113,12 +113,12 @@ internal static class WorkerJob
     {
         // Only this worker and its descendants inherit the limits. Never let a
         // reused build or compiler process move work outside the job or capture
-        // unrelated builds from the IDE.
+        // unrelated builds from the IDE. Build nodes also end with their build,
+        // because the build queue recognizes a node by its parent process.
         var count = Math.Min(Environment.ProcessorCount, policy.Build);
         Environment.SetEnvironmentVariable("DOTNET_PROCESSOR_COUNT", count.ToString());
         Environment.SetEnvironmentVariable("MSBUILDDISABLENODEREUSE", "1");
         Environment.SetEnvironmentVariable("DOTNET_CLI_USE_MSBUILD_SERVER", "0");
-        Environment.SetEnvironmentVariable("UseSharedCompilation", "false");
 
         var targets = Path.Combine(AppContext.BaseDirectory, "Workbench.Resources.targets");
         if (File.Exists(targets) && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CustomAfterMicrosoftCommonTargets")))
@@ -130,7 +130,11 @@ internal static class WorkerJob
             }
             Environment.SetEnvironmentVariable("WorkbenchBuildLimit", policy.Build.ToString());
             Environment.SetEnvironmentVariable("WorkbenchUiTestLimit", policy.Tests.ToString());
+            // Starting the compiler anew for every project takes most of the time of a small
+            // build. The targets give this worker a compiler server of its own.
+            Environment.SetEnvironmentVariable("WorkbenchBuildGroup", "Workbench" + Guid.NewGuid().ToString("N"));
             Environment.SetEnvironmentVariable("CustomAfterMicrosoftCommonTargets", targets);
         }
+        else Environment.SetEnvironmentVariable("UseSharedCompilation", "false");
     }
 }

@@ -4,303 +4,83 @@
   <Import Project="$(MSBuildExtensionsPath)\v$(MSBuildToolsVersion)\Custom.After.Microsoft.Common.targets"
           Condition="Exists('$(MSBuildExtensionsPath)\v$(MSBuildToolsVersion)\Custom.After.Microsoft.Common.targets')" />
 
+  <!-- The compiled library saves every build process from compiling the tasks again.
+       Builds continue without limits if neither the library nor its source exists. -->
+  <PropertyGroup>
+    <_WorkbenchTasks />
+    <_WorkbenchTasks Condition="Exists('$(MSBuildThisFileDirectory)Workbench.Tasks.cs')">source</_WorkbenchTasks>
+    <_WorkbenchTasks Condition="Exists('$(MSBuildThisFileDirectory)Workbench.Tasks.dll')">library</_WorkbenchTasks>
+  </PropertyGroup>
+  <UsingTask TaskName="WorkbenchQueue" AssemblyFile="$(MSBuildThisFileDirectory)Workbench.Tasks.dll" Condition="'$(_WorkbenchTasks)' == 'library'" />
+  <UsingTask TaskName="WorkbenchSlot" AssemblyFile="$(MSBuildThisFileDirectory)Workbench.Tasks.dll" Condition="'$(_WorkbenchTasks)' == 'library'" />
+  <UsingTask TaskName="WorkbenchQueue" TaskFactory="RoslynCodeTaskFactory" Condition="'$(_WorkbenchTasks)' == 'source'"
+             AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <Task><Code Type="Class" Language="cs" Source="$(MSBuildThisFileDirectory)Workbench.Tasks.cs" /></Task>
+  </UsingTask>
+  <UsingTask TaskName="WorkbenchSlot" TaskFactory="RoslynCodeTaskFactory" Condition="'$(_WorkbenchTasks)' == 'source'"
+             AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <Task><Code Type="Class" Language="cs" Source="$(MSBuildThisFileDirectory)Workbench.Tasks.cs" /></Task>
+  </UsingTask>
+
+  <!-- A compiler server started by a worker serves only that worker. The server name
+       includes the compiler path because each compiler version needs its own server.
+       Windows limits pipe names to 256 characters. -->
+  <PropertyGroup Condition="'$(WorkbenchBuildGroup)' != '' and '$(SharedCompilationId)' == ''">
+    <SharedCompilationId Condition="'$(RoslynTargetsPath)' != '' and $(RoslynTargetsPath.Length) &lt; 160">$(WorkbenchBuildGroup)-$(RoslynTargetsPath.Replace('\', '-').Replace('/', '-').Replace(':', '').Replace(' ', ''))</SharedCompilationId>
+    <UseSharedCompilation Condition="'$(SharedCompilationId)' == ''">false</UseSharedCompilation>
+  </PropertyGroup>
+
   <!-- One ticket per top-level invocation, shared by all its project nodes.
        Restore and test-only commands do not call the build targets. -->
   <Target Name="WorkbenchQueueBuild" BeforeTargets="BeforeBuild;PrepareForBuild;CoreCompile"
-          Condition="'$(DesignTimeBuild)' != 'true' and '$(WorkbenchBuildQueue)' != '' and '$(WorkbenchBuildJobs)' != ''">
+          Condition="'$(_WorkbenchTasks)' != '' and '$(DesignTimeBuild)' != 'true' and '$(WorkbenchBuildQueue)' != '' and '$(WorkbenchBuildJobs)' != ''">
     <WorkbenchQueue Folder="$(WorkbenchBuildQueue)" Limit="$(WorkbenchBuildJobs)" />
   </Target>
 
-  <UsingTask TaskName="WorkbenchQueue" TaskFactory="RoslynCodeTaskFactory"
-             AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
-    <Task>
-      <Code Type="Class" Language="cs"><![CDATA[
-using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Globalization;
-using System.IO;
-using System.Runtime.InteropServices;
-using System.Threading;
-using Microsoft.Build.Framework;
-
-public sealed class WorkbenchQueue : Microsoft.Build.Utilities.Task, ICancelableTask
-{
-    [Required] public string Folder { get; set; }
-    [Required] public int Limit { get; set; }
-    private volatile bool canceled;
-    public void Cancel() { canceled = true; }
-
-    public override bool Execute()
-    {
-        if (Limit < 1 || Limit > 16) return false;
-        var engine = (IBuildEngine4)BuildEngine;
-        const RegisteredTaskObjectLifetime scope = RegisteredTaskObjectLifetime.Build;
-        string key = "WorkbenchQueue:" + Folder;
-        if (engine.GetRegisteredTaskObject(key, scope) != null) return true;
-        Directory.CreateDirectory(Folder);
-        var owner = FindOwner();
-        bool reported = false;
-        while (!canceled)
-        {
-            using (var guard = TryEnter())
-            {
-                var lease = guard == null ? null : Admit(owner);
-                if (lease != null)
-                {
-                    engine.RegisterTaskObject(key, lease, scope, false);
-                    return true;
-                }
-            }
-            if (!reported) Log.LogMessage(MessageImportance.High, "Workbench: waiting for a build slot...");
-            reported = true;
-            Thread.Sleep(200);
-        }
-        return false;
-    }
-
-    private FileStream TryEnter()
-    {
-        try { return File.Open(Path.Combine(Folder, "queue.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
-        catch (IOException ex) when ((ex.HResult & 65535) == 32) { return null; }
-    }
-
-    // Only the process ID and creation time are stored. No command, solution
-    // path or project data. Reclaim stale tickets even after a forced exit.
-    private FileStream Admit(string owner)
-    {
-        int running = 0;
-        var waiting = new List<string>();
-        string mine = null;
-        foreach (var path in Directory.GetFiles(Folder, "*.ticket"))
-        {
-            var parts = Path.GetFileName(path).Split('.');
-            if (parts.Length != 5) continue;
-            var id = parts[1] + "." + parts[2];
-            if (!Alive(parts[1], parts[2]))
-            {
-                // A child node can briefly retain the lease after its owner exits.
-                if (!Held(path)) File.Delete(path);
-                continue;
-            }
-            if (parts[3] == "running")
-            {
-                // Build-scoped handles also release the queue when the host
-                // remains alive after the build (for example dotnet run).
-                if (!Held(path)) { File.Delete(path); continue; }
-                if (id == owner) return File.OpenRead(path);
-                running++;
-            }
-            else if (parts[3] == "waiting")
-            {
-                if (id == owner) mine = path;
-                waiting.Add(path);
-            }
-        }
-        if (mine == null)
-        {
-            string order = Stopwatch.GetTimestamp().ToString("D20", CultureInfo.InvariantCulture);
-            mine = Path.Combine(Folder, order + "." + owner + ".waiting.ticket");
-            using (File.Create(mine)) { }
-            waiting.Add(mine);
-        }
-        waiting.Sort(StringComparer.Ordinal);
-        if (running + waiting.IndexOf(mine) >= Limit) return null;
-        var active = mine.Substring(0, mine.Length - ".waiting.ticket".Length) + ".running.ticket";
-        File.Move(mine, active);
-        return File.OpenRead(active);
-    }
-
-    private static bool Held(string path)
-    {
-        try
-        {
-            using (File.Open(path, FileMode.Open, FileAccess.Read, FileShare.None)) { }
-            return false;
-        }
-        catch (IOException ex) when ((ex.HResult & 65535) == 32) { return true; }
-    }
-
-    private static bool Alive(string pid, string ticks)
-    {
-        int id;
-        if (!int.TryParse(pid, out id)) return false;
-        try
-        {
-            using (var process = Process.GetProcessById(id))
-                return !process.HasExited && Stamp(process) == ticks;
-        }
-        catch (ArgumentException) { return false; }
-        catch (InvalidOperationException) { return false; }
-        catch (System.ComponentModel.Win32Exception) { return false; }
-    }
-
-    private static string Stamp(Process process)
-    {
-        return process.StartTime.ToUniversalTime().Ticks.ToString(CultureInfo.InvariantCulture);
-    }
-
-    // Worker nodes use the parent MSBuild/dotnet invocation. A nested build
-    // through an Exec shell can also join an ancestor that already has a ticket.
-    private string FindOwner()
-    {
-        var parents = new Dictionary<int, int>();
-        var snapshot = CreateToolhelp32Snapshot(2, 0);
-        if (snapshot == new IntPtr(-1)) throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
-        try
-        {
-            var row = new Entry { Size = (uint)Marshal.SizeOf(typeof(Entry)) };
-            if (Process32FirstW(snapshot, ref row))
-                do { parents[row.Id] = row.Parent; } while (Process32NextW(snapshot, ref row));
-        }
-        finally { CloseHandle(snapshot); }
-
-        using (var current = Process.GetCurrentProcess())
-        {
-            int id = current.Id;
-            var created = current.StartTime;
-            string owner = id + "." + Stamp(current);
-            bool direct = true;
-            for (int i = 0; i < 32 && parents.TryGetValue(id, out id) && id > 0; i++)
-            {
-                try
-                {
-                    using (var parent = Process.GetProcessById(id))
-                    {
-                        if (parent.StartTime > created) break;
-                        created = parent.StartTime;
-                        string name = parent.ProcessName.ToLowerInvariant();
-                        if (name == "codexgitworker" || name == "claudeworker" || name == "devenv") break;
-                        direct &= name == "msbuild" || name == "dotnet";
-                        string candidate = id + "." + Stamp(parent);
-                        if (direct || Directory.GetFiles(Folder, "*." + candidate + ".running.ticket").Length > 0)
-                            owner = candidate;
-                    }
-                }
-                catch (ArgumentException) { break; }
-                catch (InvalidOperationException) { break; }
-                catch (System.ComponentModel.Win32Exception) { break; }
-            }
-            return owner;
-        }
-    }
-
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    private struct Entry
-    {
-        public uint Size, Usage;
-        public int Id;
-        public UIntPtr Heap;
-        public uint Module, Threads;
-        public int Parent, Priority;
-        public uint Flags;
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)] public string Name;
-    }
-
-    [DllImport("kernel32.dll", SetLastError = true)] static extern IntPtr CreateToolhelp32Snapshot(uint flags, uint id);
-    [DllImport("kernel32.dll")] static extern bool Process32FirstW(IntPtr handle, ref Entry row);
-    [DllImport("kernel32.dll")] static extern bool Process32NextW(IntPtr handle, ref Entry row);
-    [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
-}
-      ]]></Code>
-    </Task>
-  </UsingTask>
+  <PropertyGroup>
+    <_WorkbenchUiTests Condition="'$(IsTestProject)' == 'true' and ('$(UseWindowsForms)' == 'true' or '$(UseWPF)' == 'true' or '$(WorkbenchUiTests)' == 'true')">true</_WorkbenchUiTests>
+  </PropertyGroup>
 
   <!-- MSBuild can dispatch test projects to multiple nodes and independently
-       launched CLIs can target the same solution. Acquire after BuildProject,
-       just before the console or terminal-logger version of VSTest starts. -->
-  <Target Name="WorkbenchAcquireUiTestSlot" BeforeTargets="_TestRunStart;ShowCallOfVSTestTaskWithParameter"
-          Condition="'$(IsTestProject)' == 'true' and ('$(UseWindowsForms)' == 'true' or '$(UseWPF)' == 'true' or '$(WorkbenchUiTests)' == 'true')">
-    <WorkbenchSlot Kind="tests" Limit="$(WorkbenchUiTestLimit)" Directory="$(MSBuildProjectDirectory)"
-                   Solution="$(SolutionDir)" Project="$(MSBuildProjectFullPath)" Framework="$(TargetFramework)" />
+       launched CLIs can target the same solution. Run VSTest from here, exactly as its own
+       target would do right afterwards. Only OnError releases the slot of a failed test
+       project at once. Otherwise the next project waits for a slot that nobody uses.
+       SDKs without VsTestUseMSBuildOutput have no separate targets for VSTest. -->
+  <Target Name="WorkbenchRunUiTests" BeforeTargets="VSTest"
+          Condition="'$(_WorkbenchTasks)' != '' and '$(_WorkbenchUiTests)' == 'true' and '$(VsTestUseMSBuildOutput)' != ''">
+    <PropertyGroup>
+      <_WorkbenchVSTest>_VSTestConsole</_WorkbenchVSTest>
+      <_WorkbenchVSTest Condition="'$(_MSBUILDTLENABLED)' == '1' and '$(VsTestUseMSBuildOutput)' == 'true' and '$(MSBUILDENSURESTDOUTFORTASKPROCESSES)' != '1'">_VSTestMSBuild</_WorkbenchVSTest>
+    </PropertyGroup>
+    <CallTarget Targets="BuildProject" Condition="'$(VSTestNoBuild)' != 'true'" />
+    <CallTarget Targets="WorkbenchAcquireUiTestSlot" />
+    <CallTarget Targets="$(_WorkbenchVSTest)" />
+    <CallTarget Targets="WorkbenchReleaseUiTestSlot" />
+    <OnError ExecuteTargets="WorkbenchReleaseUiTestSlot" />
   </Target>
-  <Target Name="WorkbenchReleaseUiTestSlot" AfterTargets="_VSTestConsole;_VSTestMSBuild"
-          Condition="'$(IsTestProject)' == 'true' and ('$(UseWindowsForms)' == 'true' or '$(UseWPF)' == 'true' or '$(WorkbenchUiTests)' == 'true')">
-    <WorkbenchSlot Kind="tests" Release="true" Project="$(MSBuildProjectFullPath)" Framework="$(TargetFramework)" />
+  <Target Name="WorkbenchAcquireUiTestSlot">
+    <WorkbenchSlot Kind="tests" Limit="$(WorkbenchUiTestLimit)" Minutes="60" Folder="$(MSBuildProjectDirectory)"
+                   Solution="$(SolutionDir)" Project="$(MSBuildProjectFullPath)" />
+  </Target>
+  <Target Name="WorkbenchReleaseUiTestSlot">
+    <WorkbenchSlot Kind="tests" Release="true" Project="$(MSBuildProjectFullPath)" />
   </Target>
 
   <!-- Also bound concurrent compilations across independent dotnet commands,
-       including commands which explicitly request a larger MSBuild node pool. -->
+       including commands which explicitly request a larger MSBuild node pool.
+       Inputs and outputs match CoreCompile, so up-to-date projects need no slot. -->
   <Target Name="WorkbenchAcquireBuildSlot" BeforeTargets="CoreCompile"
-          Condition="'$(DesignTimeBuild)' != 'true' and '$(SkipCompilerExecution)' != 'true'">
-    <WorkbenchSlot Kind="build" Limit="$(WorkbenchBuildLimit)" Project="$(MSBuildProjectFullPath)" Framework="$(TargetFramework)" />
+          Condition="'$(_WorkbenchTasks)' != '' and '$(DesignTimeBuild)' != 'true' and '$(SkipCompilerExecution)' != 'true'"
+          Inputs="$(MSBuildAllProjects);@(Compile);@(_CoreCompileResourceInputs);$(ApplicationIcon);$(KeyOriginatorFile);@(ReferencePathWithRefAssemblies);@(CompiledLicenseFile);@(LinkResource);@(EmbeddedDocumentation);$(Win32Resource);$(Win32Manifest);@(CustomAdditionalCompileInputs);$(ResolvedCodeAnalysisRuleSet);@(AdditionalFiles);@(EmbeddedFiles);@(Analyzer);@(EditorConfigFiles);$(SourceLink)"
+          Outputs="@(DocFileItem);@(IntermediateAssembly);@(IntermediateRefAssembly);@(_DebugSymbolsIntermediatePath);$(NonExistentFile);@(CustomAdditionalCompileOutputs)">
+    <PropertyGroup>
+      <_WorkbenchBuildSlot>true</_WorkbenchBuildSlot>
+    </PropertyGroup>
+    <WorkbenchSlot Kind="build" Limit="$(WorkbenchBuildLimit)" Minutes="5" Project="$(MSBuildProjectFullPath)" />
   </Target>
-  <Target Name="WorkbenchReleaseBuildSlot" AfterTargets="CoreCompile"
-          Condition="'$(DesignTimeBuild)' != 'true' and '$(SkipCompilerExecution)' != 'true'">
-    <WorkbenchSlot Kind="build" Release="true" Project="$(MSBuildProjectFullPath)" Framework="$(TargetFramework)" />
+  <!-- _CleanRecordFileWrites is the target that a failed build still runs. -->
+  <Target Name="WorkbenchReleaseBuildSlot" AfterTargets="CoreCompile" BeforeTargets="_CleanRecordFileWrites"
+          Condition="'$(_WorkbenchBuildSlot)' == 'true'">
+    <WorkbenchSlot Kind="build" Release="true" Project="$(MSBuildProjectFullPath)" />
   </Target>
-
-  <UsingTask TaskName="WorkbenchSlot" TaskFactory="RoslynCodeTaskFactory"
-             AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
-    <ParameterGroup>
-      <Kind Required="true" />
-      <Limit ParameterType="System.Int32" />
-      <Release ParameterType="System.Boolean" />
-      <Directory />
-      <Solution />
-      <Project Required="true" />
-      <Framework />
-    </ParameterGroup>
-    <Task>
-      <Using Namespace="System.IO" />
-      <Using Namespace="System.Threading" />
-      <Using Namespace="Microsoft.Build.Framework" />
-      <Code Type="Fragment" Language="cs"><![CDATA[
-        var engine = (IBuildEngine4)BuildEngine;
-        const RegisteredTaskObjectLifetime lifetime = RegisteredTaskObjectLifetime.Build;
-        string key = "Workbench:" + Kind + ":" + Project + ":" + Framework;
-        if (Release)
-        {
-            var lease = engine.UnregisterTaskObject(key, lifetime) as IDisposable;
-            if (lease != null) lease.Dispose();
-            return true;
-        }
-        if (engine.GetRegisteredTaskObject(key, lifetime) != null) return true;
-        if (Limit < 1 || Limit > 64) return false;
-
-        // A solution build supplies SolutionDir. For a direct project test walk
-        // up to its nearest solution so one command cannot bypass the other.
-        string group = Kind;
-        if (Kind == "tests")
-        {
-            var root = new DirectoryInfo(Directory);
-            if (!string.IsNullOrEmpty(Solution) && Path.IsPathRooted(Solution))
-                root = new DirectoryInfo(Solution);
-            else
-                for (var dir = root; dir != null; dir = dir.Parent)
-                {
-                    if (dir.GetFiles("*.sln").Length == 0 && dir.GetFiles("*.slnx").Length == 0) continue;
-                    root = dir;
-                    break;
-                }
-            using (var hash = System.Security.Cryptography.SHA256.Create())
-                group += BitConverter.ToString(hash.ComputeHash(System.Text.Encoding.UTF8.GetBytes(
-                    root.FullName.TrimEnd('\\', '/').ToUpperInvariant())));
-        }
-        string path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                                   "WorkbenchVS", "slots", group);
-        System.IO.Directory.CreateDirectory(path);
-        var wait = System.Diagnostics.Stopwatch.StartNew();
-        while (wait.Elapsed < TimeSpan.FromMinutes(5))
-        {
-            for (int i = 0; i < Limit; i++)
-            {
-                FileStream slot;
-                try
-                {
-                    slot = new FileStream(Path.Combine(path, i + ".lock"), FileMode.OpenOrCreate,
-                                          FileAccess.ReadWrite, FileShare.None);
-                }
-                catch (IOException ex) when ((ex.HResult & 65535) == 32) { continue; }
-                // Build-scoped disposal covers failed targets, OS handle cleanup
-                // covers killed nodes. An empty lock file never holds a slot.
-                engine.RegisterTaskObject(key, slot, lifetime, false);
-                return true;
-            }
-            Thread.Sleep(150);
-        }
-        Log.LogError("Workbench timed out waiting for a {0} slot for {1}.", Kind, Project);
-      ]]></Code>
-    </Task>
-  </UsingTask>
 </Project>

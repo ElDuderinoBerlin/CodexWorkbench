@@ -20,8 +20,28 @@
 
   <ItemGroup>
     <None Update="Workbench.Resources.targets" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <Compile Remove="Workbench.Tasks.cs" />
+    <None Include="Workbench.Tasks.cs" />
     <Compile Include="..\CodexVsix\Services\ResourceSettings.cs" Link="ResourceSettings.cs" />
   </ItemGroup>
+
+  <!-- MSBuild ships these reference assemblies for tasks that run in both of its versions. -->
+  <PropertyGroup>
+    <WorkbenchTasksLibrary>$(IntermediateOutputPath)Workbench.Tasks.dll</WorkbenchTasksLibrary>
+  </PropertyGroup>
+  <Target Name="CompileWorkbenchTasks" DependsOnTargets="PrepareForBuild" Inputs="Workbench.Tasks.cs;$(MSBuildProjectFullPath)" Outputs="$(WorkbenchTasksLibrary)">
+    <ItemGroup>
+      <_WorkbenchTasksReference Include="$(MSBuildToolsPath)\ref\*.dll" />
+    </ItemGroup>
+    <Csc Sources="Workbench.Tasks.cs" OutputAssembly="$(WorkbenchTasksLibrary)" References="@(_WorkbenchTasksReference)"
+         TargetType="library" NoConfig="true" NoStandardLib="true" Optimize="true" Deterministic="true" DebugType="none"
+         ToolExe="$(CscToolExe)" ToolPath="$(CscToolPath)" UseSharedCompilation="$(UseSharedCompilation)" />
+  </Target>
+  <Target Name="IncludeWorkbenchTasks" BeforeTargets="AssignTargetPaths" DependsOnTargets="CompileWorkbenchTasks">
+    <ItemGroup>
+      <None Include="$(WorkbenchTasksLibrary)" Link="Workbench.Tasks.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    </ItemGroup>
+  </Target>
 
   <Target Name="PublishDotnetNotices" AfterTargets="Publish">
     <ItemGroup>

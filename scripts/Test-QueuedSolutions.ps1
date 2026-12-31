@@ -44,7 +44,7 @@ try{
    $info.Environment['WorkbenchUiTestLimit']='1'
    $info.Environment['DOTNET_PROCESSOR_COUNT']='2'
    $info.Environment['MSBUILDDISABLENODEREUSE']='1'
-   $info.Environment['UseSharedCompilation']='false'
+   $info.Environment['WorkbenchBuildGroup']="WorkbenchTest$([Guid]::NewGuid().ToString('N'))"
    $info.Environment['DOTNET_CLI_USE_MSBUILD_SERVER']='0'
    $p=[Diagnostics.Process]::Start($info)
    $children.Add([pscustomobject]@{Process=$p;Dir=$dir;Output=$p.StandardOutput.ReadToEndAsync();Error=$p.StandardError.ReadToEndAsync()})

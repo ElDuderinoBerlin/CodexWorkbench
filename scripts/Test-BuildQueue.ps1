@@ -74,7 +74,15 @@ try {
   Wait-QueueBuild $f
   Complete-QueueBuild $e
   Complete-QueueBuild $f
-  Write-Host "Build FIFO, termination recovery, opt-out and two concurrent builds passed."
+  # A sandbox can deny access to the queue. The build continues without it.
+  $folder=$queue
+  $queue=Join-Path $temp 'blocked'
+  [IO.File]::WriteAllText($queue,'')
+  $g=Start-QueueBuild G
+  Wait-QueueBuild $g
+  Complete-QueueBuild $g
+  $queue=$folder
+  Write-Host "Build FIFO, termination recovery, opt-out, two concurrent builds and an unavailable queue passed."
 } finally {
   foreach($child in $children) {
     if(!$child.Process.HasExited){$child.Process.Kill($true);$child.Process.WaitForExit()}
