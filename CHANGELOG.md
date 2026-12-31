@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.81 - 2026-12-31
+
+- Speed up builds started by Codex with a separate compiler server and precompiled queue tasks. The CPU budget, build queue and slots still apply.
+- Release the build or test slot of a failed project at once. Later projects no longer wait five minutes and fail.
+- Continue a build without the queue or a slot if a sandbox prevents access to their files.
+- Skip the build slot for projects without changes.
+
 ## 1.3.80 - 2026-12-31
 
 - Document the shared build queue, diagnostic strip and resource settings.

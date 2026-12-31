@@ -30,6 +30,7 @@
 | ✅ [**R40**](#r40) | 7 | 🟡 P3 | beide | Antworten gehen doppelt an die Chat-Ansicht. |
 | ✅ [**R41**](#r41) | 7 | 🟡 P3 | beide | Beim Start warten unabhängige Schritte aufeinander. |
 | ✅ [**R42**](#r42) | 7 | 🟡 P3 | Codex | Jede Statusmeldung lädt die Threadliste neu. |
+| ✅ [**R43**](#r43) | 7 | 🔴 **P1** | beide | **Die Build-Begrenzung bremst Builds stark und lässt sie nach Fehlern hängen.** |
 
 P1 betrifft den Kernablauf, P2 konkrete Fehlfunktionen oder Datenverlust, P3 Randfälle, Wartung und Tests. Die Nummern setzen das [bisherige Codex-Review](CODE-REVIEW.md) fort (R01 bis R22).
 
@@ -402,7 +403,36 @@ Jede Anfrage ändert den Status ihres Threads mehrmals. Jedes Mal wurden bis zu 
 
 **Umgesetzt** in Codex `48ab9a0`. Das Lesen selbst ist mit 12 ms für 200 Dateien günstig. Gespart werden vor allem Abfragen und Aktualisierungen der Oberfläche.
 
+<a id="r43"></a>
+
+### R43 · P1 · beide · Die Build-Begrenzung bremst Builds stark und lässt sie nach Fehlern hängen
+
+Betrifft Builds, die Codex oder Claude starten. Geprüft an Codex 1.3.80 (`afb8aea`) und Claude (`38d54c2`) mit .NET SDK 11.0.101.
+
+1. Der Compiler startete für jedes Projekt neu, und jeder Build kompilierte die Aufgaben für Warteschlange und Slots selbst.
+2. Schlug eine Kompilierung oder ein UI-Testprojekt fehl, blieb der Slot belegt. Weitere Projekte warteten dann fünf Minuten und schlugen ebenfalls fehl. Bei UI-Tests genügte dafür ein rotes Projekt.
+3. Sind die Ordner für Warteschlange oder Slots nicht beschreibbar, zum Beispiel in einer Sandbox, brach der Build ab.
+4. Projekte ohne Änderung warteten ebenfalls auf einen Slot.
+
+Gemessen mit 12 Projekten auf 2 Kernen unter Linux, mit Warteschlange und Slots, ohne CPU-Limit:
+
+| Build | Ohne Begrenzung | Vorher | Nachher |
+| --- | ---: | ---: | ---: |
+| Voll, erster Aufruf | 5,4 s | 16,3 s | 4,9 s |
+| Voll, zweiter Aufruf | 3,3 s | 16,0 s | 3,6 s |
+| Ohne Änderung | 1,4 s | 3,6 s | 1,9 s |
+| Eine Änderung | 1,4 s | 5,1 s | 2,1 s |
+
+- [x] ✅ Eigener Compiler-Server je Worker, getrennt von Visual Studio und Terminal. Build-Knoten bleiben ohne Wiederverwendung, weil die Warteschlange einen Build am Startprozess erkennt.
+- [x] ✅ Aufgaben beim Erstellen des VSIX einmal als `Workbench.Tasks.dll` kompilieren.
+- [x] ✅ Slots nach Fehlern sofort freigeben. Weder Slots noch Warteschlange lassen einen Build scheitern.
+- [x] ✅ Kein Slot für Projekte ohne Änderung.
+- [ ] Unter Windows `Test-ResourceSlots.ps1`, `Test-BuildQueue.ps1`, `Test-QueuedSolutions.ps1` und `Test-ResourceLimits.ps1` ausführen.
+- [ ] Entscheiden, ob `dotnet test` seinen Platz in der Warteschlange während der Tests behalten soll. Mit einem Platz wartet jeder andere Build so lange.
+
+**Umgesetzt** in Codex `60275b0` · Claude `cf76729`.
+
 ### Offen
 
 - [ ] Beide Projekte unter Windows bauen und die Befehle aus Phase 6 ausführen. Dabei laufen auch die neuen Tests für R42.
-- [ ] CPU-Budget von 30 % im Alltag beobachten. Es begrenzt auch die Codex- und Claude-CLI und deren Builds hart. Wirkt eine Antwort mit vielen Werkzeugen zäh, den Wert unter **General** erhöhen.
+- [ ] Entscheiden, ob das CPU-Limit von 30 % Standard bleibt. Es gilt hart, auch auf einem sonst unbeschäftigten Rechner. Die niedrige Priorität lässt Visual Studio bereits den Vortritt.
