@@ -17,10 +17,30 @@ internal static class CodexOfficialWebViewShell
         "\\b(src|href)=([\"'])\\./([^\"']+)\\2",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    // The bundled composer hides its horizontal scrollbar. Wrap the attachments
-    // and limit the height of the list so the input remains accessible.
-    private const string ComposerAttachmentStyles = """
+    // Keep the activity ring outside the stop button and the attachment list scrollable.
+    private const string ComposerStyles = """
         <style>
+        #root button[data-workbench-running] {
+            position: relative;
+        }
+        #root button[data-workbench-running]::after {
+            content: "";
+            position: absolute;
+            inset: -2.5px;
+            border: 1px solid #b4bbc5;
+            border-radius: 50%;
+            pointer-events: none;
+            opacity: 0.34;
+        }
+        @media (prefers-reduced-motion: no-preference) {
+            #root button[data-workbench-running]::after {
+                animation: workbench-stop-pulse 3s ease-in-out infinite;
+            }
+        }
+        @keyframes workbench-stop-pulse {
+            0%, 100% { opacity: 0.08; }
+            50% { opacity: 0.58; }
+        }
         /* Keep progress legible without repainting at the monitor refresh rate. */
         #root .loading-shimmer-pure-text, #root .loading-shimmer {
             animation-timing-function: steps(24, end);
@@ -229,7 +249,7 @@ internal static class CodexOfficialWebViewShell
             + "inset:0;display:grid;place-items:center;z-index:2147483647;border:2px solid var(--vscode-focusBorder);"
             + "color:var(--vscode-foreground);background:color-mix(in srgb,var(--vscode-sideBar-background) 85%,transparent);}</style>\n"
             + "<style id=\"codex-vs-theme-palette\">" + theme.ToCss() + "</style>\n"
-            + ComposerAttachmentStyles + "\n"
+            + ComposerStyles + "\n"
             + ThemeAdapter + "\n"
             + WebView2TransportAdapter + "\n"
             + "<script>window.codexEnterText=" + enterText + ";</script>\n"

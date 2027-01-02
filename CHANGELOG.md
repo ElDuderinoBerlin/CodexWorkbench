@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.84 - 2027-01-02
+
+- Show a subtle three-second pulse around the stop button and keep it still when reduced motion is enabled.
+
 ## 1.3.83 - 2026-12-31
 
 - Prevent nested builds from waiting for their parent and respect the worker limit for explicit MSBuild node counts.

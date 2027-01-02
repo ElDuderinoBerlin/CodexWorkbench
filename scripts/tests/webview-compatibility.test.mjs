@@ -12,6 +12,18 @@ const assets = new URL('../../CodexVsix/UI/CodexWebview/webview/assets/', import
 const source = name => fs.readFileSync(new URL(name, assets), 'utf8');
 const composer = source('composer-B3BCMq_W.js');
 
+test('Only the stop button has a non-interactive pulse that respects reduced motion', () => {
+    const shell = fs.readFileSync(new URL('../../CodexVsix/Services/CodexOfficialWebViewShell.cs', import.meta.url), 'utf8');
+    const ring = shell.match(/button\[data-workbench-running\]::after\s*\{([^}]+)\}/)[1];
+    assert.match(ring, /pointer-events: none/);
+    assert.match(ring, /inset: -[\d.]+px/);
+    assert.match(shell, /@media \(prefers-reduced-motion: no-preference\)\s*\{\s*#root button\[data-workbench-running\]::after\s*\{\s*animation: workbench-stop-pulse 3s ease-in-out infinite;/);
+    assert.match(shell, /@keyframes workbench-stop-pulse\s*\{\s*0%, 100% \{ opacity: 0.08; \}\s*50% \{ opacity: 0.58; \}\s*\}/);
+    assert.ok(composer.includes('"data-workbench-running":a===Ho?"true":void 0'));
+    const stop = composer.indexOf('if(g===`stop`)');
+    assert.match(composer.slice(stop, stop + 700), /Icon:Ho,/);
+});
+
 test('Live work folds earlier updates and keeps the current step, tools and user choices visible', () => {
     const view = source('local-conversation-thread-WLjaXjZ7.js');
     assert.ok(view.includes('from "./codex-workbench-progress.js"'));
